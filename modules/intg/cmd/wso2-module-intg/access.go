@@ -39,7 +39,8 @@ import (
 var declaredScopes = []string{
 	"cloud:project:read", "cloud:project:create",
 	"ipaas:environment:read", "ipaas:deployment-pipeline:read",
-	"ipaas:integration:read", "ipaas:integration:build", "ipaas:integration:deploy",
+	"ipaas:integration:read", "ipaas:integration:create", "ipaas:integration:delete",
+	"ipaas:integration:build", "ipaas:integration:deploy",
 	"ipaas:repository:read", "ipaas:observability:log-read",
 }
 
