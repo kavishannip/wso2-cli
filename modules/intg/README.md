@@ -120,6 +120,9 @@ before anything is called.
 | `wso2 intg integration stop <integration> --env <environment>` | Stops the integration in one environment, keeping its deployment. |
 | `wso2 intg integration redeploy <integration> --env <environment>` | Restarts the release deployed in one environment, or starts it again after a stop. |
 | `wso2 intg integration logs <integration> --env <environment> [--since <duration>] [--tail <n>] [--project <project>]` | Shows what an integration logs in one environment: the newest 100 lines of the last hour unless `--since` and `--tail` say otherwise, oldest first. `--tail 0` shows every line in the window, up to 1000. It is the observability proxy's log query, scoped to the integration, its project and the environment, the same query build logs uses for a build. |
+| `wso2 intg integration link list <integration> [--project <project>]` | Lists the endpoints of the project's other integrations that the integration can be linked to, one row each, with the configurable linked to it and the environments it cannot be linked in, with the platform's reason. A link whose endpoint is no longer offered keeps its row. `editable` is `no` when the integration's links come from the `workload.yaml` of its source; `needsDeploy` names the environment whose release does not yet run with them. Another project's endpoints are left out: they are reached through the gateway, which a link is not. |
+| `wso2 intg integration link create <integration> --configurable <key> --endpoint <integration>[/<endpoint>] [--project <project>]` | Fills a string configurable, named by its dotted key such as `wso2.products_mcp.productsApiUrl`, with the address of another integration's endpoint in the same project, in every environment. The endpoint part may be left out when the target has one endpoint; several are `intg.endpoint_ambiguous`, naming them, and none `intg.endpoint_not_found`. An endpoint that cannot be linked where the project's pipeline starts is `intg.endpoint_not_ready`, with the platform's reason. It writes and stops: `applied` is `now`, `next-deploy`, `first-deploy` or `unchanged`, and `next` names the deploy when one is needed. A configurable already linked elsewhere is switched without asking. |
+| `wso2 intg integration link delete <integration> --configurable <key> [--yes] [--project <project>]` | Removes the link that fills a configurable from an endpoint, asking first unless `--yes` is given, as `project delete` does. A configurable no endpoint fills is `intg.link_not_found`, refused before asking, because the platform's unlink would also clear a resource link. |
 
 `integration build run`, `integration deploy`, `integration promote` and
 `integration redeploy` take `--wait`, which
@@ -155,6 +158,19 @@ are `intg.not_authorized`, and a 403 on promote `intg.promotion_refused`, both
 exit class 77; 402 is `intg.plan_limit`; 404 is `intg.not_found`; other
 refusals are `intg.call_failed`; no answer at all is
 `intg.deployment_unreachable`.
+
+The link commands add two refusals of their own. A Micro Integrator
+integration is `intg.link_not_supported`: only an integration built with
+`wso2-integrator` can be linked to an endpoint. An integration whose links come
+from the `workload.yaml` of its source is `intg.link_source_defined`, naming the
+rebuild to run after editing that file.
+
+The link route reloads the integration's links and build on every call, which
+on WSO2 Cloud can take about 30 seconds, as long as the gateway waits. The link
+commands allow each call two minutes and declare a five-minute deadline to the
+shell. A write answered with a 5xx, or not answered, is checked against the
+links read afterwards: it is reported done when they show the state asked for,
+since the route can finish after the gateway gives up.
 
 ## What this module must not do
 

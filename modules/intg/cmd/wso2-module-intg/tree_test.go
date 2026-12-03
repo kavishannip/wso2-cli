@@ -101,6 +101,8 @@ func TestTheFlagsACommandNeedsAreMarkedRequired(t *testing.T) {
 		"integration redeploy":        {"env"},
 		"integration logs":            {"env"},
 		"integration deployment show": {"env"},
+		"integration link create":     {"configurable", "endpoint"},
+		"integration link delete":     {"configurable"},
 	}
 	for _, command := range commands().Declare().Commands {
 		path := strings.Join(command.Path, " ")

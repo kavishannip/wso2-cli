@@ -34,8 +34,8 @@ func fastPolling(t *testing.T) {
 	t.Cleanup(func() { pollInterval = previous })
 }
 
-// The commands that wait declare a deadline the shell honours; the rest keep
-// its default.
+// The commands that wait, and the link commands, whose route is slow, declare
+// a deadline the shell honours; the rest keep its default.
 func TestTheWaitingCommandsDeclareALongerDeadline(t *testing.T) {
 	declared := commands().Declare()
 	for _, command := range declared.Commands {
@@ -44,6 +44,8 @@ func TestTheWaitingCommandsDeclareALongerDeadline(t *testing.T) {
 		switch path {
 		case "integration build run", "integration deploy", "integration promote", "integration redeploy":
 			want = int(waitDeadline / time.Second)
+		case "integration link list", "integration link create", "integration link delete":
+			want = int(linkDeadline / time.Second)
 		}
 		if command.TimeoutSeconds != want {
 			t.Errorf("%q declares %d seconds, want %d", path, command.TimeoutSeconds, want)
