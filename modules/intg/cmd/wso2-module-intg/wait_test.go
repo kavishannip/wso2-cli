@@ -146,7 +146,7 @@ func TestIntegrationDeployWaitFollowsTheNewReleaseUntilItIsActive(t *testing.T) 
 	routes["POST /components/order-api/deployments"] = stubRoute{status: http.StatusOK, body: `{"message":"order-api-r4"}`}
 	stub := newPlatformStub(t, deploymentRoutes(routes))
 
-	outcome := run([]string{"integration", "deploy"}, []string{"order-api", "--env", "development", "--project", "orders",
+	outcome := run([]string{"integration", "deploy"}, []string{"order-api", "--env", "development", "--build", "b2", "--project", "orders",
 		"--wait"}, stub.endpoint(), &testkit.Access{Token: "t"})
 
 	if outcome.Err != nil || outcome.Problem != nil {
@@ -162,7 +162,7 @@ func TestIntegrationDeployWithoutWaitReportsTheRequest(t *testing.T) {
 		"POST /components/order-api/deployments": {status: http.StatusOK, body: `{"message":"order-api-r4"}`},
 	}))
 
-	outcome := run([]string{"integration", "deploy"}, []string{"order-api", "--env", "development", "--project", "orders"},
+	outcome := run([]string{"integration", "deploy"}, []string{"order-api", "--env", "development", "--build", "b2", "--project", "orders"},
 		stub.endpoint(), &testkit.Access{Token: "t"})
 
 	if field(outcome, "status") != "requested" {
@@ -177,7 +177,7 @@ func TestIntegrationDeployWaitReportsAFailedRollout(t *testing.T) {
 	routes["POST /components/order-api/deployments"] = stubRoute{status: http.StatusOK, body: `{"message":"order-api-r4"}`}
 	stub := newPlatformStub(t, deploymentRoutes(routes))
 
-	outcome := run([]string{"integration", "deploy"}, []string{"order-api", "--env", "development", "--project", "orders",
+	outcome := run([]string{"integration", "deploy"}, []string{"order-api", "--env", "development", "--build", "b2", "--project", "orders",
 		"--wait"}, stub.endpoint(), &testkit.Access{Token: "t"})
 
 	assertProblem(t, outcome, "intg.deployment_failed", problem.CategoryProductService)
@@ -379,7 +379,7 @@ func TestIntegrationDeployWaitWithoutAReleaseNameWaitsForANewRelease(t *testing.
 	})
 	stub := newPlatformStub(t, routes)
 
-	outcome := run([]string{"integration", "deploy"}, []string{"order-api", "--env", "development", "--project", "orders",
+	outcome := run([]string{"integration", "deploy"}, []string{"order-api", "--env", "development", "--build", "b2", "--project", "orders",
 		"--wait"}, stub.endpoint(), &testkit.Access{Token: "t"})
 
 	if outcome.Err != nil || outcome.Problem != nil {
