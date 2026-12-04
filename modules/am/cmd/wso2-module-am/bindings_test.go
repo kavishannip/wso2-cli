@@ -217,9 +217,9 @@ func TestAgentBindingCreateNeedsANameAndATarget(t *testing.T) {
 // proxy as proxy answers.
 func mcpCreateRoutes(proxy stubRoute) map[string]stubRoute {
 	return map[string]stubRoute{
-		"/orgs/acme/projects/demo/deployment-pipeline":           {status: http.StatusOK, body: demoPipeline},
+		"/orgs/acme/projects/demo/deployment-pipeline":            {status: http.StatusOK, body: demoPipeline},
 		"/orgs/acme/projects/demo/mcp-proxies/products-mcp-proxy": proxy,
-		"POST " + agentAPI + "/mcp-configs":                      {status: http.StatusCreated, body: mcpBindingJSON},
+		"POST " + agentAPI + "/mcp-configs":                       {status: http.StatusCreated, body: mcpBindingJSON},
 	}
 }
 
