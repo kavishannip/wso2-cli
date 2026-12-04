@@ -72,6 +72,10 @@ ws context product add am --url <agent management API URL> --gateway <observer U
 | `wso2 am agent build logs <agent> <build>` | Shows one build's log, read from the observer. `--tail <n>` keeps the last lines. |
 | `wso2 am agent deploy <agent>` | Deploys the newest succeeded build (or `--build <build>`) where the project's pipeline starts, with the agent's current configuration and bindings. A deploy replaces the agent's variables and file mounts, so the command reads them back and sends them again, stored secrets by reference; `--env-var KEY=VALUE` sets one. `--wait` waits until the new deployment is running. |
 | `wso2 am agent deployment list <agent>` / `show <agent>` | Shows the agent's deployment in every environment, or in one (`--env`, by default where the pipeline starts): its state, the build it runs, its endpoints, and `needsDeploy`. |
+| `wso2 am agent llm create <agent> --name <NAME> --provider <provider>` | Binds an LLM provider to the agent where the project's pipeline starts. Agent Management injects `<NAME>_URL`, `<NAME>_API_KEY` and `<NAME>_PROVIDER`, which `variables` lists by name. The provider must be in the catalog and deployed to a gateway of that environment. It takes effect on the next `agent deploy`. |
+| `wso2 am agent llm list <agent>` / `show <agent> <name>` | Lists the agent's LLM bindings, or shows one by name: the provider, the environments and the variables it injects. |
+| `wso2 am agent mcp create <agent> --name <NAME> --proxy <proxy-id>` | Binds an MCP proxy to the agent where the project's pipeline starts. Agent Management injects `<NAME>_URL` and `<NAME>_API_KEY`. A project's proxy must be `Deployed` in that environment first. It takes effect on the next `agent deploy`. |
+| `wso2 am agent mcp list <agent>` / `show <agent> <name>` | Lists the agent's MCP bindings, or shows one by name. |
 
 `deployment show` reports a `state` of `building`, `deploying`, `running`,
 `failed` or `stopped`, judged as the console's sample deploy judges it: a failed
@@ -121,6 +125,13 @@ projects), `am.invalid_env_var`, `am.build_not_found`, `am.build_failed` (a
 observer to read logs from), `am.env_not_entry` (a deploy names an environment
 other than the pipeline's start), `am.no_successful_build`,
 `am.build_not_succeeded`, `am.deploy_failed` and `am.no_environment`.
+
+The binding commands add `am.provider_not_deployed` (the provider has no
+gateway where the agent runs; deploy it with `wso2 am llm-provider deploy`),
+`am.provider_not_in_catalog`, `am.proxy_not_found`, `am.proxy_not_deployed`,
+`am.proxy_not_in_catalog`, `am.binding_exists`, `am.binding_not_found` and
+`am.build_in_progress` (Agent Management changes no binding while the agent
+builds). No result carries a binding's gateway credential.
 
 ## What this module must not do
 

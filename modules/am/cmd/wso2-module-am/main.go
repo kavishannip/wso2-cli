@@ -222,14 +222,25 @@ func commands() *cobratree.Tree {
 	cobratree.WithTimeout(deploymentShowCommand, readDeadline)
 	agentDeploymentCommand.AddCommand(deploymentListCommand, deploymentShowCommand)
 
+	llmGroup, llmHandlers := bindingCommands(llmBinding,
+		"Manage an agent's LLM bindings, the LLM providers it calls through its gateway.",
+		"wso2 am agent llm create <agent> --name LLM_PROVIDER --provider <provider>")
+	mcpGroup, mcpHandlers := bindingCommands(mcpBinding,
+		"Manage an agent's MCP bindings, the MCP proxies it calls through its gateway.",
+		"wso2 am agent mcp create <agent> --name PRODUCTS_MCP --proxy <proxy-id>")
+
 	agentCommand.AddCommand(agentListCommand, agentShowCommand, agentCreateCommand, agentDeployCommand,
-		agentBuildCommand, agentDeploymentCommand)
+		agentBuildCommand, agentDeploymentCommand, llmGroup, mcpGroup)
 	root.AddCommand(agentCommand)
 
 	// Projects are the shell's (ws project, ADR 0028), so this module has no
 	// project group: a command that acts within one takes --project, which
 	// defaults to the context's.
-	return cobratree.New(root).
+	tree := cobratree.New(root)
+	for _, handler := range append(llmHandlers, mcpHandlers...) {
+		tree = tree.Handle(handler.command, handler.handler)
+	}
+	return tree.
 		Handle(statusCommand, status).
 		Handle(gatewayListCommand, gatewayList(gatewayListCommand)).
 		Handle(gatewayShowCommand, gatewayShow(gatewayShowCommand)).
@@ -247,6 +258,40 @@ func commands() *cobratree.Tree {
 		Handle(buildLogsCommand, buildLogs(buildLogsCommand, buildLogsFlagsValue)).
 		Handle(deploymentListCommand, deploymentList(deploymentListCommand, deploymentListFlags)).
 		Handle(deploymentShowCommand, deploymentShow(deploymentShowCommand, deploymentShowFlagsValue))
+}
+
+// boundCommand is a command and the handler that answers it.
+type boundCommand struct {
+	command *cobra.Command
+	handler module.Handler
+}
+
+// bindingCommands declares the create, list and show commands of one kind of
+// agent binding, under the kind's group.
+func bindingCommands(kind bindingKind, short, example string) (*cobra.Command, []boundCommand) {
+	group := newCommand(kind.noun, short, example, "wso2 am agent "+kind.noun+" list <agent>")
+	createFlags := &bindingCreateFlags{}
+	create := newCommand("create <agent>", "Create an agent's "+kind.what+", which its next deploy picks up.",
+		example)
+	cobratree.ResultFields(create, bindingFields(kind)...)
+	createFlags.bind(create, kind)
+	markRequired(create, "name", kind.target)
+	listFlags := &bindingFlags{}
+	list := newCommand("list <agent>", "List an agent's "+kind.what+"s and the variables each injects.",
+		"wso2 am agent "+kind.noun+" list <agent>")
+	cobratree.ResultFields(list, "agent", "count", "rows", NextField)
+	listFlags.bind(list)
+	showFlags := &bindingFlags{}
+	show := newCommand("show <agent> <name>", "Show one of an agent's "+kind.what+"s and the variables it injects.",
+		"wso2 am agent "+kind.noun+" show <agent> <name>")
+	cobratree.ResultFields(show, bindingFields(kind)...)
+	showFlags.bind(show)
+	group.AddCommand(create, list, show)
+	return group, []boundCommand{
+		{create, bindingCreate(create, createFlags, kind)},
+		{list, bindingList(list, listFlags, kind)},
+		{show, bindingShow(show, showFlags, kind)},
+	}
 }
 
 // markRequired marks flags a command cannot run without, so help marks them

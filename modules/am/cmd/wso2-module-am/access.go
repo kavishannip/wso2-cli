@@ -51,6 +51,8 @@ var declaredScopes = []string{
 	"amp:agent:build",
 	"amp:agent:env-non-production",
 	"amp:observability:build-log-read",
+	"amp:agent:update",
+	"amp:mcp-server:read",
 }
 
 // defaultOrganization stands in for the path's organization when the context
