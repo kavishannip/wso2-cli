@@ -244,14 +244,7 @@ func (p pipeline) lowest() []string {
 func lowestEnvironments(ctx context.Context, client agentmanager.Client, request module.Request) ([]string,
 	error) {
 	if project := request.Context.Project; project != "" {
-		var found pipeline
-		if err := client.Get(ctx, orgPath(request)+"/projects/"+url.PathEscape(project)+"/deployment-pipeline",
-			&found); err != nil {
-			return nil, callFailed(err, "read the deployment pipeline of the "+project+" project",
-				request.Context.Endpoint, "Run wso2 project list to see the projects, then wso2 project use "+
-					"<project>.")
-		}
-		return found.lowest(), nil
+		return projectLowest(ctx, client, request, project)
 	}
 	pipelines, err := readAll[pipeline](ctx, client, orgPath(request)+"/deployment-pipelines", "deploymentPipelines")
 	if err != nil {
@@ -267,4 +260,15 @@ func lowestEnvironments(ctx context.Context, client agentmanager.Client, request
 		}
 	}
 	return lowest, nil
+}
+
+// projectLowest are the environments the project's pipeline starts in.
+func projectLowest(ctx context.Context, client agentmanager.Client, request module.Request, project string) (
+	[]string, error) {
+	var found pipeline
+	if err := client.Get(ctx, projectPath(request, project)+"/deployment-pipeline", &found); err != nil {
+		return nil, callFailed(err, "read the deployment pipeline of the "+project+" project",
+			request.Context.Endpoint, projectListRecovery)
+	}
+	return found.lowest(), nil
 }

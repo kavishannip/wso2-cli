@@ -148,6 +148,79 @@ func commands() *cobratree.Tree {
 		providerDeployCommand)
 	root.AddCommand(providerCommand)
 
+	agentCommand := newCommand("agent", "Create, build and deploy the agents of a project.",
+		"wso2 am agent list",
+		"wso2 am agent deployment show <agent>")
+	agentListFlags := &projectFlag{}
+	agentListCommand := newCommand("list", "List the agents of a project.", "wso2 am agent list --project <project>")
+	cobratree.ResultFields(agentListCommand, "project", "count", "rows", NextField)
+	agentListFlags.bind(agentListCommand)
+	agentShowFlags := &projectFlag{}
+	agentShowCommand := newCommand("show <agent>", "Show one agent and the source it builds from.",
+		"wso2 am agent show <agent>")
+	cobratree.ResultFields(agentShowCommand, agentFields...)
+	agentShowFlags.bind(agentShowCommand)
+	agentCreateFlagsValue := &agentCreateFlags{}
+	agentCreateCommand := newCommand("create <name>",
+		"Create a platform-hosted agent from a GitHub repository, which starts its first build.",
+		"wso2 am agent create <name> --repo https://github.com/wso2/cloud-samples --branch master "+
+			"--path customer-support-agent/agent --language python --language-version 3.11 --run-command \"python main.py\"")
+	cobratree.ResultFields(agentCreateCommand, agentCreatedFields...)
+	agentCreateFlagsValue.bind(agentCreateCommand)
+	markRequired(agentCreateCommand, "repo", "branch", "path", "language")
+	agentDeployFlagsValue := &agentDeployFlags{}
+	agentDeployCommand := newCommand("deploy <agent>",
+		"Deploy an agent's newest succeeded build where its project's pipeline starts, with its current bindings.",
+		"wso2 am agent deploy <agent> --wait")
+	cobratree.ResultFields(agentDeployCommand, deploymentFields...)
+	agentDeployFlagsValue.bind(agentDeployCommand)
+	cobratree.WithTimeout(agentDeployCommand, waitDeadline)
+
+	agentBuildCommand := newCommand("build", "Start an agent's builds and read their status and logs.",
+		"wso2 am agent build run <agent> --wait",
+		"wso2 am agent build logs <agent> <build>")
+	buildRunFlagsValue := &buildRunFlags{}
+	buildRunCommand := newCommand("run <agent>", "Start a build of the head of an agent's branch.",
+		"wso2 am agent build run <agent> --wait")
+	cobratree.ResultFields(buildRunCommand, buildFields...)
+	buildRunFlagsValue.bind(buildRunCommand)
+	cobratree.WithTimeout(buildRunCommand, waitDeadline)
+	buildListFlags := &projectFlag{}
+	buildListCommand := newCommand("list <agent>", "List an agent's builds, newest first.",
+		"wso2 am agent build list <agent>")
+	cobratree.ResultFields(buildListCommand, "agent", "count", "rows", NextField)
+	buildListFlags.bind(buildListCommand)
+	buildShowFlags := &projectFlag{}
+	buildShowCommand := newCommand("show <agent> <build>", "Show one build's status and commit.",
+		"wso2 am agent build show <agent> <build>")
+	cobratree.ResultFields(buildShowCommand, buildFields...)
+	buildShowFlags.bind(buildShowCommand)
+	buildLogsFlagsValue := &buildLogsFlags{}
+	buildLogsCommand := newCommand("logs <agent> <build>", "Show one build's log, read from the observer.",
+		"wso2 am agent build logs <agent> <build> --tail 200")
+	cobratree.ResultFields(buildLogsCommand, "build", "agent", "lines", "log", NextField)
+	buildLogsFlagsValue.bind(buildLogsCommand)
+	agentBuildCommand.AddCommand(buildRunCommand, buildListCommand, buildShowCommand, buildLogsCommand)
+
+	agentDeploymentCommand := newCommand("deployment", "See where an agent runs and whether it is ready.",
+		"wso2 am agent deployment show <agent>")
+	deploymentListFlags := &projectFlag{}
+	deploymentListCommand := newCommand("list <agent>", "List an agent's deployment in every environment.",
+		"wso2 am agent deployment list <agent>")
+	cobratree.ResultFields(deploymentListCommand, "agent", "rows", NextField)
+	deploymentListFlags.bind(deploymentListCommand)
+	deploymentShowFlagsValue := &deploymentShowFlags{}
+	deploymentShowCommand := newCommand("show <agent>",
+		"Show an agent's deployment in one environment, its state, and whether a binding awaits a deploy.",
+		"wso2 am agent deployment show <agent>")
+	cobratree.ResultFields(deploymentShowCommand, deploymentFields...)
+	deploymentShowFlagsValue.bind(deploymentShowCommand)
+	agentDeploymentCommand.AddCommand(deploymentListCommand, deploymentShowCommand)
+
+	agentCommand.AddCommand(agentListCommand, agentShowCommand, agentCreateCommand, agentDeployCommand,
+		agentBuildCommand, agentDeploymentCommand)
+	root.AddCommand(agentCommand)
+
 	// Projects are the shell's (ws project, ADR 0028), so this module has no
 	// project group: a command that acts within one takes --project, which
 	// defaults to the context's.
@@ -158,7 +231,17 @@ func commands() *cobratree.Tree {
 		Handle(providerListCommand, llmProviderList(providerListCommand)).
 		Handle(providerShowCommand, llmProviderShow(providerShowCommand)).
 		Handle(providerCreateCommand, llmProviderCreate(providerCreateCommand, createFlags)).
-		Handle(providerDeployCommand, llmProviderDeploy(providerDeployCommand, deployFlags))
+		Handle(providerDeployCommand, llmProviderDeploy(providerDeployCommand, deployFlags)).
+		Handle(agentListCommand, agentList(agentListCommand, agentListFlags)).
+		Handle(agentShowCommand, agentShow(agentShowCommand, agentShowFlags)).
+		Handle(agentCreateCommand, agentCreate(agentCreateCommand, agentCreateFlagsValue)).
+		Handle(agentDeployCommand, agentDeploy(agentDeployCommand, agentDeployFlagsValue)).
+		Handle(buildRunCommand, buildRun(buildRunCommand, buildRunFlagsValue)).
+		Handle(buildListCommand, buildList(buildListCommand, buildListFlags)).
+		Handle(buildShowCommand, buildShow(buildShowCommand, buildShowFlags)).
+		Handle(buildLogsCommand, buildLogs(buildLogsCommand, buildLogsFlagsValue)).
+		Handle(deploymentListCommand, deploymentList(deploymentListCommand, deploymentListFlags)).
+		Handle(deploymentShowCommand, deploymentShow(deploymentShowCommand, deploymentShowFlagsValue))
 }
 
 // markRequired marks flags a command cannot run without, so help marks them
@@ -222,8 +305,7 @@ func status(ctx context.Context, request module.Request) (result.Result, error) 
 	}
 	next := "Run wso2 project use <project> to select the project the am commands act within."
 	if request.Context.Project != "" {
-		next = "Agent Management answers for the " + request.Context.Project + " project. Run wso2 project " +
-			"current to see it."
+		next = "Run wso2 am agent list to see the agents of the " + request.Context.Project + " project."
 	}
 	return report(request.Context.Endpoint, "yes", next), nil
 }

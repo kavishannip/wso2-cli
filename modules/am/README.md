@@ -57,13 +57,28 @@ ws context product add am --url <agent management API URL> --gateway <observer U
 
 | Command | Does |
 | --- | --- |
-| `wso2 am status` | Reads one project to prove the API answers and accepts this context's access, and reports the endpoint, organization, context project and observer; its next step names `wso2 project use` when the context selects no project. Without a recorded product it answers from the context alone and says how to record one. |
+| `wso2 am status` | Reads one project to prove the API answers and accepts this context's access, and reports the endpoint, organization, context project and observer; its next step names `wso2 project use` when the context selects no project, and `wso2 am agent list` when it does. Without a recorded product it answers from the context alone and says how to record one. |
 | `wso2 am gateway list` | Lists the organization's gateways with their type (`EGRESS`, `INGRESS` or `BOTH`), the environments each serves, and their status. |
 | `wso2 am gateway show <gateway>` | Shows one gateway, by name or id. |
 | `wso2 am llm-provider list` | Lists the organization's LLM providers, each with where it is deployed: every gateway's current deployment, as `<environment>: <gateway> <STATUS>`. |
 | `wso2 am llm-provider show <provider>` | Shows one provider: template, status, whether it is in the catalog, where it is deployed, and its upstream URL, never its key. The next step follows its deployment in the lowest environment: deploy it, wait for it, or redeploy a failed one. |
 | `wso2 am llm-provider create <name> --template <template> --api-key-variable <WSO2_AM_*>` | Creates a provider from a template and deploys it to a gateway. The key is read from the named variable and sent only to Agent Management. `--gateway <gateway>` picks the gateway; by default it is the one `EGRESS` or `BOTH` gateway of the lowest environment. `--upstream-url` overrides the template's URL. `--wait` waits until it is deployed. |
 | `wso2 am llm-provider deploy <provider>` | Deploys a provider to one more gateway, the same default as create, keeping its other deployments. `--wait` waits for that deployment. |
+| `wso2 am agent list` | Lists a project's agents with their interface, language and path in the repository. |
+| `wso2 am agent show <agent>` | Shows one agent and the repository, branch and path it builds from. |
+| `wso2 am agent create <name> --repo <url> --branch <branch> --path <dir> --language <language> --language-version <version> --run-command <command>` | Creates a platform-hosted agent built by a buildpack. Agent Management starts its first build, and a succeeded build deploys itself where the project's pipeline starts, so the command does not wait. `--interface` is `chat` (the default), `custom` or `a2a`; the last two need `--port`. `--env-var KEY=VALUE`, repeatable, sets variables that are not secrets. Every language but `ballerina` needs `--language-version` and `--run-command`. |
+| `wso2 am agent build run <agent>` | Starts a build of the head of the agent's branch. `--wait` waits until it finishes. |
+| `wso2 am agent build list <agent>` / `show <agent> <build>` | Lists the agent's builds, newest first, or shows one. |
+| `wso2 am agent build logs <agent> <build>` | Shows one build's log, read from the observer. `--tail <n>` keeps the last lines. |
+| `wso2 am agent deploy <agent>` | Deploys the newest succeeded build (or `--build <build>`) where the project's pipeline starts, with the agent's current configuration and bindings. A deploy replaces the agent's variables and file mounts, so the command reads them back and sends them again, stored secrets by reference; `--env-var KEY=VALUE` sets one. `--wait` waits until the new deployment is running. |
+| `wso2 am agent deployment list <agent>` / `show <agent>` | Shows the agent's deployment in every environment, or in one (`--env`, by default where the pipeline starts): its state, the build it runs, its endpoints, and `needsDeploy`. |
+
+`deployment show` reports a `state` of `building`, `deploying`, `running`,
+`failed` or `stopped`, judged as the console's sample deploy judges it: a failed
+newest build or a failed gateway route is `failed`, and a running build is
+`building`. `needsDeploy` is true when an LLM or MCP binding changed after the
+environment was last deployed, so the agent does not have it yet; then the next
+step is `wso2 am agent deploy <agent> --wait`.
 
 The lowest environment is where the context project's deployment pipeline
 starts, or, with no project selected, where any of the organization's
@@ -98,6 +113,14 @@ one; name one with `--gateway`), `am.gateway_not_egress`,
 Agent Management's reason), and `am.wait_timeout`. A create whose every
 deployment fails is rolled back by Agent Management, which answers it as a
 5xx, so it reads `am.product_failed`.
+
+The agent commands add `am.project_required` (no `--project` and no context
+project), `am.agent_exists` (agent names are unique across the organization's
+projects), `am.invalid_env_var`, `am.build_not_found`, `am.build_failed` (a
+`build run --wait` that saw it fail), `am.observability_not_recorded` (no
+observer to read logs from), `am.env_not_entry` (a deploy names an environment
+other than the pipeline's start), `am.no_successful_build`,
+`am.build_not_succeeded`, `am.deploy_failed` and `am.no_environment`.
 
 ## What this module must not do
 

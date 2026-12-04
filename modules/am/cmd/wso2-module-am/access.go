@@ -46,6 +46,11 @@ var declaredScopes = []string{
 	"amp:llm-provider:read",
 	"amp:llm-provider:create",
 	"amp:llm-provider:deploy",
+	"amp:agent:read",
+	"amp:agent:create",
+	"amp:agent:build",
+	"amp:agent:env-non-production",
+	"amp:observability:build-log-read",
 }
 
 // defaultOrganization stands in for the path's organization when the context
