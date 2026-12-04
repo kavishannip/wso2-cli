@@ -215,6 +215,11 @@ func commands() *cobratree.Tree {
 		"wso2 am agent deployment show <agent>")
 	cobratree.ResultFields(deploymentShowCommand, deploymentFields...)
 	deploymentShowFlagsValue.bind(deploymentShowCommand)
+	// Agent Manager's deployments read has taken over 30 s on dev while a
+	// deploy settles, past the shell's default deadline, which would end
+	// the read as a bare rpc.timed_out instead of an answer.
+	cobratree.WithTimeout(deploymentListCommand, readDeadline)
+	cobratree.WithTimeout(deploymentShowCommand, readDeadline)
 	agentDeploymentCommand.AddCommand(deploymentListCommand, deploymentShowCommand)
 
 	agentCommand.AddCommand(agentListCommand, agentShowCommand, agentCreateCommand, agentDeployCommand,

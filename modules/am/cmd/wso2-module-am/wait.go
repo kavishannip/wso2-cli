@@ -28,6 +28,11 @@ import (
 // place of its 30-second default. It is the shell's ceiling.
 const waitDeadline = 30 * time.Minute
 
+// readDeadline is what a read declares when one of its calls can outlast the
+// shell's 30-second default: long enough for several slow calls, each bounded
+// by the client's own timeout.
+const readDeadline = 2 * time.Minute
+
 // defaultWaitTimeout and maxWaitTimeout bound --wait-timeout, as intg's do.
 // The module stops waiting on its own, comfortably inside waitDeadline, so a
 // wait that runs out ends with a problem saying where things stand rather
