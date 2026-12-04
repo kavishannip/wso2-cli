@@ -58,6 +58,28 @@ ws context product add am --url <agent management API URL> --gateway <observer U
 | Command | Does |
 | --- | --- |
 | `wso2 am status` | Reads one project to prove the API answers and accepts this context's access, and reports the endpoint, organization, context project and observer; its next step names `wso2 project use` when the context selects no project. Without a recorded product it answers from the context alone and says how to record one. |
+| `wso2 am gateway list` | Lists the organization's gateways with their type (`EGRESS`, `INGRESS` or `BOTH`), the environments each serves, and their status. |
+| `wso2 am gateway show <gateway>` | Shows one gateway, by name or id. |
+| `wso2 am llm-provider list` | Lists the organization's LLM providers, each with where it is deployed: every gateway's current deployment, as `<environment>: <gateway> <STATUS>`. |
+| `wso2 am llm-provider show <provider>` | Shows one provider: template, status, whether it is in the catalog, where it is deployed, and its upstream URL, never its key. The next step follows its deployment in the lowest environment: deploy it, wait for it, or redeploy a failed one. |
+| `wso2 am llm-provider create <name> --template <template> --api-key-variable <WSO2_AM_*>` | Creates a provider from a template and deploys it to a gateway. The key is read from the named variable and sent only to Agent Management. `--gateway <gateway>` picks the gateway; by default it is the one `EGRESS` or `BOTH` gateway of the lowest environment. `--upstream-url` overrides the template's URL. `--wait` waits until it is deployed. |
+| `wso2 am llm-provider deploy <provider>` | Deploys a provider to one more gateway, the same default as create, keeping its other deployments. `--wait` waits for that deployment. |
+
+The lowest environment is where the context project's deployment pipeline
+starts, or, with no project selected, where any of the organization's
+pipelines starts.
+
+The key a provider forwards upstream never goes on the command line. Export it
+in your own terminal and name the variable:
+
+```sh
+export WSO2_AM_LLM_API_KEY=<your API key>             # Windows: $env:WSO2_AM_LLM_API_KEY = "<your API key>"
+wso2 am llm-provider create support-anthropic --template anthropic --api-key-variable WSO2_AM_LLM_API_KEY --wait
+```
+
+The shell hands this module only `WSO2_AM_*` variables, so a variable named
+otherwise is refused as `am.api_key_variable_namespace`, and one that is unset
+as `am.api_key_variable_unset`. Neither refusal, nor any result, carries the key.
 
 Projects are the shell's (`ws project list|use|current|create|delete`, ADR
 0028), so this module has no project group. Its commands that act within a
@@ -67,6 +89,15 @@ Every failure keeps the API's own words. A missing product URL is
 `am.product_not_recorded` (exit class 64). No answer at all is `am.unreachable`;
 401 and 403 are `am.not_authorized`; 404 is `am.not_found`; any other 4xx is
 `am.call_failed`, pointing at the command line; a 5xx is `am.product_failed`.
+
+The provider commands add their own: `am.provider_not_found`,
+`am.provider_exists` (the name is taken), `am.template_unknown`,
+`am.no_gateway` and `am.gateway_ambiguous` (no default gateway, or more than
+one; name one with `--gateway`), `am.gateway_not_egress`,
+`am.provider_deploy_failed` (a `--wait` that saw a deployment fail, with
+Agent Management's reason), and `am.wait_timeout`. A create whose every
+deployment fails is rolled back by Agent Management, which answers it as a
+5xx, so it reads `am.product_failed`.
 
 ## What this module must not do
 

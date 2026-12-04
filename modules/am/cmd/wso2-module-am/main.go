@@ -109,10 +109,66 @@ func commands() *cobratree.Tree {
 		NextField)
 	root.AddCommand(statusCommand)
 
+	gatewayCommand := newCommand("gateway", "List the organization's gateways, where LLM providers are deployed.",
+		"wso2 am gateway list",
+		"wso2 am gateway show <gateway>")
+	gatewayListCommand := newCommand("list", "List the organization's gateways and the environments they serve.",
+		"wso2 am gateway list")
+	cobratree.ResultFields(gatewayListCommand, "count", "rows", NextField)
+	gatewayShowCommand := newCommand("show <gateway>", "Show one gateway.", "wso2 am gateway show <gateway>")
+	cobratree.ResultFields(gatewayShowCommand, gatewayFields...)
+	gatewayCommand.AddCommand(gatewayListCommand, gatewayShowCommand)
+	root.AddCommand(gatewayCommand)
+
+	providerCommand := newCommand("llm-provider", "Manage the organization's LLM providers and deploy them to gateways.",
+		"wso2 am llm-provider list",
+		"wso2 am llm-provider create <name> --template <template> --api-key-variable WSO2_AM_LLM_API_KEY")
+	providerListCommand := newCommand("list", "List the organization's LLM providers and where each is deployed.",
+		"wso2 am llm-provider list")
+	cobratree.ResultFields(providerListCommand, "count", "rows", NextField)
+	providerShowCommand := newCommand("show <provider>", "Show one LLM provider and where it is deployed.",
+		"wso2 am llm-provider show <provider>")
+	cobratree.ResultFields(providerShowCommand, providerFields...)
+	providerCreateCommand := newCommand("create <name>",
+		"Create an LLM provider from a template and deploy it to a gateway.",
+		"wso2 am llm-provider create <name> --template anthropic --api-key-variable WSO2_AM_LLM_API_KEY --wait")
+	cobratree.ResultFields(providerCreateCommand, providerFields...)
+	createFlags := &providerCreateFlags{}
+	createFlags.bind(providerCreateCommand)
+	markRequired(providerCreateCommand, "template", "api-key-variable")
+	cobratree.WithTimeout(providerCreateCommand, waitDeadline)
+	providerDeployCommand := newCommand("deploy <provider>",
+		"Deploy an LLM provider to a gateway, keeping its other deployments.",
+		"wso2 am llm-provider deploy <provider> --gateway <gateway> --wait")
+	cobratree.ResultFields(providerDeployCommand, providerFields...)
+	deployFlags := &providerDeployFlags{}
+	deployFlags.bind(providerDeployCommand)
+	cobratree.WithTimeout(providerDeployCommand, waitDeadline)
+	providerCommand.AddCommand(providerListCommand, providerShowCommand, providerCreateCommand,
+		providerDeployCommand)
+	root.AddCommand(providerCommand)
+
 	// Projects are the shell's (ws project, ADR 0028), so this module has no
 	// project group: a command that acts within one takes --project, which
 	// defaults to the context's.
-	return cobratree.New(root).Handle(statusCommand, status)
+	return cobratree.New(root).
+		Handle(statusCommand, status).
+		Handle(gatewayListCommand, gatewayList(gatewayListCommand)).
+		Handle(gatewayShowCommand, gatewayShow(gatewayShowCommand)).
+		Handle(providerListCommand, llmProviderList(providerListCommand)).
+		Handle(providerShowCommand, llmProviderShow(providerShowCommand)).
+		Handle(providerCreateCommand, llmProviderCreate(providerCreateCommand, createFlags)).
+		Handle(providerDeployCommand, llmProviderDeploy(providerDeployCommand, deployFlags))
+}
+
+// markRequired marks flags a command cannot run without, so help marks them
+// and the SDK refuses a command line that leaves one out.
+func markRequired(command *cobra.Command, names ...string) {
+	for _, name := range names {
+		if err := command.MarkFlagRequired(name); err != nil {
+			panic("am: marking an undeclared flag required: " + name)
+		}
+	}
 }
 
 // newCommand declares one command with its help examples, one runnable line

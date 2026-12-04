@@ -18,9 +18,13 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/url"
+	"strconv"
+	"strings"
 
 	"github.com/wso2/wso2-cli/modules/am/internal/agentmanager"
 	"github.com/wso2/wso2-cli/sdk/module"
@@ -35,7 +39,14 @@ import (
 // internal/boundaries compares with this list, and
 // capabilities.product.scopes, which a Cloud login records and nothing
 // compares. Change all three together.
-var declaredScopes = []string{"amp:project:read"}
+var declaredScopes = []string{
+	"amp:project:read",
+	"amp:deployment-pipeline:read",
+	"amp:gateway:read",
+	"amp:llm-provider:read",
+	"amp:llm-provider:create",
+	"amp:llm-provider:deploy",
+}
 
 // defaultOrganization stands in for the path's organization when the context
 // names none. Agent Manager routes on the segment but reads the organization
@@ -134,4 +145,76 @@ func orDash(value string) string {
 		return "-"
 	}
 	return value
+}
+
+// pageSize is how many items one listing call asks for. Agent Manager caps
+// most listings at 100.
+const pageSize = 100
+
+// readAll reads every page of a listing whose items sit under key, such as
+// "gateways" under /orgs/{org}/gateways, and returns them in the API's order.
+func readAll[T any](ctx context.Context, client agentmanager.Client, path, key string) ([]T, error) {
+	separator := "?"
+	if strings.Contains(path, "?") {
+		separator = "&"
+	}
+	var all []T
+	for offset := 0; ; offset += pageSize {
+		var page map[string]json.RawMessage
+		if err := client.Get(ctx, path+separator+"limit="+strconv.Itoa(pageSize)+"&offset="+strconv.Itoa(offset),
+			&page); err != nil {
+			return nil, err
+		}
+		var items []T
+		if raw, found := page[key]; found {
+			if err := json.Unmarshal(raw, &items); err != nil {
+				return nil, fmt.Errorf("agentmanager: reading the %s of %s: %w", key, path, err)
+			}
+		}
+		var total int
+		if raw, found := page["total"]; found {
+			_ = json.Unmarshal(raw, &total)
+		}
+		all = append(all, items...)
+		if len(items) < pageSize || len(all) >= total {
+			return all, nil
+		}
+	}
+}
+
+// noArguments refuses a command line that names positional arguments the
+// command does not take.
+func noArguments(positional []string, recovery string) error {
+	if len(positional) == 0 {
+		return nil
+	}
+	return usageProblem(fmt.Sprintf("this command takes no arguments, and was given %d", len(positional)),
+		recovery)
+}
+
+// exactlyOneArgument proves a command line names exactly one positional
+// argument. A refusal for none names lister first, so the reader can find the
+// name to give.
+func exactlyOneArgument(positional []string, message, lister, recovery string) (string, error) {
+	switch len(positional) {
+	case 0:
+		return "", usageProblem(message, "Run "+lister+" to see the names, then "+
+			strings.TrimPrefix(recovery, "Run "))
+	case 1:
+		return positional[0], nil
+	default:
+		return "", usageProblem(fmt.Sprintf("this command takes one argument, and was given %d",
+			len(positional)), recovery)
+	}
+}
+
+// usageProblem refuses a command line this module cannot carry out.
+func usageProblem(message, recovery string) error {
+	return problem.New(problem.CategoryUsage, "am.invalid_argument", message).WithRecovery(recovery)
+}
+
+// isStatus reports whether err is the API refusing a call with status.
+func isStatus(err error, status int) bool {
+	var refusal agentmanager.Failure
+	return errors.As(err, &refusal) && refusal.Status == status
 }

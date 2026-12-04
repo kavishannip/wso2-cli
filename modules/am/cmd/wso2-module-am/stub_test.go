@@ -18,6 +18,7 @@ package main
 
 import (
 	"context"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -41,10 +42,13 @@ const observerPath = "/observer"
 // testOrganization is the organization the invocation context names.
 const testOrganization = "acme"
 
-// stubRoute is one canned answer: the status and the body.
+// stubRoute is one canned answer: the status and the body. A route with
+// then answers its own body first and each of then in turn after, repeating
+// the last, so a test can script a wait.
 type stubRoute struct {
 	status int
 	body   string
+	then   []stubRoute
 }
 
 // productStub stands in for Agent Manager and its observer, recording each
@@ -54,29 +58,41 @@ type productStub struct {
 	mutex     sync.Mutex
 	calls     []string
 	presented []string
+	bodies    map[string][]string
+	served    map[string]int
 }
 
 // newProductStub answers each route with its canned status and body, and
 // anything else with the 404 Agent Manager gives. A route is keyed by its
 // path under basePath or observerPath, with the query when one path answers
-// more than one, such as "/orgs/acme/projects?limit=50&offset=0"; the key
-// with the query wins.
+// more than one, such as "/orgs/acme/projects?limit=50&offset=0", and with
+// the method first when one path answers more than one method, such as
+// "POST /orgs/acme/llm-providers". The most specific key wins.
 func newProductStub(t *testing.T, routes map[string]stubRoute) *productStub {
 	t.Helper()
-	stub := &productStub{}
+	stub := &productStub{bodies: map[string][]string{}, served: map[string]int{}}
 	stub.Server = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body, _ := io.ReadAll(r.Body)
 		stub.mutex.Lock()
+		defer stub.mutex.Unlock()
 		stub.calls = append(stub.calls, r.Method+" "+r.URL.RequestURI())
 		stub.presented = append(stub.presented, r.Header.Get("Authorization"))
-		stub.mutex.Unlock()
 		route, found := stubRoute{}, false
 		for _, prefix := range []string{basePath, observerPath} {
 			if !strings.HasPrefix(r.URL.Path, prefix) {
 				continue
 			}
 			relative := strings.TrimPrefix(r.URL.EscapedPath(), prefix)
-			if route, found = routes[relative+"?"+r.URL.RawQuery]; !found {
-				route, found = routes[relative]
+			for _, key := range []string{r.Method + " " + relative + "?" + r.URL.RawQuery, r.Method + " " + relative,
+				relative + "?" + r.URL.RawQuery, relative} {
+				if route, found = routes[key]; found {
+					stub.bodies[r.Method+" "+relative] = append(stub.bodies[r.Method+" "+relative], string(body))
+					if served := stub.served[key]; served > 0 && len(route.then) > 0 {
+						route = route.then[min(served, len(route.then))-1]
+					}
+					stub.served[key]++
+					break
+				}
 			}
 		}
 		if !found {
@@ -96,6 +112,13 @@ func (s *productStub) endpoint() string { return s.URL + basePath }
 
 // observer is the gateway URL a context records for the stub.
 func (s *productStub) observer() string { return s.URL + observerPath }
+
+// sent is every body the stub was sent on "METHOD /path".
+func (s *productStub) sent(call string) []string {
+	s.mutex.Lock()
+	defer s.mutex.Unlock()
+	return append([]string(nil), s.bodies[call]...)
+}
 
 // tokens is every Authorization header the stub was presented with.
 func (s *productStub) tokens() []string {
