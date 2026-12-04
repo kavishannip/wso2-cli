@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "namespace": "am",
+  "title": "Agent Management",
+  "compatibility": {
+    "shell": ">=0.1.0 <2.0.0",
+    "protocolVersions": [3]
+  },
+  "capabilities": {
+    "authAudiences": ["agent-management"],
+    "authScopes": ["amp:project:read"],
+    "product": {
+      "audience": "resource",
+      "scopes": ["amp:project:read"],
+      "grant": "exchange",
+      "gateway": {
+        "audience": "resource"
+      }
+    }
+  }
+}

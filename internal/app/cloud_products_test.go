@@ -770,3 +770,61 @@ func TestAFailedCloudFirstRunWithDeviceLeavesNoDeviceCodeContext(t *testing.T) {
 		t.Errorf("a failed device-code sign-in left the Cloud context signing in with %q", kind)
 	}
 }
+
+const (
+	cloudAMURL      = "https://development-wso2cloud.gateway.dev.cloud.example/agent-manager-service-agent-manager-api/api/v1"
+	cloudAMObserver = "https://agent-manager-observer.obs.dp.dev.cloud.example"
+)
+
+var cloudAMScopes = []string{"amp:project:read"}
+
+func installCloudAM(t *testing.T, shell app.Shell) {
+	t.Helper()
+	installFixture(t, shell, fixture.Module{Namespace: "am", Version: "0.1.0",
+		Product: &modules.ProductDescriptor{
+			Audience: modules.AudienceResource, Grant: contexts.GrantExchange, Scopes: cloudAMScopes,
+			Gateway: &modules.GatewayDescriptor{Audience: modules.AudienceResource},
+		}})
+}
+
+func TestCloudLoginRecordsAgentManagementsObserverAsItsGateway(t *testing.T) {
+	login := newCloudLogin(t)
+	installCloudAM(t, login.shell)
+
+	login.run(t, "login")
+
+	am := cloudContext(t, login.shell).Products["am"]
+	if am.Endpoint != cloudAMURL || am.Audience != cloudShared {
+		t.Errorf("am = %+v, want the environment's am URL and the shared resource", am)
+	}
+	if am.Gateway == nil {
+		t.Fatal("am records no gateway, want the environment's observer")
+	}
+	if am.Gateway.Endpoint != cloudAMObserver || am.Gateway.Audience != cloudShared ||
+		!slices.Equal(am.Gateway.Scopes, cloudAMScopes) {
+		t.Errorf("am gateway = %+v, want the observer under the shared resource with the product's scopes",
+			*am.Gateway)
+	}
+	if login.opened != 1 {
+		t.Errorf("the browser was opened %d times, want once", login.opened)
+	}
+}
+
+func TestCloudLoginRefreshesTheScopesOfAGatewayItWroteItself(t *testing.T) {
+	login := newCloudLogin(t)
+	installCloudAM(t, login.shell)
+	login.run(t, "login")
+
+	wider := append(slices.Clone(cloudAMScopes), "amp:agent:read")
+	installFixture(t, login.shell, fixture.Module{Namespace: "am", Version: "0.2.0",
+		Product: &modules.ProductDescriptor{
+			Audience: modules.AudienceResource, Grant: contexts.GrantExchange, Scopes: wider,
+			Gateway: &modules.GatewayDescriptor{Audience: modules.AudienceResource},
+		}})
+	login.run(t, "login")
+
+	am := cloudContext(t, login.shell).Products["am"]
+	if !slices.Equal(am.Scopes, wider) || am.Gateway == nil || !slices.Equal(am.Gateway.Scopes, wider) {
+		t.Errorf("am = %+v, gateway %+v; want both at the installed module's scopes %v", am, am.Gateway, wider)
+	}
+}
