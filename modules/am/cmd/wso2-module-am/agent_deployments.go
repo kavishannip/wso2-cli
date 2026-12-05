@@ -568,11 +568,18 @@ func agentDeploy(command *cobra.Command, flags *agentDeployFlags) module.Handler
 }
 
 // waitForDeploy polls until the deployment that began after previous is
-// running, or has failed. It judges the deployment alone: a build failing
-// meanwhile is not this deploy's. A failed route is final at once; a failed
-// pod is final once it has read failed for failedSettle.
+// running, or has failed, and then until its endpoint answers. It judges the
+// deployment alone: a build failing meanwhile is not this deploy's. A failed
+// route is final at once; a failed pod is final once it has read failed for
+// failedSettle.
+//
+// Agent Manager reads running once the gateway route is in place, before the
+// pod a redeploy replaces has started: on dev a wait reported running while
+// the gateway answered 503 for two more minutes. So running here is the
+// endpoint answering, as awaitEndpoint probes it, all inside --wait-timeout.
 func waitForDeploy(ctx context.Context, client agentmanager.Client, request module.Request, project, agentName,
 	environment, previous string, wait waitFlags) (result.Result, error) {
+	started := time.Now()
 	var current *agentDeployment
 	var failedSince time.Time
 	err := poll(ctx, wait.timeout, func() (bool, error) {
@@ -622,9 +629,56 @@ func waitForDeploy(ctx context.Context, client agentmanager.Client, request modu
 	if err != nil {
 		return result.Result{}, err
 	}
+	if err := awaitEndpoint(ctx, client, request, project, agentName, environment, current,
+		wait.timeout-time.Since(started), wait.timeout); err != nil {
+		return result.Result{}, err
+	}
 	view, err := readView(ctx, client, request, project, agentName, environment)
 	if err != nil {
 		return result.Result{}, err
 	}
 	return view.report(), nil
+}
+
+// awaitEndpoint probes the running deployment's endpoint until the gateway
+// reaches the agent, for at most remaining, and refuses with am.wait_timeout
+// if it never does. A deployment with no endpoint has nothing to probe and
+// is running as Agent Manager reads it.
+//
+// The probe is a GET on the endpoint, the one chat posts its messages under,
+// with a test API key as chat sends: the gateway checks the key before it
+// passes anything on, so without one it would answer 401 for an agent that
+// is not there. A GET starts no conversation and no model call; the gateway
+// passes every GET under the endpoint to the agent, so whatever the agent
+// answers, a 404 included, shows it is up. Issuing the key replaces the
+// caller's earlier test key, as chat and the console's Try It do; when it
+// cannot be issued, the probe goes without one. A probe that gets no answer
+// at all ends the wait as running: this machine cannot reach the endpoint,
+// which a longer wait would not change.
+func awaitEndpoint(ctx context.Context, client agentmanager.Client, request module.Request, project, agentName,
+	environment string, d *agentDeployment, remaining, timeout time.Duration) error {
+	if d == nil || len(d.Endpoints) == 0 || d.Endpoints[0].URL == "" {
+		return nil
+	}
+	endpoint := d.Endpoints[0].URL
+	key, err := issueTestKey(ctx, client, request, project, agentName, environment)
+	if err != nil {
+		key = issuedKey{}
+	}
+	answer, err := throughGateway(ctx, key.APIKey != "", remaining, func() (agentmanager.Answer, error) {
+		return agentmanager.Probe(ctx, nil, endpoint, key.APIKey)
+	})
+	if ctxErr := ctx.Err(); ctxErr != nil {
+		return ctxErr
+	}
+	if err != nil || !upstreamUnreachable(answer) {
+		return nil
+	}
+	return problem.New(problem.CategoryProductService, "am.wait_timeout",
+		"Agent Management reports the agent "+agentName+" running in "+environment+", but its endpoint "+endpoint+
+			" does not answer yet: within "+timeout.String()+" its gateway answered "+strconv.Itoa(answer.Status)+
+			", as it does while the agent is still starting").
+		WithRecovery("Run wso2 am agent logs " + agentName + " --project " + project + " to see whether it started, " +
+			"then wso2 am agent deployment show " + agentName + " --project " + project + ". Deploy it again if it " +
+			"never does.")
 }

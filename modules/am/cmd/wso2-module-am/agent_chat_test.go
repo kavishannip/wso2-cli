@@ -35,14 +35,28 @@ import (
 // issuedTestKey is the test API key the stub issues. No output may carry it.
 const issuedTestKey = "amp-test-key-do-not-print"
 
-// agentStub stands in for a deployed agent behind its gateway, answering
-// /chat with its scripted answers in turn and recording each message.
+// agentStub stands in for a deployed agent behind its gateway, answering its
+// endpoint and /chat under it with its scripted answers in turn, and
+// recording each request and message.
 type agentStub struct {
 	*httptest.Server
 	mutex    sync.Mutex
+	calls    []string
 	headers  []http.Header
 	messages []map[string]any
 }
+
+// requests is every call the agent stub answered, as "METHOD /path".
+func (s *agentStub) requests() []string {
+	s.mutex.Lock()
+	defer s.mutex.Unlock()
+	return append([]string(nil), s.calls...)
+}
+
+// gatewayUnreachable is what the agent's gateway answers while the agent's
+// pod is not up, as dev answered it during a redeploy.
+var gatewayUnreachable = stubRoute{status: http.StatusServiceUnavailable,
+	body: "upstream connect error or disconnect/reset before headers. reset reason: remote connection failure"}
 
 func newAgentStub(t *testing.T, answers ...stubRoute) *agentStub {
 	t.Helper()
@@ -53,10 +67,11 @@ func newAgentStub(t *testing.T, answers ...stubRoute) *agentStub {
 		defer stub.mutex.Unlock()
 		var message map[string]any
 		_ = json.Unmarshal(body, &message)
+		stub.calls = append(stub.calls, r.Method+" "+r.URL.Path)
 		stub.headers = append(stub.headers, r.Header.Clone())
 		stub.messages = append(stub.messages, message)
 		answer := answers[min(len(stub.messages), len(answers))-1]
-		if r.URL.Path != "/support-agent/chat" {
+		if r.URL.Path != "/support-agent/chat" && r.URL.Path != "/support-agent" {
 			answer = stubRoute{status: http.StatusNotFound, body: `{"detail":"Not Found"}`}
 		}
 		w.Header().Set("Content-Type", "application/json")
@@ -196,6 +211,75 @@ func shortenKeyPropagation(t *testing.T) {
 	delay, window := keyPropagationDelay, keyPropagationWindow
 	keyPropagationDelay, keyPropagationWindow = time.Millisecond, 20*time.Millisecond
 	t.Cleanup(func() { keyPropagationDelay, keyPropagationWindow = delay, window })
+}
+
+// shortenUpstreamRetry makes the wait for the gateway to reach the agent
+// immediate and short.
+func shortenUpstreamRetry(t *testing.T, window time.Duration) {
+	t.Helper()
+	delay, previous := upstreamRetryDelay, upstreamRetryWindow
+	upstreamRetryDelay, upstreamRetryWindow = time.Millisecond, window
+	t.Cleanup(func() { upstreamRetryDelay, upstreamRetryWindow = delay, previous })
+}
+
+// Right after a redeploy the gateway answers 503 until the new pod starts,
+// which on dev was two minutes after Agent Manager read running.
+func TestChatSendsAgainWhileTheGatewayCannotReachTheAgent(t *testing.T) {
+	shortenUpstreamRetry(t, time.Minute)
+	agent := newAgentStub(t, gatewayUnreachable, gatewayUnreachable,
+		stubRoute{status: http.StatusOK, body: `{"response":"Hi","session_id":"s-3"}`})
+	stub := newProductStub(t, chatRoutes(agent.URL, supportAgent))
+
+	outcome := run(stub.inProject().running("agent", "chat").with("support-agent", "--message", "Hello"))
+
+	mustSucceed(t, outcome)
+	if len(agent.messages) != 3 {
+		t.Errorf("the agent got %d messages, want two sent again", len(agent.messages))
+	}
+	if got, _ := field(outcome, "reply"); got != "Hi" {
+		t.Errorf("reply = %q, want Hi", got)
+	}
+	if issued := len(stub.sent("POST " + agentAPI + "/environments/development/api-keys/test")); issued != 1 {
+		t.Errorf("%d test keys were issued, want one", issued)
+	}
+}
+
+func TestChatStopsSendingWhenTheGatewayNeverReachesTheAgent(t *testing.T) {
+	shortenUpstreamRetry(t, 20*time.Millisecond)
+	agent := newAgentStub(t, gatewayUnreachable)
+	stub := newProductStub(t, chatRoutes(agent.URL, supportAgent))
+
+	outcome := run(stub.inProject().running("agent", "chat").with("support-agent", "--message", "Hello"))
+
+	refusal := mustRefuse(t, outcome, "am.chat_failed", problem.CategoryProductService)
+	if !strings.Contains(refusal.Message, "503") {
+		t.Errorf("message = %q, want the gateway's 503", refusal.Message)
+	}
+	if !strings.Contains(refusal.Recovery, "could not reach the agent") {
+		t.Errorf("recovery = %q, want the gateway's wait named", refusal.Recovery)
+	}
+}
+
+// Only the gateway's own word that the agent is not there is waited out: what
+// the agent itself answers, a failure included, is its reply.
+func TestChatDoesNotSendAgainWhenTheAgentItselfFails(t *testing.T) {
+	shortenUpstreamRetry(t, time.Minute)
+	for name, answer := range map[string]stubRoute{
+		"500":           {status: http.StatusInternalServerError, body: `{"detail":"agent invocation failed"}`},
+		"503 from JSON": {status: http.StatusServiceUnavailable, body: `{"detail":"model provider unavailable"}`},
+	} {
+		t.Run(name, func(t *testing.T) {
+			agent := newAgentStub(t, answer, stubRoute{status: http.StatusOK, body: `{"response":"Hi"}`})
+			stub := newProductStub(t, chatRoutes(agent.URL, supportAgent))
+
+			outcome := run(stub.inProject().running("agent", "chat").with("support-agent", "--message", "Hello"))
+
+			_ = mustRefuse(t, outcome, "am.chat_failed", problem.CategoryProductService)
+			if len(agent.messages) != 1 {
+				t.Errorf("the agent got %d messages, want one", len(agent.messages))
+			}
+		})
+	}
 }
 
 func TestChatQuotesTheAgentsRefusal(t *testing.T) {

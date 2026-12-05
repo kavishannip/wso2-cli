@@ -30,6 +30,10 @@ import (
 // call and the tool calls it makes, which take far longer than an API read.
 const chatTimeout = 100 * time.Second
 
+// probeTimeout bounds one probe of an agent's endpoint. A probe asks for
+// nothing the agent has to work out, so it answers as fast as an API read.
+const probeTimeout = 30 * time.Second
+
 // chatResponseLimit bounds what is read of an agent's answer.
 const chatResponseLimit = 1 << 20
 
@@ -54,21 +58,42 @@ func Send(ctx context.Context, httpClient *http.Client, url, apiKey string, body
 	if err != nil {
 		return Answer{}, fmt.Errorf("agentmanager: encoding the message: %w", err)
 	}
-	request, err := http.NewRequestWithContext(ctx, http.MethodPost, url, bytes.NewReader(encoded))
-	if err != nil {
-		return Answer{}, fmt.Errorf("agentmanager: building the message: %w", err)
+	if httpClient == nil {
+		httpClient = &http.Client{Timeout: chatTimeout}
 	}
-	request.Header.Set("Content-Type", "application/json")
+	return exchange(ctx, httpClient, http.MethodPost, url, apiKey, bytes.NewReader(encoded))
+}
+
+// Probe sends a GET to an agent's endpoint at url, with the agent's API key
+// in X-API-Key when there is one, and returns what came back. It is how a
+// wait learns whether the gateway reaches the agent: a GET carries no
+// message, so it starts no conversation and no model call, and the gateway
+// passes every GET under the endpoint through to the agent. As with Send,
+// any status is an Answer; only a request that got no answer is an error.
+func Probe(ctx context.Context, httpClient *http.Client, url, apiKey string) (Answer, error) {
+	if httpClient == nil {
+		httpClient = &http.Client{Timeout: probeTimeout}
+	}
+	return exchange(ctx, httpClient, http.MethodGet, url, apiKey, nil)
+}
+
+// exchange makes one request to an agent's endpoint and reads its answer.
+func exchange(ctx context.Context, httpClient *http.Client, method, url, apiKey string,
+	body io.Reader) (Answer, error) {
+	request, err := http.NewRequestWithContext(ctx, method, url, body)
+	if err != nil {
+		return Answer{}, fmt.Errorf("agentmanager: building the request to the agent: %w", err)
+	}
+	if body != nil {
+		request.Header.Set("Content-Type", "application/json")
+	}
 	request.Header.Set("Accept", "application/json")
 	if apiKey != "" {
 		request.Header.Set("X-API-Key", apiKey)
 	}
-	if httpClient == nil {
-		httpClient = &http.Client{Timeout: chatTimeout}
-	}
 	answer, err := httpClient.Do(request)
 	if err != nil {
-		return Answer{}, fmt.Errorf("agentmanager: sending the message: %w", err)
+		return Answer{}, fmt.Errorf("agentmanager: calling the agent: %w", err)
 	}
 	defer func() { _ = answer.Body.Close() }()
 	read, err := io.ReadAll(io.LimitReader(answer.Body, chatResponseLimit))

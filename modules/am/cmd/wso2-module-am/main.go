@@ -255,8 +255,9 @@ func commands() *cobratree.Tree {
 	chatFlagsValue.bind(agentChatCommand)
 	markRequired(agentChatCommand, "message")
 	// A reply is a model call and the tool calls it makes, which can pass the
-	// shell's default deadline.
-	cobratree.WithTimeout(agentChatCommand, readDeadline)
+	// shell's default deadline, after waits for the test key and for the
+	// gateway to reach a starting agent.
+	cobratree.WithTimeout(agentChatCommand, chatDeadline)
 	agentLogsFlagsValue := &agentLogsFlags{}
 	agentLogsCommand := newCommand("logs <agent>", "Show what an agent logs in one environment, read from the observer.",
 		"wso2 am agent logs <agent> --since 15m")
