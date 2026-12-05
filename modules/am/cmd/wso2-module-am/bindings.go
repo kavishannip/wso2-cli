@@ -463,22 +463,11 @@ func providerUsableIn(ctx context.Context, client agentmanager.Client, request m
 	return providerNotDeployed(name, "it is deployed to no gateway of "+environment)
 }
 
-// projectProxy is a project's MCP proxy, with its deployment in each
-// environment.
-type projectProxy struct {
-	ID           string `json:"id"`
-	Environments []struct {
-		EnvironmentName        string `json:"environmentName"`
-		DeploymentStatus       string `json:"deploymentStatus"`
-		DeploymentStatusReason string `json:"deploymentStatusReason"`
-	} `json:"environments"`
-}
-
 // proxyNotFound refuses a proxy Agent Manager does not have.
 func proxyNotFound(id, project string) error {
 	return problem.New(problem.CategoryNotFound, "am.proxy_not_found",
 		"Agent Management has no MCP proxy with the id "+id+" for the "+project+" project").
-		WithRecovery("Run wso2 am mcp-proxy list --project " + project + " to see the proxies' ids.")
+		WithRecovery(proxyListRecovery(project))
 }
 
 // proxyDeployedIn refuses a project's MCP proxy that is not deployed in the
@@ -494,25 +483,22 @@ func proxyDeployedIn(ctx context.Context, client agentmanager.Client, request mo
 		if isStatus(err, http.StatusNotFound) {
 			return nil
 		}
-		return callFailed(err, "read the MCP proxy "+id, request.Context.Endpoint,
-			"Run wso2 am mcp-proxy list --project "+project+" to see the proxies' ids.")
+		return callFailed(err, "read the MCP proxy "+id, request.Context.Endpoint, proxyListRecovery(project))
 	}
-	recovery := "Run wso2 am mcp-proxy show " + id + " --project " + project + " until it reads Deployed in " +
-		environment + ", then run this command again."
-	for _, e := range found.Environments {
-		if !strings.EqualFold(e.EnvironmentName, environment) {
-			continue
-		}
-		if strings.EqualFold(e.DeploymentStatus, "Deployed") {
-			return nil
-		}
-		why := "it is " + orDash(e.DeploymentStatus) + " in " + environment
-		if e.DeploymentStatusReason != "" {
-			why += " (" + e.DeploymentStatusReason + ")"
-		}
+	recovery := "Run wso2 am mcp-proxy show " + id + " --project " + project + " until it reads " + proxyDeployed +
+		" in " + environment + ", then run this command again."
+	deployment, ok := found.in(environment)
+	if !ok {
 		return problem.New(problem.CategoryUsage, "am.proxy_not_deployed",
-			"the MCP proxy "+id+" cannot be bound yet: "+why).WithRecovery(recovery)
+			"the MCP proxy "+id+" cannot be bound yet: it has no deployment in "+environment).WithRecovery(recovery)
+	}
+	if strings.EqualFold(deployment.DeploymentStatus, proxyDeployed) {
+		return nil
+	}
+	why := "it is " + orDash(deployment.DeploymentStatus) + " in " + environment
+	if deployment.DeploymentStatusReason != "" {
+		why += " (" + deployment.DeploymentStatusReason + ")"
 	}
 	return problem.New(problem.CategoryUsage, "am.proxy_not_deployed",
-		"the MCP proxy "+id+" cannot be bound yet: it has no deployment in "+environment).WithRecovery(recovery)
+		"the MCP proxy "+id+" cannot be bound yet: "+why).WithRecovery(recovery)
 }

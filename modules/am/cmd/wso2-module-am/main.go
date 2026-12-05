@@ -148,6 +148,23 @@ func commands() *cobratree.Tree {
 		providerDeployCommand)
 	root.AddCommand(providerCommand)
 
+	proxyCommand := newCommand("mcp-proxy", "List a project's MCP proxies, the gateway's fronts for its MCP servers.",
+		"wso2 am mcp-proxy list --integration <integration>",
+		"wso2 am mcp-proxy show <proxy>")
+	proxyListFlags := &mcpProxyListFlags{}
+	proxyListCommand := newCommand("list",
+		"List a project's MCP proxies and whether each is deployed where agents bind it.",
+		"wso2 am mcp-proxy list --project <project> --integration <integration>")
+	cobratree.ResultFields(proxyListCommand, "project", "environment", "count", "rows", NextField)
+	proxyListFlags.bind(proxyListCommand)
+	proxyShowFlags := &projectFlag{}
+	proxyShowCommand := newCommand("show <proxy>", "Show one MCP proxy and its deployment in each environment.",
+		"wso2 am mcp-proxy show <proxy>")
+	cobratree.ResultFields(proxyShowCommand, mcpProxyFields...)
+	proxyShowFlags.bindFor(proxyShowCommand, "the MCP proxy")
+	proxyCommand.AddCommand(proxyListCommand, proxyShowCommand)
+	root.AddCommand(proxyCommand)
+
 	agentCommand := newCommand("agent", "Create, build and deploy the agents of a project.",
 		"wso2 am agent list",
 		"wso2 am agent deployment show <agent>")
@@ -265,6 +282,8 @@ func commands() *cobratree.Tree {
 		Handle(providerShowCommand, llmProviderShow(providerShowCommand)).
 		Handle(providerCreateCommand, llmProviderCreate(providerCreateCommand, createFlags)).
 		Handle(providerDeployCommand, llmProviderDeploy(providerDeployCommand, deployFlags)).
+		Handle(proxyListCommand, mcpProxyList(proxyListCommand, proxyListFlags)).
+		Handle(proxyShowCommand, mcpProxyShow(proxyShowCommand, proxyShowFlags)).
 		Handle(agentListCommand, agentList(agentListCommand, agentListFlags)).
 		Handle(agentShowCommand, agentShow(agentShowCommand, agentShowFlags)).
 		Handle(agentCreateCommand, agentCreate(agentCreateCommand, agentCreateFlagsValue)).

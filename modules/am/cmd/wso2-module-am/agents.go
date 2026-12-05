@@ -119,8 +119,14 @@ type projectFlag struct {
 }
 
 func (f *projectFlag) bind(command *cobra.Command) {
+	f.bindFor(command, "the agent")
+}
+
+// bindFor declares --project for a command about what, such as "the MCP
+// proxy".
+func (f *projectFlag) bindFor(command *cobra.Command, what string) {
 	command.Flags().StringVar(&f.project, "project", "",
-		"The project the agent is in. Defaults to the context's project.")
+		"The project "+what+" is in. Defaults to the context's project.")
 }
 
 // resolve is the project the command acts within: --project, or else the
