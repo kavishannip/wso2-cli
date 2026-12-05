@@ -45,6 +45,12 @@ const (
 // pollInterval is how often a wait asks Agent Manager again. Tests shorten it.
 var pollInterval = 5 * time.Second
 
+// failedSettle is how long a deploy's wait lets a failed pod read stand before
+// it is the deploy's failure: while a redeploy replaces a pod that restarts,
+// such as an agent waiting for its LLM provider, the deployment reads failed
+// and then running. Tests change it.
+var failedSettle = 90 * time.Second
+
 // errWaitTimeout is a wait that ran out before what it waited for happened.
 var errWaitTimeout = errors.New("the wait ran out")
 

@@ -25,6 +25,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/spf13/cobra"
 
@@ -568,10 +569,12 @@ func agentDeploy(command *cobra.Command, flags *agentDeployFlags) module.Handler
 
 // waitForDeploy polls until the deployment that began after previous is
 // running, or has failed. It judges the deployment alone: a build failing
-// meanwhile is not this deploy's.
+// meanwhile is not this deploy's. A failed route is final at once; a failed
+// pod is final once it has read failed for failedSettle.
 func waitForDeploy(ctx context.Context, client agentmanager.Client, request module.Request, project, agentName,
 	environment, previous string, wait waitFlags) (result.Result, error) {
 	var current *agentDeployment
+	var failedSince time.Time
 	err := poll(ctx, wait.timeout, func() (bool, error) {
 		deployments, err := readDeployments(ctx, client, request, project, agentName)
 		if err != nil {
@@ -586,10 +589,18 @@ func waitForDeploy(ctx context.Context, client agentmanager.Client, request modu
 			return false, nil
 		}
 		state, reason := judge(current, nil)
-		switch state {
-		case stateRunning:
+		podFailed := state == stateFailed && !strings.EqualFold(d.GatewayStatus, "FAILED")
+		if !podFailed {
+			failedSince = time.Time{}
+		} else if failedSince.IsZero() {
+			failedSince = time.Now()
+		}
+		switch {
+		case state == stateRunning:
 			return true, nil
-		case stateFailed:
+		case podFailed && time.Since(failedSince) < failedSettle:
+			return false, nil
+		case state == stateFailed:
 			return false, problem.New(problem.CategoryProductService, "am.deploy_failed",
 				"the agent "+agentName+" failed to deploy to "+environment+": "+reason).
 				WithRecovery("Run wso2 am agent deployment show " + agentName + " --project " + project +

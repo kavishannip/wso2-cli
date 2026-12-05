@@ -395,6 +395,48 @@ func TestAgentDeployWaitStopsAtAFailedRoute(t *testing.T) {
 	_ = mustRefuse(t, outcome, "am.deploy_failed", problem.CategoryProductService)
 }
 
+// A redeploy can read failed while the previous pod, restarting without its
+// LLM provider, is replaced: dev showed failed at once and running a minute
+// later. A failed pod is the deploy's only once it stays failed.
+func TestAgentDeployWaitRidesOutAFailedReadThatTurnsRunning(t *testing.T) {
+	shortenPolls(t)
+	shortenFailedSettle(t, time.Hour)
+	routes := deployRoutes()
+	routes[agentAPI+"/deployments"] = stubRoute{status: http.StatusOK,
+		body: deploymentsBody("active", "DEPLOYED", "2026-12-04T10:10:00Z", "img-1"),
+		then: []stubRoute{
+			{status: http.StatusOK, body: deploymentsBody("active", "DEPLOYED", "2026-12-04T10:10:00Z", "img-1")},
+			{status: http.StatusOK, body: deploymentsBody("failed", "DEPLOYED", "2026-12-04T12:00:00Z", "img-1")},
+			{status: http.StatusOK, body: deploymentsBody("failed", "DEPLOYED", "2026-12-04T12:00:00Z", "img-1")},
+			{status: http.StatusOK, body: deploymentsBody("active", "DEPLOYED", "2026-12-04T12:00:00Z", "img-1")},
+		}}
+	stub := newProductStub(t, routes)
+
+	outcome := run(stub.inProject().running("agent", "deploy").with("support-agent", "--wait"))
+
+	mustSucceed(t, outcome)
+	if got, _ := field(outcome, "deployed"); got != "2026-12-04T12:00:00Z" {
+		t.Errorf("deployed = %q, want the new deployment", got)
+	}
+}
+
+func TestAgentDeployWaitStopsAtAPodThatStaysFailed(t *testing.T) {
+	shortenPolls(t)
+	shortenFailedSettle(t, 5*time.Millisecond)
+	routes := deployRoutes()
+	routes[agentAPI+"/deployments"] = stubRoute{status: http.StatusOK,
+		body: deploymentsBody("active", "DEPLOYED", "2026-12-04T10:10:00Z", "img-1"),
+		then: []stubRoute{{status: http.StatusOK, body: deploymentsBody("failed", "DEPLOYED", "2026-12-04T12:00:00Z", "img-1")}}}
+	stub := newProductStub(t, routes)
+
+	outcome := run(stub.inProject().running("agent", "deploy").with("support-agent", "--wait"))
+
+	refusal := mustRefuse(t, outcome, "am.deploy_failed", problem.CategoryProductService)
+	if !strings.Contains(refusal.Message, "the deployment failed") {
+		t.Errorf("message = %q, want the deployment's failure", refusal.Message)
+	}
+}
+
 func TestAgentDeployWaitThatRunsOutSaysWhereItStands(t *testing.T) {
 	shortenPolls(t)
 	stub := newProductStub(t, deployRoutes())

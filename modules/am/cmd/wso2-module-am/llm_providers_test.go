@@ -466,3 +466,11 @@ func shortenPolls(t *testing.T) {
 	pollInterval = time.Millisecond
 	t.Cleanup(func() { pollInterval = previous })
 }
+
+// shortenFailedSettle sets how long a deploy's wait lets a failed pod read stand.
+func shortenFailedSettle(t *testing.T, settle time.Duration) {
+	t.Helper()
+	previous := failedSettle
+	failedSettle = settle
+	t.Cleanup(func() { failedSettle = previous })
+}
