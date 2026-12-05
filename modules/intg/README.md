@@ -135,8 +135,10 @@ first.
   same moment, are `intg.build_ambiguous`, naming both. A build that does not
   succeed is `intg.build_failed`, naming its logs.
 - `integration deploy --wait` and `integration promote --wait` follow the target
-  environment until the new release is `ACTIVE`. One that ends `ERROR` or
-  `SUSPENDED` is `intg.deployment_failed`, naming the integration's logs.
+  environment until the new release is `ACTIVE`. One that stays `ERROR` or
+  `SUSPENDED` for 90 seconds is `intg.deployment_failed`, naming the
+  integration's logs: the platform retries a rollout whose first apply failed,
+  so a release can read `ERROR` and then go on to `ACTIVE`.
   Without `--wait`, their result's `status` is `requested`.
 - `integration redeploy --wait` follows the environment until its release is
   `ACTIVE` again. A stopped release reads `SUSPENDED` until it starts, so only

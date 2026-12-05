@@ -102,6 +102,11 @@ func buildInProgress(status string) bool {
 	return status == "" || status == "Pending" || status == "Running"
 }
 
+// failedSettle is how long a failed read must stand before it ends a wait. A
+// rollout's first apply can fail and be retried by the platform on its own, so
+// a release reads ERROR and then IN_PROGRESS and ACTIVE. Tests change it.
+var failedSettle = 90 * time.Second
+
 // restartGrace is how long a redeploy of a running release waits to see its
 // rollout begin. Tests shorten it.
 var restartGrace = time.Minute
@@ -179,10 +184,12 @@ func waitForRestart(ctx context.Context, client platform.Client, integrationID, 
 }
 
 // waitUntilActive polls until a release want matches is ACTIVE, failing as
-// intg.deployment_failed on any of want's failed statuses.
+// intg.deployment_failed once one of want's failed statuses has stood for
+// failedSettle.
 func waitUntilActive(ctx context.Context, client platform.Client, integrationID, environmentID string,
 	want awaited, limit time.Duration, endpoint string) (deployment, error) {
 	var current deployment
+	var failedSince time.Time
 	err := poll(ctx, limit, func() (bool, error) {
 		found, err := currentDeployment(ctx, client, integrationID, environmentID, endpoint)
 		if err != nil {
@@ -192,10 +199,16 @@ func waitUntilActive(ctx context.Context, client platform.Client, integrationID,
 		if !want.matches(found) {
 			return false, nil
 		}
+		failed := slices.Contains(want.failed, found.Status)
+		if !failed {
+			failedSince = time.Time{}
+		} else if failedSince.IsZero() {
+			failedSince = time.Now()
+		}
 		switch {
 		case found.Status == "ACTIVE":
 			return true, nil
-		case slices.Contains(want.failed, found.Status):
+		case failed && time.Since(failedSince) >= failedSettle:
 			return false, rolloutFailed(integrationID, environmentID, found)
 		default:
 			return false, nil
