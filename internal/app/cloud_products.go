@@ -62,12 +62,20 @@ func cloudAgentObserver(e cloudEnvironment) string {
 	return "https://agent-manager-observer.obs.dp." + e.BaseDomain
 }
 
+// cloudIntegrationObserver is WSO2 Cloud's observability proxy, which serves
+// integration build and runtime logs and accepts the API's own token. It is
+// the address the Integration Platform console reads logs from.
+func cloudIntegrationObserver(e cloudEnvironment) string {
+	return "https://cloud-obs-proxy.obs.dp." + e.BaseDomain + "/wso2cloud-obs"
+}
+
 // cloudProducts are the products a WSO2 Cloud context records by itself, by
 // namespace.
 var cloudProducts = map[string]cloudProduct{
 	"apim": {host: cloudProductGateway, path: "/apip-platform-api-apip-platform-api-endpoint",
 		audience: cloudSharedResource},
-	"intg": {host: cloudProductGateway, path: "/ipaas-service-ipaas-api-endpoint", audience: cloudSharedResource},
+	"intg": {host: cloudProductGateway, path: "/ipaas-service-ipaas-api-endpoint", audience: cloudSharedResource,
+		gateway: cloudIntegrationObserver},
 	"am": {host: cloudProductGateway, path: "/agent-manager-service-agent-manager-api/api/v1",
 		audience: cloudSharedResource, gateway: cloudAgentObserver},
 	// The preview iam module declares the self-hosted permission system beside
@@ -76,9 +84,12 @@ var cloudProducts = map[string]cloudProduct{
 	"iam": {host: cloudAPIGateway, path: "/iam/v1", scopes: []string{"iam:system"}},
 }
 
-func (p cloudProduct) spec(e cloudEnvironment) productSpec {
+// spec is where the product answers in e. The gateway is recorded only when
+// the installed module declares one: a module released before its product had
+// a gateway would otherwise refuse the whole sign-in.
+func (p cloudProduct) spec(e cloudEnvironment, installed *modules.ProductDescriptor) productSpec {
 	spec := productSpec{URL: p.host(e) + p.path}
-	if p.gateway != nil {
+	if p.gateway != nil && installed != nil && installed.Gateway != nil {
 		audience := p.audience
 		if audience == "" {
 			audience = spec.URL
@@ -117,7 +128,8 @@ func withCloudProducts(target contexts.Context, environment cloudEnvironment, na
 		products = map[string]contexts.Product{}
 	}
 	for _, namespace := range namespaces {
-		product, err := resolveProduct(namespace, lookup(namespace), cloudProducts[namespace].spec(environment), target)
+		descriptor := lookup(namespace)
+		product, err := resolveProduct(namespace, descriptor, cloudProducts[namespace].spec(environment, descriptor), target)
 		if err != nil {
 			return target, err
 		}
@@ -149,13 +161,7 @@ func staleCloudScopes(target contexts.Context, environment cloudEnvironment, loo
 		if !found || descriptor == nil {
 			continue
 		}
-		known := cloudProducts[namespace]
-		url := known.spec(environment).URL
-		audience := known.audience
-		if audience == "" {
-			audience = url
-		}
-		if recorded.Endpoint != url || recorded.Audience != audience {
+		if !writtenByCloudLogin(namespace, recorded, environment) {
 			continue
 		}
 		if !sameScopes(recorded.Scopes, cloudProductScopes(namespace, descriptor)) {
@@ -163,6 +169,39 @@ func staleCloudScopes(target contexts.Context, environment cloudEnvironment, loo
 		}
 	}
 	return stale
+}
+
+// writtenByCloudLogin reports whether a recorded product is one a Cloud login
+// wrote itself: still at the URL and audience the environment gives it.
+func writtenByCloudLogin(namespace string, recorded contexts.Product, environment cloudEnvironment) bool {
+	known := cloudProducts[namespace]
+	url := known.spec(environment, nil).URL
+	audience := known.audience
+	if audience == "" {
+		audience = url
+	}
+	return recorded.Endpoint == url && recorded.Audience == audience
+}
+
+// gatewaylessCloudProducts are the recorded WSO2 Cloud products, among the
+// records a Cloud login wrote itself, that record no gateway although the
+// environment gives the product one and the installed module declares it, in
+// namespace order: a record written before the product had a gateway.
+func gatewaylessCloudProducts(target contexts.Context, environment cloudEnvironment,
+	lookup descriptorLookup) []string {
+	var missing []string
+	for _, namespace := range slices.Sorted(maps.Keys(cloudProducts)) {
+		recorded, found := target.Products[namespace]
+		descriptor := lookup(namespace)
+		if !found || descriptor == nil || recorded.Gateway != nil ||
+			cloudProducts[namespace].spec(environment, descriptor).Gateway == nil {
+			continue
+		}
+		if writtenByCloudLogin(namespace, recorded, environment) {
+			missing = append(missing, namespace)
+		}
+	}
+	return missing
 }
 
 // recordCloudProducts records the installed WSO2 Cloud products an existing
@@ -194,7 +233,8 @@ func (s Shell) recordCloudProducts(root, env string, target contexts.Context, lo
 		return err
 	}
 	stale := staleCloudScopes(target, environment, lookup)
-	if len(missing) == 0 && len(stale) == 0 {
+	gatewayless := gatewaylessCloudProducts(target, environment, lookup)
+	if len(missing) == 0 && len(stale) == 0 && len(gatewayless) == 0 {
 		return nil
 	}
 	plan, err := s.planChange(root, func(document contexts.Document) (contexts.Document, error) {
@@ -206,6 +246,13 @@ func (s Shell) recordCloudProducts(root, env string, target contexts.Context, lo
 		// whatever a newly recorded one's namespace sorts as.
 		target = target.Freeze()
 		target, err := withCloudProducts(target, environment, unrecordedCloudProducts(target, lookup), lookup)
+		if err != nil {
+			return document, err
+		}
+		// A record written before its product had a gateway is written again
+		// whole, as a login writes it now.
+		target, err = withCloudProducts(target, environment, gatewaylessCloudProducts(target, environment, lookup),
+			lookup)
 		if err != nil {
 			return document, err
 		}
@@ -226,6 +273,12 @@ func (s Shell) recordCloudProducts(root, env string, target contexts.Context, lo
 	}
 	if _, err := s.writeChange(root, plan); err != nil {
 		return err
+	}
+	for _, namespace := range gatewayless {
+		if _, err := fmt.Fprintf(s.Streams.Err, "Recorded the %q product's gateway on the %q context, where "+
+			"WSO2 Cloud serves its logs.\n", namespace, name); err != nil {
+			return err
+		}
 	}
 	for _, namespace := range stale {
 		if _, err := fmt.Fprintf(s.Streams.Err, "Updated the %q product's permissions on the %q context to the "+
