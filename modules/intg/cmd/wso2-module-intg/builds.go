@@ -107,6 +107,7 @@ func buildListRecovery(integrationID string) string {
 // buildRunFlags are the options of "wso2 intg integration build run".
 type buildRunFlags struct {
 	commit string
+	projectFlag
 	waitFlags
 }
 
@@ -118,7 +119,7 @@ type buildRunFlags struct {
 // name that was not there before, and it is followed until it finishes.
 func buildRun(command *cobra.Command, flags *buildRunFlags) module.Handler {
 	return func(ctx context.Context, request module.Request) (result.Result, error) {
-		integrationID, err := exactlyOneArgument(command.Flags().Args(), "name the integration to build", "wso2 intg integration list",
+		ref, err := exactlyOneArgument(command.Flags().Args(), "name the integration to build", "wso2 intg integration list",
 			"Run wso2 intg integration build run <integration> [--commit <sha>].")
 		if err != nil {
 			return result.Result{}, err
@@ -141,6 +142,11 @@ func buildRun(command *cobra.Command, flags *buildRunFlags) module.Handler {
 		if err != nil {
 			return result.Result{}, err
 		}
+		resolved, err := resolveIntegration(ctx, client, ref, projectOf(flags.project, request), request.Context.Endpoint)
+		if err != nil {
+			return result.Result{}, err
+		}
+		integrationID := resolved.ID
 		var before map[string]bool
 		if flags.wait {
 			listed, err := listBuilds(ctx, client, integrationID, request.Context.Endpoint)
@@ -180,9 +186,9 @@ func buildRun(command *cobra.Command, flags *buildRunFlags) module.Handler {
 //
 // The API returns at most 20 builds, newest first, with no continuation
 // cursor.
-func buildList(command *cobra.Command) module.Handler {
+func buildList(command *cobra.Command, flags *projectFlag) module.Handler {
 	return func(ctx context.Context, request module.Request) (result.Result, error) {
-		integrationID, err := exactlyOneArgument(command.Flags().Args(), "name the integration whose builds to list", "wso2 intg integration list",
+		ref, err := exactlyOneArgument(command.Flags().Args(), "name the integration whose builds to list", "wso2 intg integration list",
 			"Run wso2 intg integration build list <integration>.")
 		if err != nil {
 			return result.Result{}, err
@@ -191,6 +197,11 @@ func buildList(command *cobra.Command) module.Handler {
 		if err != nil {
 			return result.Result{}, err
 		}
+		resolved, err := resolveIntegration(ctx, client, ref, projectOf(flags.project, request), request.Context.Endpoint)
+		if err != nil {
+			return result.Result{}, err
+		}
+		integrationID := resolved.ID
 		builds, err := listBuilds(ctx, client, integrationID, request.Context.Endpoint)
 		if err != nil {
 			return result.Result{}, err
@@ -217,9 +228,9 @@ func buildList(command *cobra.Command) module.Handler {
 }
 
 // buildShow answers "wso2 intg integration build show <integration> <build>".
-func buildShow(command *cobra.Command) module.Handler {
+func buildShow(command *cobra.Command, flags *projectFlag) module.Handler {
 	return func(ctx context.Context, request module.Request) (result.Result, error) {
-		integrationID, buildName, err := exactlyTwoArguments(command.Flags().Args(),
+		ref, buildName, err := exactlyTwoArguments(command.Flags().Args(),
 			"name the integration and the build to show", "wso2 intg integration list", buildLister, "Run wso2 intg integration build show <integration> <build>.")
 		if err != nil {
 			return result.Result{}, err
@@ -228,6 +239,11 @@ func buildShow(command *cobra.Command) module.Handler {
 		if err != nil {
 			return result.Result{}, err
 		}
+		resolved, err := resolveIntegration(ctx, client, ref, projectOf(flags.project, request), request.Context.Endpoint)
+		if err != nil {
+			return result.Result{}, err
+		}
+		integrationID := resolved.ID
 		var found build
 		if err := client.Get(ctx, buildPath(integrationID, buildName), &found); err != nil {
 			return result.Result{}, buildReadFailed(err, "show the build "+buildName+" of "+integrationID,
@@ -368,6 +384,7 @@ func buildReadFailed(err error, attempted, endpoint, integrationID string) error
 // buildLogsFlags are the options of "wso2 intg integration build logs".
 type buildLogsFlags struct {
 	tail int
+	projectFlag
 }
 
 // logsQueryPath is the log query of WSO2 Cloud's observability proxy,
@@ -483,7 +500,7 @@ func lineCount(shown, total int) string {
 // the context as the product's gateway, as the workflow run of that name.
 func buildLogs(command *cobra.Command, flags *buildLogsFlags) module.Handler {
 	return func(ctx context.Context, request module.Request) (result.Result, error) {
-		integrationID, buildName, err := exactlyTwoArguments(command.Flags().Args(),
+		ref, buildName, err := exactlyTwoArguments(command.Flags().Args(),
 			"name the integration and the build whose log to show", "wso2 intg integration list", buildLister, "Run wso2 intg integration build logs <integration> <build>.")
 		if err != nil {
 			return result.Result{}, err
@@ -499,6 +516,11 @@ func buildLogs(command *cobra.Command, flags *buildLogsFlags) module.Handler {
 		if err != nil {
 			return result.Result{}, err
 		}
+		resolved, err := resolveIntegration(ctx, client, ref, projectOf(flags.project, request), request.Context.Endpoint)
+		if err != nil {
+			return result.Result{}, err
+		}
+		integrationID := resolved.ID
 		var found build
 		if err := client.Get(ctx, buildPath(integrationID, buildName), &found); err != nil {
 			return result.Result{}, buildReadFailed(err, "find the build "+buildName+" of "+integrationID,

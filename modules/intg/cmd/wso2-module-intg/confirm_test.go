@@ -19,6 +19,7 @@ package main
 import (
 	"context"
 	"net/http"
+	"slices"
 	"strings"
 	"testing"
 
@@ -56,7 +57,7 @@ func runAnswering(d deletion, endpoint string, confirmation *testkit.Confirmatio
 
 func TestADeletionAsksFirstAndDeletesWhenConfirmed(t *testing.T) {
 	for _, d := range deletions {
-		stub := newPlatformStub(t, map[string]stubRoute{d.route: {status: http.StatusNoContent, body: ``}})
+		stub := newPlatformStub(t, withOrdersListing(map[string]stubRoute{d.route: {status: http.StatusNoContent, body: ``}}))
 
 		outcome := runAnswering(d, stub.endpoint(), &testkit.Confirmation{})
 
@@ -66,8 +67,8 @@ func TestADeletionAsksFirstAndDeletesWhenConfirmed(t *testing.T) {
 		if len(outcome.Confirmations) != 1 || outcome.Confirmations[0].Question != d.question {
 			t.Errorf("%v asked %+v, want %q", d.command, outcome.Confirmations, d.question)
 		}
-		if stub.method != http.MethodDelete || stub.calls != 1 {
-			t.Errorf("%v made %d calls, the last %s, want one DELETE", d.command, stub.calls, stub.method)
+		if stub.method != http.MethodDelete || slices.ContainsFunc(stub.paths[:len(stub.paths)-1], isWrite) {
+			t.Errorf("%v made the calls %v, want reads and then one DELETE", d.command, stub.paths)
 		}
 	}
 }
@@ -94,7 +95,7 @@ func TestADeletionThatIsNotConfirmedCallsNothing(t *testing.T) {
 
 func TestADeletionGivenYesAsksNothing(t *testing.T) {
 	for _, d := range deletions {
-		stub := newPlatformStub(t, map[string]stubRoute{d.route: {status: http.StatusNoContent, body: ``}})
+		stub := newPlatformStub(t, withOrdersListing(map[string]stubRoute{d.route: {status: http.StatusNoContent, body: ``}}))
 
 		// A nil Confirm refuses, so a question asked here would fail the run.
 		outcome := runAnswering(d, stub.endpoint(), nil, "--yes")

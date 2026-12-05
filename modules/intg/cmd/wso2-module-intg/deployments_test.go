@@ -48,6 +48,23 @@ func deploymentRoutes(extra map[string]stubRoute) map[string]stubRoute {
 	for path, route := range extra {
 		routes[path] = route
 	}
+	return withOrdersListing(routes)
+}
+
+// withOrdersListing adds to routes an organization of the one project orders,
+// whose integrations are ordersIntegrations, so a command can resolve
+// order-api in the project in use or, with none, in every project. A route
+// routes already has is kept.
+func withOrdersListing(routes map[string]stubRoute) map[string]stubRoute {
+	listing := map[string]stubRoute{
+		"/projects":                   {status: http.StatusOK, body: `{"items":[{"id":"orders"}]}`},
+		"/projects/orders/components": {status: http.StatusOK, body: ordersIntegrations},
+	}
+	for path, route := range listing {
+		if _, given := routes[path]; !given {
+			routes[path] = route
+		}
+	}
 	return routes
 }
 
@@ -400,8 +417,13 @@ func TestDeploymentCommandsNeedAnEnvironment(t *testing.T) {
 func assertNoWrite(t *testing.T, stub *platformStub) {
 	t.Helper()
 	for _, call := range stub.paths {
-		if !strings.HasPrefix(call, "GET ") {
+		if isWrite(call) {
 			t.Errorf("a refused command made the write %s", call)
 		}
 	}
+}
+
+// isWrite reports whether a recorded call is anything but a read.
+func isWrite(call string) bool {
+	return !strings.HasPrefix(call, "GET ")
 }

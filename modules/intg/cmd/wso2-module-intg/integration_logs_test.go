@@ -99,7 +99,7 @@ func TestIntegrationLogsQueriesTheProxyForTheIntegrationInOneEnvironment(t *test
 	assertEndsWithNext(t, outcome)
 }
 
-func TestIntegrationLogsWithAProjectDoesNotReadTheListing(t *testing.T) {
+func TestIntegrationLogsWithAProjectReadsOnlyThatProjectsListing(t *testing.T) {
 	r := newRuntimeLogs(t, runtimeLogEntries)
 
 	outcome := r.logs("order-api", "--env", "development", "--project", "orders")
@@ -107,8 +107,8 @@ func TestIntegrationLogsWithAProjectDoesNotReadTheListing(t *testing.T) {
 	if outcome.Err != nil || outcome.Problem != nil {
 		t.Fatalf("integration logs failed: %v %v", outcome.Err, outcome.Problem)
 	}
-	if strings.Join(r.api.paths, ", ") != "GET "+basePath+"/environments" {
-		t.Errorf("API calls = %v, want only the environments", r.api.paths)
+	if strings.Join(r.api.paths, ", ") != "GET "+basePath+"/environments, GET "+basePath+"/projects/orders/components" {
+		t.Errorf("API calls = %v, want the environments and the project's integrations only", r.api.paths)
 	}
 }
 
