@@ -76,6 +76,8 @@ ws context product add am --url <agent management API URL> --gateway <observer U
 | `wso2 am agent llm list <agent>` / `show <agent> <name>` | Lists the agent's LLM bindings, or shows one by name: the provider, the environments and the variables it injects. |
 | `wso2 am agent mcp create <agent> --name <NAME> --proxy <proxy-id>` | Binds an MCP proxy to the agent where the project's pipeline starts. Agent Management injects `<NAME>_URL` and `<NAME>_API_KEY`. A project's proxy must be `Deployed` in that environment first. It takes effect on the next `agent deploy`. |
 | `wso2 am agent mcp list <agent>` / `show <agent> <name>` | Lists the agent's MCP bindings, or shows one by name. |
+| `wso2 am agent chat <agent> --message <text>` | Sends one message to a running chat agent and shows its reply, as the console's Try It does: it issues the caller's short-lived test API key for the environment and posts `{session_id, message, context}` to the agent's `/chat` with the key in `X-API-Key`. The key is never shown, and the agent is never sent the platform token. `--session <id>` continues a conversation; without it the command starts a new one and shows its id. `--env` names the environment, by default where the pipeline starts. |
+| `wso2 am agent logs <agent>` | Shows what the agent logged in one environment (`--env`, by default where the pipeline starts), read from the observer. `--since <duration>` (default `1h`, at most 14 days) sets the window, and `--tail <n>` (default 100; 0 for every line, up to 1000) keeps the newest lines. |
 
 `deployment show` reports a `state` of `building`, `deploying`, `running`,
 `failed` or `stopped`, judged as the console's sample deploy judges it: a failed
@@ -132,6 +134,13 @@ gateway where the agent runs; deploy it with `wso2 am llm-provider deploy`),
 `am.proxy_not_in_catalog`, `am.binding_exists`, `am.binding_not_found` and
 `am.build_in_progress` (Agent Management changes no binding while the agent
 builds). No result carries a binding's gateway credential.
+
+`agent chat` adds `am.not_chat_agent` (a custom or A2A agent, which answers on
+its own API), `am.agent_not_running` (not deployed, or not running, in the
+environment) and `am.chat_failed` (the agent answered with an error, quoted).
+A gateway loads a new test key some seconds after it is issued, so the command
+sends again with the same key for up to 45 seconds while the gateway answers
+401; running the command again would issue a new key and start that wait over.
 
 ## What this module must not do
 

@@ -206,7 +206,7 @@ func TestDeploymentShowNormalizesTheState(t *testing.T) {
 			stateDeploying, "again until it reads running"},
 		{"running", deploymentsBody("active", "DEPLOYED", "2026-12-04T10:10:00Z", "img-1"),
 			buildsBody(agentBuildJSON("b1", "Succeeded", "2026-12-04T10:00:00Z", "img-1")),
-			stateRunning, "support-agent is running in development"},
+			stateRunning, "Run wso2 am agent chat support-agent --project demo --env development"},
 		{"failed build", deploymentsBody("active", "DEPLOYED", "2026-12-04T10:10:00Z", "img-1"),
 			buildsBody(agentBuildJSON("b2", "Failed", "2026-12-04T11:00:00Z", ""),
 				agentBuildJSON("b1", "Succeeded", "2026-12-04T10:00:00Z", "img-1")),

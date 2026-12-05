@@ -53,6 +53,8 @@ var declaredScopes = []string{
 	"amp:observability:build-log-read",
 	"amp:agent:update",
 	"amp:mcp-server:read",
+	"amp:agent:api-key-manage",
+	"amp:observability:log-read",
 }
 
 // defaultOrganization stands in for the path's organization when the context

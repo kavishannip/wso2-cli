@@ -245,7 +245,9 @@ func (v deploymentView) next(state string) string {
 		return "A binding changed after the last deploy. Run wso2 am agent deploy " + v.agent + " --project " +
 			v.project + " --wait so the agent picks it up."
 	}
-	return v.agent + " is running in " + v.environment + "; its chat endpoint is listed above."
+	return v.agent + " is running in " + v.environment + ". Run wso2 am agent chat " + v.agent + " --project " +
+		v.project + " --env " + v.environment + " --message <text> to talk to a chat agent; another answers at its " +
+		"endpoint above."
 }
 
 // readView reads the deployment, the builds and the bindings for one

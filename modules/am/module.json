@@ -11,13 +11,13 @@
     "authScopes": ["amp:project:read", "amp:deployment-pipeline:read", "amp:gateway:read",
       "amp:llm-provider:read", "amp:llm-provider:create", "amp:llm-provider:deploy", "amp:agent:read",
       "amp:agent:create", "amp:agent:build", "amp:agent:env-non-production", "amp:observability:build-log-read",
-      "amp:agent:update", "amp:mcp-server:read"],
+      "amp:agent:update", "amp:mcp-server:read", "amp:agent:api-key-manage", "amp:observability:log-read"],
     "product": {
       "audience": "resource",
       "scopes": ["amp:project:read", "amp:deployment-pipeline:read", "amp:gateway:read",
         "amp:llm-provider:read", "amp:llm-provider:create", "amp:llm-provider:deploy", "amp:agent:read",
         "amp:agent:create", "amp:agent:build", "amp:agent:env-non-production", "amp:observability:build-log-read",
-      "amp:agent:update", "amp:mcp-server:read"],
+      "amp:agent:update", "amp:mcp-server:read", "amp:agent:api-key-manage", "amp:observability:log-read"],
       "grant": "exchange",
       "gateway": {
         "audience": "resource"

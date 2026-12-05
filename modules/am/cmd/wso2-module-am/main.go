@@ -229,8 +229,25 @@ func commands() *cobratree.Tree {
 		"Manage an agent's MCP bindings, the MCP proxies it calls through its gateway.",
 		"wso2 am agent mcp create <agent> --name PRODUCTS_MCP --proxy <proxy-id>")
 
+	chatFlagsValue := &chatFlags{}
+	agentChatCommand := newCommand("chat <agent>",
+		"Send one message to a running chat agent and show its reply, using a short-lived test API key.",
+		"wso2 am agent chat <agent> --message \"Is the Trailblazer jacket in stock in size M?\"",
+		"wso2 am agent chat <agent> --session <session> --message <text>")
+	cobratree.ResultFields(agentChatCommand, chatFields...)
+	chatFlagsValue.bind(agentChatCommand)
+	markRequired(agentChatCommand, "message")
+	// A reply is a model call and the tool calls it makes, which can pass the
+	// shell's default deadline.
+	cobratree.WithTimeout(agentChatCommand, readDeadline)
+	agentLogsFlagsValue := &agentLogsFlags{}
+	agentLogsCommand := newCommand("logs <agent>", "Show what an agent logs in one environment, read from the observer.",
+		"wso2 am agent logs <agent> --since 15m")
+	cobratree.ResultFields(agentLogsCommand, "agent", "environment", "since", "lines", "log", NextField)
+	agentLogsFlagsValue.bind(agentLogsCommand)
+
 	agentCommand.AddCommand(agentListCommand, agentShowCommand, agentCreateCommand, agentDeployCommand,
-		agentBuildCommand, agentDeploymentCommand, llmGroup, mcpGroup)
+		agentBuildCommand, agentDeploymentCommand, llmGroup, mcpGroup, agentChatCommand, agentLogsCommand)
 	root.AddCommand(agentCommand)
 
 	// Projects are the shell's (ws project, ADR 0028), so this module has no
@@ -257,7 +274,9 @@ func commands() *cobratree.Tree {
 		Handle(buildShowCommand, buildShow(buildShowCommand, buildShowFlags)).
 		Handle(buildLogsCommand, buildLogs(buildLogsCommand, buildLogsFlagsValue)).
 		Handle(deploymentListCommand, deploymentList(deploymentListCommand, deploymentListFlags)).
-		Handle(deploymentShowCommand, deploymentShow(deploymentShowCommand, deploymentShowFlagsValue))
+		Handle(deploymentShowCommand, deploymentShow(deploymentShowCommand, deploymentShowFlagsValue)).
+		Handle(agentChatCommand, agentChat(agentChatCommand, chatFlagsValue)).
+		Handle(agentLogsCommand, agentLogs(agentLogsCommand, agentLogsFlagsValue))
 }
 
 // boundCommand is a command and the handler that answers it.
