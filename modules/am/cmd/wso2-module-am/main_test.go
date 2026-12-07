@@ -137,6 +137,27 @@ func TestStatusMapsEachRefusalKeepingTheProductsWords(t *testing.T) {
 	}
 }
 
+// A 404 from status means the recorded URL is off. Recording the product
+// again cannot fix it: a login leaves an existing record alone and product
+// add refuses one without --replace. The recovery replaces the record.
+func TestStatusNotFoundSaysHowToReplaceTheRecordedURL(t *testing.T) {
+	stub := newProductStub(t, map[string]stubRoute{
+		"/orgs/acme/projects": {http.StatusNotFound, `{"message":"no such route"}`},
+	})
+
+	outcome := run(invocation{command: []string{"status"}, context: stub.recording(), access: granted()})
+
+	refusal := mustRefuse(t, outcome, "am.not_found", problem.CategoryNotFound)
+	for _, want := range []string{"wso2 context show", "wso2 context product remove am", "--replace"} {
+		if !strings.Contains(refusal.Recovery, want) {
+			t.Errorf("recovery = %q, want it to name %q", refusal.Recovery, want)
+		}
+	}
+	if refusal.Recovery == recordProductRecovery {
+		t.Errorf("recovery = %q, want one for a recorded product", refusal.Recovery)
+	}
+}
+
 func TestStatusSendsDefaultWhenTheContextNamesNoOrganization(t *testing.T) {
 	stub := newProductStub(t, map[string]stubRoute{"/orgs/default/projects": {http.StatusOK, onePage}})
 	recording := stub.recording()

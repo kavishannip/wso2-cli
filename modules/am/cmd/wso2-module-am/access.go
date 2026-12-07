@@ -68,6 +68,13 @@ func clientFor(ctx context.Context, request module.Request) (agentmanager.Client
 const recordProductRecovery = "Run wso2 login on a WSO2 Cloud context to record it, or wso2 context product add " +
 	"am --url <agent management API URL> on any other, then run this command again."
 
+// replaceProductRecovery is how to correct a recorded product whose URL does
+// not lead to the API. Recording it again is refused or skipped: a login
+// leaves an existing record alone, and product add needs --replace.
+const replaceProductRecovery = "The recorded URL may not lead to the Agent Management API: run wso2 context show " +
+	"to see it. On a WSO2 Cloud context, run wso2 context product remove am and then wso2 login to record it " +
+	"again; on any other, run wso2 context product add am --replace --url <agent management API URL>."
+
 // orgPath is the API path of the context's organization, under which every
 // other path sits.
 func orgPath(request module.Request) string {
