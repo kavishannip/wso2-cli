@@ -468,7 +468,7 @@ func TestIntegrationDeployWaitRidesOutAFailedReadThatTurnsActive(t *testing.T) {
 	}
 	stub := newPlatformStub(t, deploymentRoutes(routes))
 
-	outcome := run([]string{"integration", "deploy"}, []string{"order-api", "--env", "development", "--project", "orders",
+	outcome := run([]string{"integration", "deploy"}, []string{"order-api", "--env", "development", "--build", "b2", "--project", "orders",
 		"--wait"}, stub.endpoint(), &testkit.Access{Token: "t"})
 
 	if outcome.Err != nil || outcome.Problem != nil {
@@ -487,7 +487,7 @@ func TestIntegrationDeployWaitStopsAtAReleaseThatStaysFailed(t *testing.T) {
 	routes["POST /components/order-api/deployments"] = stubRoute{status: http.StatusOK, body: `{"message":"order-api-r4"}`}
 	stub := newPlatformStub(t, deploymentRoutes(routes))
 
-	outcome := run([]string{"integration", "deploy"}, []string{"order-api", "--env", "development", "--project", "orders",
+	outcome := run([]string{"integration", "deploy"}, []string{"order-api", "--env", "development", "--build", "b2", "--project", "orders",
 		"--wait"}, stub.endpoint(), &testkit.Access{Token: "t"})
 
 	assertProblem(t, outcome, "intg.deployment_failed", problem.CategoryProductService)
@@ -502,7 +502,7 @@ func TestIntegrationDeployWaitThatRunsOutOnAFailedReleaseReportsTheFailure(t *te
 	routes["POST /components/order-api/deployments"] = stubRoute{status: http.StatusOK, body: `{"message":"order-api-r4"}`}
 	stub := newPlatformStub(t, deploymentRoutes(routes))
 
-	outcome := run([]string{"integration", "deploy"}, []string{"order-api", "--env", "development", "--project", "orders",
+	outcome := run([]string{"integration", "deploy"}, []string{"order-api", "--env", "development", "--build", "b2", "--project", "orders",
 		"--wait", "--wait-timeout", "50ms"}, stub.endpoint(), &testkit.Access{Token: "t"})
 
 	assertProblem(t, outcome, "intg.deployment_failed", problem.CategoryProductService)
