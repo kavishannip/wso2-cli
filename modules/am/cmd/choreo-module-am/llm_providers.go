@@ -421,9 +421,9 @@ func createFailed(err error, name, template, endpoint string) error {
 				WithRecovery("Run choreo am llm-provider show " + name + " to use it, or pick another name.")
 		case refusal.Status == http.StatusBadRequest && strings.Contains(strings.ToLower(refusal.Message), "template"):
 			return problem.New(problem.CategoryUsage, "am.template_unknown",
-				"Agent Management has no LLM provider template named "+template+": "+refusalWords(refusal)).
+				"AI & Agent Management has no LLM provider template named "+template+": "+refusalWords(refusal)).
 				WithRecovery("Give --template one of " + builtInTemplates + ", or a template the organization " +
-					"added in the Agent Management console.")
+					"added in the AI & Agent Management console.")
 		}
 	}
 	return callFailed(err, "create the LLM provider "+name, endpoint, providerListRecovery)
@@ -529,7 +529,7 @@ func reportPlacements(ctx context.Context, client agentmanager.Client, request m
 				return false, problem.New(problem.CategoryProductService, "am.provider_deploy_failed",
 					"the LLM provider "+p.ID+" failed to deploy on the gateway "+g.Name+": "+orDash(d.Reason)).
 					WithRecovery("Run choreo am llm-provider deploy " + p.ID + " --gateway " + g.Name +
-						" to try again. If it fails the same way, report the reason to the Agent Management team.")
+						" to try again. If it fails the same way, report the reason to the AI & Agent Management team.")
 			case !ok || d.Status != "DEPLOYED":
 				return false, nil
 			}

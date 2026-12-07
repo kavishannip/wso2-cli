@@ -289,7 +289,7 @@ The `apim` and `iam` product modules are developed on the
 and `modules/iam/`. `main` holds the shell, the SDK, and the example module,
 and the product branch merges `main` to pick up shell and SDK changes.
 
-The `intg` product module, for the Choreo Cloud Integration Platform, is
+The `intg` product module, for Choreo Integration, is
 developed on `main` in `modules/intg/`.
 
 A product module tag push runs the release gate, builds one archive per platform,

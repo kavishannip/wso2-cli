@@ -63,7 +63,7 @@ var declaredScopes = []string{
 // non-empty value reaches the token's own.
 const defaultOrganization = "default"
 
-// clientFor asks the shell for access to the Agent Management API and builds
+// clientFor asks the shell for access to the AI & Agent Management API and builds
 // the client that calls it.
 //
 // It names no scope, so the shell grants the product record's full set: a
@@ -92,7 +92,7 @@ const recordProductRecovery = "Run choreo login on a Choreo Cloud context to rec
 // not lead to the API. Recording it again is skipped or refused: a login
 // leaves an existing record alone, product add needs --replace, and remove
 // refuses the login product, which am is on a fresh Cloud context.
-const replaceProductRecovery = "The recorded URL may not lead to the Agent Management API: run choreo context show " +
+const replaceProductRecovery = "The recorded URL may not lead to the AI & Agent Management API: run choreo context show " +
 	"to see it, then choreo context product add am --replace --url <agent management API URL> to correct it."
 
 // orgPath is the API path of the context's organization, under which every
@@ -113,7 +113,7 @@ func callFailed(err error, attempted, endpoint, notFoundRecovery string) error {
 	var refusal agentmanager.Failure
 	if !errors.As(err, &refusal) {
 		return problem.New(problem.CategoryUnreachable, "am.unreachable",
-			"Agent Management at "+endpoint+" could not be reached to "+attempted).
+			"AI & Agent Management at "+endpoint+" could not be reached to "+attempted).
 			WithRecovery("Check that this machine can reach that URL and that it is the one the selected " +
 				"context should use, then retry.")
 	}
@@ -123,24 +123,24 @@ func callFailed(err error, attempted, endpoint, notFoundRecovery string) error {
 		// A retry is refused the same way: the permission is the
 		// organization's to grant.
 		return problem.New(problem.CategoryAuthPolicy, "am.not_authorized",
-			"Agent Management refused this context's access when asked to "+attempted+": "+words).
+			"AI & Agent Management refused this context's access when asked to "+attempted+": "+words).
 			WithRecovery("Ask an administrator of the organization for a role that allows it. If the role was " +
 				"granted since the last sign-in, run choreo login first.")
 	case refusal.Status == http.StatusNotFound:
 		return problem.New(problem.CategoryNotFound, "am.not_found",
-			"Agent Management found nothing to "+attempted+": "+words).
+			"AI & Agent Management found nothing to "+attempted+": "+words).
 			WithRecovery(notFoundRecovery)
 	case refusal.Status >= 400 && refusal.Status < 500:
 		// The API judged the request itself, so retrying it unchanged would
 		// be refused the same way.
 		return problem.New(problem.CategoryUsage, "am.call_failed",
-			"Agent Management refused the request to "+attempted+": "+words).
+			"AI & Agent Management refused the request to "+attempted+": "+words).
 			WithRecovery("Check the arguments and flags given on the command line against the message above, " +
 				"then run the command again.")
 	default:
 		return problem.New(problem.CategoryProductService, "am.product_failed",
-			"Agent Management could not "+attempted+": "+words).
-			WithRecovery("Retry in a moment. If it persists, report the message above to the Agent Management " +
+			"AI & Agent Management could not "+attempted+": "+words).
+			WithRecovery("Retry in a moment. If it persists, report the message above to the AI & Agent Management " +
 				"team.")
 	}
 }

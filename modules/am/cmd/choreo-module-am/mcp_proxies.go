@@ -128,7 +128,7 @@ func proxyNext(p projectProxy, project, environment, again string) string {
 	switch {
 	case environment == "":
 		return "The " + project + " project's pipeline names no environment, so no agent can bind the proxy. " +
-			"Ask an administrator to give the project a deployment pipeline in the Agent Management console."
+			"Ask an administrator to give the project a deployment pipeline in the AI & Agent Management console."
 	case !ok:
 		return "The proxy has no deployment in " + environment + " yet. Deploy the integration " + p.integration() +
 			" there, then run " + again + " until it reads " + proxyDeployed + "."
@@ -136,7 +136,7 @@ func proxyNext(p projectProxy, project, environment, again string) string {
 		return "Run choreo am agent mcp create <agent> --name <NAME> --proxy " + p.ID + " --project " + project +
 			" to bind it to an agent."
 	case strings.EqualFold(found.DeploymentStatus, proxyFailed):
-		return "Nothing to run: Agent Management could not deploy the proxy in " + environment +
+		return "Nothing to run: AI & Agent Management could not deploy the proxy in " + environment +
 			", for the reason in environments. Deploying the integration " + p.integration() + " again retries it."
 	default:
 		return "The proxy is " + orDash(found.DeploymentStatus) + " in " + environment + ". Run " + again +
@@ -215,7 +215,7 @@ func mcpProxyList(command *cobra.Command, flags *mcpProxyListFlags) module.Handl
 		switch {
 		case len(proxies) == 0 && flags.integration != "":
 			next = "The integration " + flags.integration + " has no MCP proxy in the " + project + " project yet. " +
-				"Agent Management adds one when an MCP server integration is deployed, so run " + again +
+				"AI & Agent Management adds one when an MCP server integration is deployed, so run " + again +
 				" again after its deploy; an integration that is not an MCP server never gets one."
 		case len(proxies) == 0:
 			next = "The " + project + " project has no MCP proxies. Deploying an MCP integration with choreo intg " +

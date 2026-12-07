@@ -120,7 +120,7 @@ func gatewayList(command *cobra.Command) module.Handler {
 		}
 		next := "Run choreo am gateway show <gateway> to see one gateway."
 		if len(gateways) == 0 {
-			next = "This organization has no gateways. An administrator registers them in the Agent Management " +
+			next = "This organization has no gateways. An administrator registers them in the AI & Agent Management " +
 				"console."
 		}
 		return report.With(NextField, "Next", next), nil
@@ -194,7 +194,7 @@ func pickGateways(ctx context.Context, client agentmanager.Client, request modul
 		return nil, problem.New(problem.CategoryUsage, "am.no_gateway",
 			where+" has no EGRESS or BOTH gateway to place an LLM provider on").
 			WithRecovery("Run choreo am gateway list, then name a gateway with --gateway <gateway>. If none is " +
-				"EGRESS or BOTH, an administrator registers one in the Agent Management console.")
+				"EGRESS or BOTH, an administrator registers one in the AI & Agent Management console.")
 	case 1:
 		return candidates, nil
 	default:

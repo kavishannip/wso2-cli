@@ -29,7 +29,7 @@ import (
 	"github.com/wso2/wso2-cli/sdk/testkit"
 )
 
-// basePath is the path the Integration Platform API is served under on WSO2
+// basePath is the path the Integration API is served under on WSO2
 // Cloud. The stub serves it too, so a client that dropped the base path from
 // the recorded URL would reach nothing.
 const basePath = "/ipaas-service-ipaas-api-endpoint"
@@ -43,7 +43,7 @@ type stubRoute struct {
 	then   []stubRoute
 }
 
-// platformStub stands in for the Integration Platform API, recording the
+// platformStub stands in for the Integration API, recording the
 // method, path, body and token each call reached it with.
 type platformStub struct {
 	*httptest.Server

@@ -257,7 +257,7 @@ func TestProviderCreateSendsTheKeyToAgentManagementAndNowhereElse(t *testing.T) 
 		t.Errorf("body = %+v, want support's identity from the name", body)
 	}
 	if body.Upstream.Main.URL != "" {
-		t.Errorf("upstream url = %q, want the template's, left for Agent Management to fill", body.Upstream.Main.URL)
+		t.Errorf("upstream url = %q, want the template's, left for AI & Agent Management to fill", body.Upstream.Main.URL)
 	}
 	if body.Upstream.Main.Auth.Type != "api-key" || body.Upstream.Main.Auth.Value != testKey {
 		t.Errorf("upstream auth = %+v, want the exported key", body.Upstream.Main.Auth)

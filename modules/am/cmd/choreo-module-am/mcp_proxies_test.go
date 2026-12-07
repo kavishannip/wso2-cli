@@ -189,7 +189,7 @@ func TestMCPProxyListWithoutAProjectIsRefused(t *testing.T) {
 
 	_ = mustRefuse(t, outcome, "am.project_required", problem.CategoryUsage)
 	if len(stub.requests()) != 0 {
-		t.Errorf("called Agent Management: %v", stub.requests())
+		t.Errorf("called AI & Agent Management: %v", stub.requests())
 	}
 }
 

@@ -53,7 +53,7 @@ A module declares the namespace it owns in a `module.json` beside its
 {
   "schemaVersion": 1,
   "namespace": "apim",
-  "title": "API Platform",
+  "title": "API Management",
   "compatibility": {
     "shell": ">=0.1.0 <2.0.0",
     "protocolVersions": [3]
@@ -111,7 +111,7 @@ cost of an update check does not grow as products accumulate releases.
   "modules": [
     {
       "namespace": "apim",
-      "title": "API Platform",
+      "title": "API Management",
       "path": "modules/apim.json",
       "channels": [
         { "channel": "prerelease", "version": "4.6.0-rc.1" },

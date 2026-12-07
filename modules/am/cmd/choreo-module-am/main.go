@@ -53,7 +53,7 @@ const StatusSchema = "am.status/v1"
 // wondering what to run.
 const NextField = "next"
 
-// AgentManagementAudience is the logical name of the Agent Management API this
+// AgentManagementAudience is the logical name of the AI & Agent Management API this
 // module asks the shell for access to. It is the same against every
 // deployment: a context maps it to whatever the deployment binds tokens to,
 // which on Choreo Cloud is the shared resource server urn:wso2:cloud.
@@ -102,8 +102,8 @@ func moduleOptions() module.Options {
 // cobra.Command.Args: the SDK parses flags but does not run Args validators,
 // so one set here would never be consulted.
 func commands() *cobratree.Tree {
-	root := newCommand(Namespace, "Manage agents on WSO2 Agent Management.", "choreo am status")
-	statusCommand := newCommand("status", "Report whether Agent Management answers, and what to run first.",
+	root := newCommand(Namespace, "Manage agents on Choreo AI & Agent Management.", "choreo am status")
+	statusCommand := newCommand("status", "Report whether AI & Agent Management answers, and what to run first.",
 		"choreo am status")
 	cobratree.ResultFields(statusCommand, "endpoint", "organization", "project", "observer", "reachable",
 		NextField)

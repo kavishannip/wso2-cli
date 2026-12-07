@@ -59,7 +59,7 @@ func cloudAPIGateway(e cloudEnvironment) string {
 	return fmt.Sprintf("https://api-%s.gateway.%s", e.Environment, e.BaseDomain)
 }
 
-// cloudAgentObserver is Agent Management's observer, which serves agent
+// cloudAgentObserver is AI & Agent Management's observer, which serves agent
 // build and runtime logs beside the API and accepts the API's own token.
 func cloudAgentObserver(e cloudEnvironment) string {
 	return "https://agent-manager-observer.obs.dp." + e.BaseDomain
@@ -67,7 +67,7 @@ func cloudAgentObserver(e cloudEnvironment) string {
 
 // cloudIntegrationObserver is Choreo Cloud's observability proxy, which serves
 // integration build and runtime logs and accepts the API's own token. It is
-// the address the Integration Platform console reads logs from.
+// the address the Integration console reads logs from.
 func cloudIntegrationObserver(e cloudEnvironment) string {
 	return "https://cloud-obs-proxy.obs.dp." + e.BaseDomain + "/wso2cloud-obs"
 }

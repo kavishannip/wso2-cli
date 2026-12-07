@@ -15,7 +15,7 @@
 // under the License.
 
 // Command choreo-module-intg is the Choreo CLI product module for the Choreo Cloud
-// Integration Platform.
+// Choreo Integration.
 //
 // It is built against the public SDK alone and imports no shell package, which
 // is what lets it be released, installed, and updated on its own schedule.
@@ -53,7 +53,7 @@ const StatusSchema = "intg.status/v1"
 // wondering what to run.
 const NextField = "next"
 
-// IntegrationAudience is the logical name of the Integration Platform API this
+// IntegrationAudience is the logical name of the Integration API this
 // module asks the shell for access to. It is the same against every
 // deployment: a context maps it to whatever the deployment binds tokens to,
 // which on Choreo Cloud is the API's own URL, registered as a ThunderID resource
@@ -103,7 +103,7 @@ func moduleOptions() module.Options {
 // here exactly as they would be in a standalone CLI. What differs is the
 // ending, because a handler returns fields instead of printing them.
 func commands() *cobratree.Tree {
-	root := newCommand(Namespace, "Manage integrations on the Choreo Cloud Integration Platform.",
+	root := newCommand(Namespace, "Manage integrations on Choreo Integration.",
 		"choreo intg integration list")
 	statusCommand := newCommand("status", "Report this module's own status and what to run first.",
 		"choreo intg status")

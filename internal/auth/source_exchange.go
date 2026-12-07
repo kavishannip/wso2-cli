@@ -37,7 +37,7 @@ const (
 // product's audience.
 //
 // It exists for a product whose deployment validates the login provider's
-// tokens directly — the WSO2 API Platform behind a ThunderID login, where the
+// tokens directly — the Choreo API Management behind a ThunderID login, where the
 // control plane, the gateway controller and the gateway all verify Thunder's
 // signature through its JWKS. Such a product authorizes nothing itself, so
 // there is nothing to authorize against: no second browser round trip, no

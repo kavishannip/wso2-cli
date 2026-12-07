@@ -291,7 +291,7 @@ func chatEndpoint(ctx context.Context, client agentmanager.Client, request modul
 	}
 	if len(d.Endpoints) == 0 || d.Endpoints[0].URL == "" {
 		return "", problem.New(problem.CategoryProductService, "am.agent_not_running",
-			"the agent "+agentName+" runs in "+environment+", but Agent Management reports no endpoint for it").
+			"the agent "+agentName+" runs in "+environment+", but AI & Agent Management reports no endpoint for it").
 			WithRecovery(show)
 	}
 	return strings.TrimSuffix(d.Endpoints[0].URL, "/") + chatPath, nil
@@ -311,8 +311,8 @@ func issueTestKey(ctx context.Context, client agentmanager.Client, request modul
 	}
 	if key.APIKey == "" {
 		return issuedKey{}, problem.New(problem.CategoryProductService, "am.product_failed",
-			"Agent Management issued no test API key for the agent "+agentName+" in "+environment).
-			WithRecovery("Retry in a moment. If it persists, report it to the Agent Management team.")
+			"AI & Agent Management issued no test API key for the agent "+agentName+" in "+environment).
+			WithRecovery("Retry in a moment. If it persists, report it to the AI & Agent Management team.")
 	}
 	return key, nil
 }

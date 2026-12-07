@@ -221,7 +221,7 @@ func (f *bindingCreateFlags) bind(command *cobra.Command, kind bindingKind) {
 		injected = "<NAME>_URL, <NAME>_API_KEY and <NAME>_PROVIDER"
 	}
 	flags.StringVar(&f.name, "name", "",
-		"The binding's name. Agent Management names the variables it injects after it: "+injected+".")
+		"The binding's name. AI & Agent Management names the variables it injects after it: "+injected+".")
 	switch kind.target {
 	case "provider":
 		flags.StringVar(&f.target, "provider", "",
@@ -274,7 +274,7 @@ func bindingCreate(command *cobra.Command, flags *bindingCreateFlags, kind bindi
 		if created.Name == "" {
 			created.Name = flags.name
 		}
-		// Agent Management also patches the binding's variables into the
+		// AI & Agent Management also patches the binding's variables into the
 		// agent's release, but on dev the running agent got them only from
 		// the next deploy (checked 2026-12-04).
 		next := "It takes effect on the agent's next deploy. Run choreo am agent deploy " + agentName + " --project " +
@@ -294,7 +294,7 @@ func bindingCreateFailed(err error, kind bindingKind, agentName, name, target, p
 	switch {
 	case refusal.Status == http.StatusConflict && strings.Contains(message, "build"):
 		return problem.New(problem.CategoryConflict, "am.build_in_progress",
-			"Agent Management does not change the bindings of the agent "+agentName+" while it builds: "+
+			"AI & Agent Management does not change the bindings of the agent "+agentName+" while it builds: "+
 				refusalWords(refusal)).
 			WithRecovery("Run choreo am agent build list " + agentName + " --project " + project +
 				" until its newest build has finished, then run this command again.")
@@ -432,7 +432,7 @@ func notInCatalog(target, label, why string) error {
 		code, lister = "am.proxy_not_in_catalog", "choreo am mcp-proxy list"
 	}
 	return problem.New(problem.CategoryUsage, code, "the "+label+" "+target+" cannot be bound: "+why).
-		WithRecovery("Add it to the catalog in the Agent Management console, or run " + lister +
+		WithRecovery("Add it to the catalog in the AI & Agent Management console, or run " + lister +
 			" and bind another.")
 }
 
@@ -466,7 +466,7 @@ func providerUsableIn(ctx context.Context, client agentmanager.Client, request m
 // proxyNotFound refuses a proxy Agent Manager does not have.
 func proxyNotFound(id, project string) error {
 	return problem.New(problem.CategoryNotFound, "am.proxy_not_found",
-		"Agent Management has no MCP proxy with the id "+id+" for the "+project+" project").
+		"AI & Agent Management has no MCP proxy with the id "+id+" for the "+project+" project").
 		WithRecovery(proxyListRecovery(project))
 }
 

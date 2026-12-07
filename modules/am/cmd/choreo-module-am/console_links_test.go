@@ -26,7 +26,7 @@ const (
 	agentPage   = testConsole + "/organizations/acme-handle/projects/demo/agents/support-agent"
 )
 
-// withConsole is the invocation on a context that knows the Agent Management
+// withConsole is the invocation on a context that knows the AI & Agent Management
 // console and the organization's handle.
 func (c invocation) withConsole(console, handle string) invocation {
 	c.context.ConsoleEndpoint = console

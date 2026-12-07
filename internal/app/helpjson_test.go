@@ -103,7 +103,7 @@ func findPath(commands []helpJSONCommand, path ...string) (helpJSONCommand, bool
 // so an unreachable catalog changes nothing.
 func TestHelpJSONRendersTheWholeTreeInOneDocument(t *testing.T) {
 	shell, out, errOut := newShell(t)
-	releasedWith(&shell, stable("api", "API Platform"))
+	releasedWith(&shell, stable("api", "API Management"))
 	installFixture(t, shell, fixture.Module{Namespace: "widget", Version: "0.1.0", CommandTree: guidedTree()})
 	installFixture(t, shell, fixture.Module{Namespace: "reference", Version: "0.1.0", CommandTree: referenceTree()})
 
@@ -136,7 +136,7 @@ func TestHelpJSONRendersTheWholeTreeInOneDocument(t *testing.T) {
 		products[product.Namespace] = product.Installed
 		switch product.Namespace {
 		case "api":
-			if product.Installed || len(product.Commands) != 0 || len(product.Flags) != 0 || product.Description != "API Platform" {
+			if product.Installed || len(product.Commands) != 0 || len(product.Flags) != 0 || product.Description != "API Management" {
 				t.Errorf("a published, uninstalled product is described as %+v", product)
 			}
 		case "widget":
@@ -173,7 +173,7 @@ func TestHelpJSONSaysWhenItCannotTellWhatIsInstalled(t *testing.T) {
 	t.Setenv(state.RootEnvVar, "relative/not-absolute")
 	out, errOut := &bytes.Buffer{}, &bytes.Buffer{}
 	shell := app.Shell{Streams: output.Streams{Out: out, Err: errOut}}
-	releasedWith(&shell, stable("api", "API Platform"))
+	releasedWith(&shell, stable("api", "API Management"))
 
 	if code := shell.Run([]string{"help", "--output", "json"}); code != exit.OK {
 		t.Fatalf("exit code = %d, want %d; stderr: %s", code, exit.OK, errOut)

@@ -596,7 +596,7 @@ func stable(namespace, title string) catalog.IndexModule {
 // and advertises nothing choreo product install could then fail to find.
 func TestHelpOmitsReleasedProductsUnderAConfiguredCatalogOrigin(t *testing.T) {
 	shell, out, errOut := newShell(t)
-	releasedWith(&shell, stable("api", "API Platform"), stable("reference", "Reference Product"))
+	releasedWith(&shell, stable("api", "API Management"), stable("reference", "Reference Product"))
 	installFixture(t, shell, fixture.Module{Namespace: "api", Version: "0.1.0"})
 	if code := shell.Run([]string{"config", "set", "catalog-origin", "https://example.test/catalog"}); code != exit.OK {
 		t.Fatalf("config set exited %d; stderr: %s", code, errOut)
@@ -609,7 +609,7 @@ func TestHelpOmitsReleasedProductsUnderAConfiguredCatalogOrigin(t *testing.T) {
 	if strings.Contains(out.String(), "Reference Product") || strings.Contains(out.String(), "not installed") {
 		t.Errorf("help advertises a product from the release's copy under a configured origin:\n%s", out)
 	}
-	if !strings.Contains(out.String(), "API Platform") {
+	if !strings.Contains(out.String(), "API Management") {
 		t.Errorf("help dropped the released title of an installed product:\n%s", out)
 	}
 }
@@ -625,7 +625,7 @@ func TestHelpOmitsReleasedProductsUnderAConfiguredCatalogOrigin(t *testing.T) {
 func TestHelpGroupsCoreProductAndOtherCommands(t *testing.T) {
 	shell, out, errOut := newShell(t)
 	releasedWith(&shell,
-		stable("api", "API Platform"), stable("identity", "Identity"))
+		stable("api", "API Management"), stable("identity", "Identity"))
 	installFixture(t, shell, fixture.Module{Namespace: "identity", Version: "0.1.0"})
 	installFixture(t, shell, fixture.Module{
 		Namespace: "reference", Version: "0.1.0", CommandTree: referenceTree(),
@@ -651,7 +651,7 @@ Core commands
    whoami        Show who is signed in, to which context, and with what session.
 
 Product commands
-   api           API Platform (not installed)
+   api           API Management (not installed)
    identity      Identity
    reference     Explore the reference product.
 
@@ -701,7 +701,7 @@ func TestHelpSaysWhenNoModuleIsInstalled(t *testing.T) {
 func TestHelpOmitsAProductWithNoStableRelease(t *testing.T) {
 	shell, out, errOut := newShell(t)
 	releasedWith(&shell,
-		catalog.IndexModule{Namespace: "api", Title: "API Platform",
+		catalog.IndexModule{Namespace: "api", Title: "API Management",
 			Channels: []catalog.IndexChannel{{Channel: catalog.ChannelStable, Version: "1.0.0"}}},
 		catalog.IndexModule{Namespace: "agent", Title: "Agent Platform",
 			Channels: []catalog.IndexChannel{{Channel: catalog.ChannelPrerelease, Version: "0.1.0-rc.1"}}})
@@ -724,12 +724,12 @@ func TestHelpSaysWhenItCannotTellWhatIsInstalled(t *testing.T) {
 	t.Setenv(state.RootEnvVar, "relative/not-absolute")
 	out, errOut := &bytes.Buffer{}, &bytes.Buffer{}
 	shell := app.Shell{Streams: output.Streams{Out: out, Err: errOut}}
-	releasedWith(&shell, stable("api", "API Platform"))
+	releasedWith(&shell, stable("api", "API Management"))
 
 	if code := shell.Run([]string{"help"}); code != exit.OK {
 		t.Fatalf("exit code = %d, want %d; stderr: %s", code, exit.OK, errOut)
 	}
-	if !strings.Contains(out.String(), "   api           API Platform\n") {
+	if !strings.Contains(out.String(), "   api           API Management\n") {
 		t.Errorf("help does not list the released product unmarked:\n%s", out)
 	}
 	if !strings.Contains(out.String(), "The installed products could not be read, so none is marked.\n") {

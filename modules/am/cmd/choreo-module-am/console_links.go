@@ -24,13 +24,13 @@ import (
 )
 
 // ConsoleURLField and TryOutURLField name the links to an agent's page and to
-// its Try It page in the Agent Management console.
+// its Try It page in the AI & Agent Management console.
 const (
 	ConsoleURLField = "consoleUrl"
 	TryOutURLField  = "tryOutUrl"
 )
 
-// agentConsoleURL is the agent's page in the Agent Management console, or
+// agentConsoleURL is the agent's page in the AI & Agent Management console, or
 // empty when the context does not know the console or the organization's handle.
 // The path is the console's own route (agent-manager console,
 // generated-route.map.ts, the agent's overview).

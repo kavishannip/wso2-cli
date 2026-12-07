@@ -256,10 +256,10 @@ func (v deploymentView) next(state string) string {
 		}
 		return "Run choreo am agent deploy " + v.agent + " --project " + v.project + " --wait to deploy it again."
 	case stateStopped:
-		return "Start it again in the Agent Management console; this module cannot start a stopped agent yet."
+		return "Start it again in the AI & Agent Management console; this module cannot start a stopped agent yet."
 	case stateNotDeployed:
 		return "Run " + show + " --env " + v.entry + " to see it where its deploys land. Promote it to " +
-			v.environment + " in the Agent Management console; this module cannot promote yet."
+			v.environment + " in the AI & Agent Management console; this module cannot promote yet."
 	}
 	if v.needsDeploy {
 		return "A binding changed after the last deploy. Run choreo am agent deploy " + v.agent + " --project " +
@@ -304,7 +304,7 @@ func entryEnvironment(ctx context.Context, client agentmanager.Client, request m
 	if len(lowest) == 0 {
 		return "", problem.New(problem.CategoryProductService, "am.no_environment",
 			"the deployment pipeline of the "+project+" project names no environment to deploy to").
-			WithRecovery("Ask an administrator to give the project a deployment pipeline in the Agent Management " +
+			WithRecovery("Ask an administrator to give the project a deployment pipeline in the AI & Agent Management " +
 				"console.")
 	}
 	if named != "" && !slices.Contains(lowest, named) {
@@ -312,7 +312,7 @@ func entryEnvironment(ctx context.Context, client agentmanager.Client, request m
 			"the agent deploys only to "+lowest[0]+", where the "+project+" project's pipeline starts, and "+
 				"--env names "+named).
 			WithRecovery("Leave --env out, or pass --env " + lowest[0] + ". Promoting to a later environment is " +
-				"not supported by this module yet; use the Agent Management console.")
+				"not supported by this module yet; use the AI & Agent Management console.")
 	}
 	if named != "" {
 		return named, nil
@@ -698,7 +698,7 @@ func awaitEndpoint(ctx context.Context, client agentmanager.Client, request modu
 		return nil
 	}
 	return problem.New(problem.CategoryProductService, "am.wait_timeout",
-		"Agent Management reports the agent "+agentName+" running in "+environment+", but its endpoint "+endpoint+
+		"AI & Agent Management reports the agent "+agentName+" running in "+environment+", but its endpoint "+endpoint+
 			" does not answer yet: within "+timeout.String()+" its gateway answered "+strconv.Itoa(answer.Status)+
 			", as it does while the agent is still starting").
 		WithRecovery("Run choreo am agent logs " + agentName + " --project " + project + " to see whether it started, " +

@@ -24,7 +24,7 @@ import (
 )
 
 // ConsoleField names the result field that carries an integration's page in
-// the Integration Platform console.
+// the Integration console.
 const ConsoleField = "consoleUrl"
 
 // integrationConsoleURL is the integration's overview page in the Integration

@@ -1,6 +1,6 @@
 # The intg product module
 
-The `intg` module manages integrations on the Choreo Cloud Integration Platform,
+The `intg` module manages integrations on Choreo Integration,
 through the platform's own API (`ipaas-service`).
 
 It is a Choreo CLI product module. It is a separate program: the `choreo` shell
@@ -37,7 +37,7 @@ at the version every other module in this repository requires, and carries no
 
 The shell signs in at the Choreo Cloud ThunderID with the public `WSO2_CLI`
 client. For each command it exchanges that login token at the same ThunderID
-(RFC 8693) for one bound to the Integration Platform API, whose resource-server
+(RFC 8693) for one bound to the Integration API, whose resource-server
 identifier is the API's own URL. The module asks for the logical audience
 `integration-management` and receives only that short-lived token. The API
 reads the organization from the token's `ouId`, `ouHandle` and `ouName` claims,
@@ -139,7 +139,7 @@ before anything is called.
 
 `integration create`, `integration show`, `integration deploy` and
 `integration deployment show` return `consoleUrl`, the integration's overview
-page in the Integration Platform console:
+page in the Integration console:
 `<console>/organizations/<org>/projects/<project>/components/<integration>/overview`.
 The console and the organization's handle come from the context
 (`ConsoleEndpoint` and `OrganizationHandle`, recorded at a Choreo Cloud login);

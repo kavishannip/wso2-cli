@@ -49,7 +49,7 @@ const CreatedIntegrationSchema = "intg.createdIntegration/v1"
 const IntegrationRemovalSchema = "intg.integrationRemoval/v1"
 
 // integrationTypes maps each --type to the platform integration type it creates.
-// The names and the mapping are the Integration Platform's own, from the
+// The names and the mapping are Choreo Integration's own, from the
 // create_integration tool of its MCP server, so the CLI, the MCP tools and
 // the console say the same thing.
 var integrationTypes = map[string]string{
@@ -529,7 +529,7 @@ func integrationCreateFailed(err error, name, endpoint string) error {
 	}
 	if refused, ok := refusal(err, http.StatusBadRequest); ok {
 		return problem.New(problem.CategoryUsage, "intg.call_failed",
-			"the Integration Platform refused to create the integration "+name+": "+refusalWords(refused)).
+			"Choreo Integration refused to create the integration "+name+": "+refusalWords(refused)).
 			WithRecovery("Check the values given on the command line, then run choreo intg integration create again.")
 	}
 	return callFailed(err, "create the integration "+name, endpoint)

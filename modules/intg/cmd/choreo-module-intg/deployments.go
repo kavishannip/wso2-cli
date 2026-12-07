@@ -597,7 +597,7 @@ func integrationPromote(command *cobra.Command, flags *integrationPromoteFlags) 
 			// policy refusal, so it keeps its own code with the pipeline named.
 			if refused, ok := refusal(err, http.StatusForbidden); ok {
 				return result.Result{}, problem.New(problem.CategoryAuthPolicy, "intg.promotion_refused",
-					"the Integration Platform refused to promote "+integrationID+" from "+from.ID+" to "+to.ID+": "+
+					"Choreo Integration refused to promote "+integrationID+" from "+from.ID+" to "+to.ID+": "+
 						refusalWords(refused)).
 					WithRecovery("Check that the project " + project + "'s deployment pipeline promotes " + from.ID +
 						" to " + to.ID + ", and that you may promote there.")

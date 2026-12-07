@@ -28,7 +28,7 @@ import (
 	"github.com/wso2/wso2-cli/sdk/problem"
 )
 
-// declaredScopes are the Choreo Cloud permissions the Integration Platform API
+// declaredScopes are the Choreo Cloud permissions the Integration API
 // checks on the calls these commands make. The API refuses a token that lacks
 // the one a call needs, naming it.
 //
@@ -45,7 +45,7 @@ var declaredScopes = []string{
 	"ipaas:config:read", "cloud:resource-type:manage",
 }
 
-// clientFor asks the shell for access to the Integration Platform API and
+// clientFor asks the shell for access to the Integration API and
 // builds the client that calls it.
 //
 // It names no scope, so the shell grants the product record's full set: a
@@ -72,7 +72,7 @@ func clientFor(ctx context.Context, request module.Request) (platform.Client, er
 // attempted is a verb phrase such as "list the projects".
 func callFailed(err error, attempted, endpoint string) error {
 	return callFailedNaming(err, attempted, endpoint, "Check the names given on the command line, and that "+
-		"the selected context's URL is the Integration Platform API.")
+		"the selected context's URL is the Integration API.")
 }
 
 // callFailedNaming is callFailed for a command that names one resource, whose
@@ -81,7 +81,7 @@ func callFailedNaming(err error, attempted, endpoint, notFoundRecovery string) e
 	var refusal platform.Failure
 	if !errors.As(err, &refusal) {
 		return problem.New(problem.CategoryProductService, "intg.deployment_unreachable",
-			"the Integration Platform API at "+endpoint+" could not be reached to "+attempted).
+			"the Integration API at "+endpoint+" could not be reached to "+attempted).
 			WithRecovery("Check that this machine can reach that URL and that it is the one the selected " +
 				"context should use, then retry.")
 	}
@@ -89,7 +89,7 @@ func callFailedNaming(err error, attempted, endpoint, notFoundRecovery string) e
 	switch refusal.Status {
 	case http.StatusUnauthorized, http.StatusForbidden:
 		return problem.New(problem.CategoryAuthPolicy, "intg.not_authorized",
-			"the Integration Platform refused this context's access when asked to "+attempted+": "+words).
+			"Choreo Integration refused this context's access when asked to "+attempted+": "+words).
 			WithRecovery("Run choreo login to sign in again. If it persists, ask an administrator of the " +
 				"organization for a role that allows it.")
 	case http.StatusPaymentRequired:
@@ -100,18 +100,18 @@ func callFailedNaming(err error, attempted, endpoint, notFoundRecovery string) e
 		// The API judged the request itself, so retrying it unchanged would be
 		// refused the same way.
 		return problem.New(problem.CategoryUsage, "intg.call_failed",
-			"the Integration Platform refused the request to "+attempted+": "+words).
+			"Choreo Integration refused the request to "+attempted+": "+words).
 			WithRecovery("Check the arguments and flags given on the command line against the message above, " +
 				"then run the command again.")
 	case http.StatusNotFound:
 		return problem.New(problem.CategoryProductService, "intg.not_found",
-			"the Integration Platform found nothing to "+attempted+": "+words).
+			"Choreo Integration found nothing to "+attempted+": "+words).
 			WithRecovery(notFoundRecovery)
 	default:
 		return problem.New(problem.CategoryProductService, "intg.call_failed",
-			"the Integration Platform could not "+attempted+": "+words).
+			"Choreo Integration could not "+attempted+": "+words).
 			WithRecovery("Retry in a moment. If it persists, report the message above to the " +
-				"Integration Platform team.")
+				"Integration team.")
 	}
 }
 

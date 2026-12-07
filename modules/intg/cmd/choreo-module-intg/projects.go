@@ -262,7 +262,7 @@ func parseRepository(raw string) (provider, organization, repository string, err
 	provider, known := repositoryHosts[strings.ToLower(parts[0])]
 	if !known {
 		return "", "", "", usageProblem("--repo names "+parts[0]+", and only GitHub and Bitbucket repositories "+
-			"can be linked from the CLI", recovery+" Link other repositories in the Integration Platform console.")
+			"can be linked from the CLI", recovery+" Link other repositories in the Integration console.")
 	}
 	return provider, parts[1], parts[2], nil
 }
@@ -312,7 +312,7 @@ func projectCreateFailed(err error, name, endpoint string) error {
 	}
 	if refused, ok := refusal(err, http.StatusBadRequest); ok {
 		return problem.New(problem.CategoryUsage, "intg.call_failed",
-			"the Integration Platform refused to create the project "+name+": "+refusalWords(refused)).
+			"Choreo Integration refused to create the project "+name+": "+refusalWords(refused)).
 			WithRecovery("Check the values given on the command line, then run choreo intg project create " +
 				name + " again.")
 	}

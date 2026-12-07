@@ -1,6 +1,6 @@
 # The am product module
 
-The `am` module manages agents on WSO2 Agent Management, through its own API
+The `am` module manages agents on Choreo AI & Agent Management, through its own API
 (`agent-manager-service`).
 
 It is a Choreo CLI product module. It is a separate program: the `choreo` shell
@@ -33,7 +33,7 @@ SDK reaches it without a release. The `go.mod` here requires the published SDK
 at the version every other module in this repository requires, and carries no
 `replace` directive.
 
-## How it reaches Agent Management
+## How it reaches AI & Agent Management
 
 On a Choreo Cloud context, `choreo login` records the product itself: the API at
 `https://<environment>-wso2cloud.gateway.<base domain>/agent-manager-service-agent-manager-api/api/v1`,
@@ -43,7 +43,7 @@ gateway. Both are bound to the shared resource server `urn:wso2:cloud` with the
 scopes in `module.json`. The module asks for the logical audience
 `agent-management` and never sees any other credential.
 
-Agent Management reads the organization from the token. The `/orgs/{org}`
+AI & Agent Management reads the organization from the token. The `/orgs/{org}`
 segment of its paths only routes, so the module sends the context's
 organization there, or `default` when the context names none.
 
@@ -62,21 +62,21 @@ choreo context product add am --url <agent management API URL> --gateway <observ
 | `choreo am gateway show <gateway>` | Shows one gateway, by name or id. |
 | `choreo am llm-provider list` | Lists the organization's LLM providers, each with where it is deployed: every gateway's current deployment, as `<environment>: <gateway> <STATUS>`. |
 | `choreo am llm-provider show <provider>` | Shows one provider: template, status, whether it is in the catalog, where it is deployed, and its upstream URL, never its key. The next step follows its deployment in the lowest environment: deploy it, wait for it, or redeploy a failed one. |
-| `choreo am llm-provider create <name> --template <template> --api-key-variable <CHOREO_AM_*>` | Creates a provider from a template and deploys it to a gateway. The key is read from the named variable and sent only to Agent Management. `--gateway <gateway>` picks the gateway; by default it is the one `EGRESS` or `BOTH` gateway of the lowest environment. `--upstream-url` overrides the template's URL. `--wait` waits until it is deployed. |
+| `choreo am llm-provider create <name> --template <template> --api-key-variable <CHOREO_AM_*>` | Creates a provider from a template and deploys it to a gateway. The key is read from the named variable and sent only to AI & Agent Management. `--gateway <gateway>` picks the gateway; by default it is the one `EGRESS` or `BOTH` gateway of the lowest environment. `--upstream-url` overrides the template's URL. `--wait` waits until it is deployed. |
 | `choreo am llm-provider deploy <provider>` | Deploys a provider to one more gateway, the same default as create, keeping its other deployments. `--wait` waits for that deployment. |
-| `choreo am mcp-proxy list` | Lists a project's MCP proxies: each one's id, the integration it fronts, its state where the project's pipeline starts (`Deploying`, `Deployed` or `Failed`), and its deployment in every environment with the gateway URL. `--integration <name>` keeps only that integration's proxy, which Agent Management adds when the integration is deployed; until then the list is empty and its next step repeats it. Once the proxy reads `Deployed`, the next step names `agent mcp create` with its id. |
+| `choreo am mcp-proxy list` | Lists a project's MCP proxies: each one's id, the integration it fronts, its state where the project's pipeline starts (`Deploying`, `Deployed` or `Failed`), and its deployment in every environment with the gateway URL. `--integration <name>` keeps only that integration's proxy, which AI & Agent Management adds when the integration is deployed; until then the list is empty and its next step repeats it. Once the proxy reads `Deployed`, the next step names `agent mcp create` with its id. |
 | `choreo am mcp-proxy show <proxy>` | Shows one MCP proxy by id, with the same state and next step. |
 | `choreo am agent list` | Lists a project's agents with their interface, language and path in the repository. |
 | `choreo am agent show <agent>` | Shows one agent and the repository, branch and path it builds from. |
-| `choreo am agent create <name> --repo <url> --branch <branch> --path <dir> --language <language> --language-version <version> --run-command <command>` | Creates a platform-hosted agent built by a buildpack. Agent Management starts its first build, and a succeeded build deploys itself where the project's pipeline starts, so the command does not wait. `--interface` is `chat` (the default), `custom` or `a2a`; the last two need `--port`. `--env-var KEY=VALUE`, repeatable, sets variables that are not secrets. Every language but `ballerina` needs `--language-version` and `--run-command`. |
+| `choreo am agent create <name> --repo <url> --branch <branch> --path <dir> --language <language> --language-version <version> --run-command <command>` | Creates a platform-hosted agent built by a buildpack. AI & Agent Management starts its first build, and a succeeded build deploys itself where the project's pipeline starts, so the command does not wait. `--interface` is `chat` (the default), `custom` or `a2a`; the last two need `--port`. `--env-var KEY=VALUE`, repeatable, sets variables that are not secrets. Every language but `ballerina` needs `--language-version` and `--run-command`. |
 | `choreo am agent build run <agent>` | Starts a build of the head of the agent's branch. `--wait` waits until it finishes. |
 | `choreo am agent build list <agent>` / `show <agent> <build>` | Lists the agent's builds, newest first, or shows one. |
 | `choreo am agent build logs <agent> <build>` | Shows one build's log, read from the observer. `--tail <n>` keeps the last lines. |
-| `choreo am agent deploy <agent>` | Deploys the newest succeeded build (or `--build <build>`) where the project's pipeline starts, with the agent's current configuration and bindings. A deploy replaces the agent's variables and file mounts, so the command reads them back and sends them again, stored secrets by reference; `--env-var KEY=VALUE` sets one. `--wait` waits until the new deployment is running and its endpoint answers: Agent Management reads running before the pod a redeploy replaces has started, so the wait then issues the caller's test API key and sends `GET` to the endpoint until the gateway stops answering that it cannot reach the agent (502, 503 or 504). The `GET` starts no conversation and no model call. An agent with no endpoint ends the wait at running. |
+| `choreo am agent deploy <agent>` | Deploys the newest succeeded build (or `--build <build>`) where the project's pipeline starts, with the agent's current configuration and bindings. A deploy replaces the agent's variables and file mounts, so the command reads them back and sends them again, stored secrets by reference; `--env-var KEY=VALUE` sets one. `--wait` waits until the new deployment is running and its endpoint answers: AI & Agent Management reads running before the pod a redeploy replaces has started, so the wait then issues the caller's test API key and sends `GET` to the endpoint until the gateway stops answering that it cannot reach the agent (502, 503 or 504). The `GET` starts no conversation and no model call. An agent with no endpoint ends the wait at running. |
 | `choreo am agent deployment list <agent>` / `show <agent>` | Shows the agent's deployment in every environment, or in one (`--env`, by default where the pipeline starts): its state, the build it runs, its endpoints, and `needsDeploy`. |
-| `choreo am agent llm create <agent> --name <NAME> --provider <provider>` | Binds an LLM provider to the agent where the project's pipeline starts. Agent Management injects `<NAME>_URL`, `<NAME>_API_KEY` and `<NAME>_PROVIDER`, which `variables` lists by name. The provider must be in the catalog and deployed to a gateway of that environment. It takes effect on the next `agent deploy`. |
+| `choreo am agent llm create <agent> --name <NAME> --provider <provider>` | Binds an LLM provider to the agent where the project's pipeline starts. AI & Agent Management injects `<NAME>_URL`, `<NAME>_API_KEY` and `<NAME>_PROVIDER`, which `variables` lists by name. The provider must be in the catalog and deployed to a gateway of that environment. It takes effect on the next `agent deploy`. |
 | `choreo am agent llm list <agent>` / `show <agent> <name>` | Lists the agent's LLM bindings, or shows one by name: the provider, the environments and the variables it injects. |
-| `choreo am agent mcp create <agent> --name <NAME> --proxy <proxy-id>` | Binds an MCP proxy to the agent where the project's pipeline starts. Agent Management injects `<NAME>_URL` and `<NAME>_API_KEY`. A project's proxy must be `Deployed` in that environment first. It takes effect on the next `agent deploy`. |
+| `choreo am agent mcp create <agent> --name <NAME> --proxy <proxy-id>` | Binds an MCP proxy to the agent where the project's pipeline starts. AI & Agent Management injects `<NAME>_URL` and `<NAME>_API_KEY`. A project's proxy must be `Deployed` in that environment first. It takes effect on the next `agent deploy`. |
 | `choreo am agent mcp list <agent>` / `show <agent> <name>` | Lists the agent's MCP bindings, or shows one by name. |
 | `choreo am agent chat <agent> --message <text>` | Sends one message to a running chat agent and shows its reply, as the console's Try It does: it issues the caller's short-lived test API key for the environment and posts `{session_id, message, context}` to the agent's `/chat` with the key in `X-API-Key`. The key is never shown, and the agent is never sent the platform token. `--session <id>` continues a conversation; without it the command starts a new one and shows its id. `--env` names the environment, by default where the pipeline starts. While the gateway cannot reach the agent (502 or 503) the message is sent again; a 504 means the agent got it and was slow to answer, so it is not sent again, and the agent's logs show what it did. |
 | `choreo am agent logs <agent>` | Shows what the agent logged in one environment (`--env`, by default where the pipeline starts), read from the observer. `--since <duration>` (default `1h`, at most 14 days) sets the window, and `--tail <n>` (default 100; 0 for every line, up to 1000) keeps the newest lines, at most 1000. |
@@ -90,7 +90,7 @@ environment was last deployed, so the agent does not have it yet; then the next
 step is `choreo am agent deploy <agent> --wait`.
 
 `agent create`, `agent show`, `agent deploy` and `agent deployment show` return
-`consoleUrl`, the agent's page in the Agent Management console. `agent deploy`
+`consoleUrl`, the agent's page in the AI & Agent Management console. `agent deploy`
 and `agent deployment show` also return `tryOutUrl`, the agent's Try It page in
 that environment, but only while the agent is `running`. Both are left out when
 the context does not know the console or the organization's handle, which a
@@ -126,8 +126,8 @@ The provider commands add their own: `am.provider_not_found`,
 `am.no_gateway` and `am.gateway_ambiguous` (no default gateway, or more than
 one; name one with `--gateway`), `am.gateway_not_egress`,
 `am.provider_deploy_failed` (a `--wait` that saw a deployment fail, with
-Agent Management's reason), and `am.wait_timeout`. A create whose every
-deployment fails is rolled back by Agent Management, which answers it as a
+AI & Agent Management's reason), and `am.wait_timeout`. A create whose every
+deployment fails is rolled back by AI & Agent Management, which answers it as a
 5xx, so it reads `am.product_failed`.
 
 The agent commands add `am.project_required` (no `--project` and no context
@@ -142,7 +142,7 @@ The binding commands add `am.provider_not_deployed` (the provider has no
 gateway where the agent runs; deploy it with `choreo am llm-provider deploy`),
 `am.provider_not_in_catalog`, `am.proxy_not_found`, `am.proxy_not_deployed`,
 `am.proxy_not_in_catalog`, `am.binding_exists`, `am.binding_not_found` and
-`am.build_in_progress` (Agent Management changes no binding while the agent
+`am.build_in_progress` (AI & Agent Management changes no binding while the agent
 builds). No result carries a binding's gateway credential.
 
 `agent chat` adds `am.not_chat_agent` (a custom or A2A agent, which answers on

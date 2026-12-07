@@ -166,7 +166,7 @@ func buildRun(command *cobra.Command, flags *buildRunFlags) module.Handler {
 		if err := client.Post(ctx, buildsPath(integrationID), body, &accepted); err != nil {
 			if refused, ok := refusal(err, http.StatusBadGateway); ok {
 				return result.Result{}, problem.New(problem.CategoryProductService, "intg.call_failed",
-					"the Integration Platform could not start a build of "+integrationID+": "+refusalWords(refused)).
+					"Choreo Integration could not start a build of "+integrationID+": "+refusalWords(refused)).
 					WithRecovery("Run choreo intg integration build run " + named + " again.")
 			}
 			return result.Result{}, callFailedNaming(err, "start a build of "+integrationID, request.Context.Endpoint,
@@ -378,7 +378,7 @@ func waitForBuild(ctx context.Context, client platform.Client, integrationID, na
 func buildReadFailed(err error, attempted, endpoint, named string) error {
 	if refused, ok := refusal(err, http.StatusInternalServerError); ok {
 		return problem.New(problem.CategoryProductService, "intg.call_failed",
-			"the Integration Platform could not "+attempted+": "+refusalWords(refused)).
+			"Choreo Integration could not "+attempted+": "+refusalWords(refused)).
 			WithRecovery("Check the build name: " + buildListRecovery(named) + " If the name is right, retry " +
 				"in a moment.")
 	}
@@ -394,7 +394,7 @@ type buildLogsFlags struct {
 // logsQueryPath is the log query of Choreo Cloud's observability proxy,
 // relative to the gateway URL a context records for this product (for
 // example https://cloud-obs-proxy.obs.dp.<domain>/wso2cloud-obs). It is the
-// request the Integration Platform console makes for a build's log.
+// request the Integration console makes for a build's log.
 //
 // The proxy is called directly, as the Choreo Cloud team asked: the API's own
 // build-log route and its /observability pass-through are being removed.
