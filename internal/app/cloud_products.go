@@ -43,6 +43,9 @@ type cloudProduct struct {
 	audience string
 	// scopes, when set, replace the module descriptor's on WSO2 Cloud.
 	scopes []string
+	// gateway, when set, is where the product's gateway answers, recorded
+	// beside it under the product's own audience and scopes.
+	gateway func(cloudEnvironment) string
 	// console is the product console's id in the environment's console list,
 	// or empty for a product whose console is not recorded.
 	console string
@@ -56,6 +59,12 @@ func cloudAPIGateway(e cloudEnvironment) string {
 	return fmt.Sprintf("https://api-%s.gateway.%s", e.Environment, e.BaseDomain)
 }
 
+// cloudAgentObserver is Agent Management's observer, which serves agent
+// build and runtime logs beside the API and accepts the API's own token.
+func cloudAgentObserver(e cloudEnvironment) string {
+	return "https://agent-manager-observer.obs.dp." + e.BaseDomain
+}
+
 // cloudProducts are the products a WSO2 Cloud context records by itself, by
 // namespace.
 var cloudProducts = map[string]cloudProduct{
@@ -64,7 +73,7 @@ var cloudProducts = map[string]cloudProduct{
 	"intg": {host: cloudProductGateway, path: "/ipaas-service-ipaas-api-endpoint", audience: cloudSharedResource,
 		console: "integration-platform"},
 	"am": {host: cloudProductGateway, path: "/agent-manager-service-agent-manager-api/api/v1",
-		audience: cloudSharedResource, console: "agent-manager"},
+		audience: cloudSharedResource, gateway: cloudAgentObserver, console: "agent-manager"},
 	// The preview iam module declares the self-hosted permission system beside
 	// WSO2 Cloud's iam:system, and asks for whatever its record holds; Cloud
 	// knows only iam:system.
@@ -72,7 +81,15 @@ var cloudProducts = map[string]cloudProduct{
 }
 
 func (p cloudProduct) spec(e cloudEnvironment) productSpec {
-	return productSpec{URL: p.host(e) + p.path}
+	spec := productSpec{URL: p.host(e) + p.path}
+	if p.gateway != nil {
+		audience := p.audience
+		if audience == "" {
+			audience = spec.URL
+		}
+		spec.Gateway = &gatewaySpec{URL: p.gateway(e), Audience: audience}
+	}
+	return spec
 }
 
 // signsInAtThunderID reports whether an account's login provider is ThunderID,
@@ -210,6 +227,11 @@ func (s Shell) recordCloudProducts(root, env string, target contexts.Context, lo
 		for _, namespace := range staleCloudScopes(target, environment, lookup) {
 			product := target.Products[namespace]
 			product.Scopes = slices.Clone(cloudProductScopes(namespace, lookup(namespace)))
+			if product.Gateway != nil && product.Gateway.Audience == product.Audience {
+				gateway := *product.Gateway
+				gateway.Scopes = slices.Clone(product.Scopes)
+				product.Gateway = &gateway
+			}
 			target.Products[namespace] = product
 		}
 		target, _ = withCloudConsoles(target, environment, consoles)

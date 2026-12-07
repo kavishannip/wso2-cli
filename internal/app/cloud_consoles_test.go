@@ -80,14 +80,6 @@ func (c *fakeConsole) serve(status int, body string) {
 	c.status, c.body = status, body
 }
 
-func installCloudAM(t *testing.T, login *cloudLogin) {
-	t.Helper()
-	installFixture(t, login.shell, fixture.Module{Namespace: "am", Version: "0.1.0",
-		Product: &modules.ProductDescriptor{
-			Audience: modules.AudienceResource, Grant: contexts.GrantExchange, Scopes: []string{"amp:agent:view"},
-		}})
-}
-
 func installCloudIntg(t *testing.T, login *cloudLogin) {
 	t.Helper()
 	installFixture(t, login.shell, fixture.Module{Namespace: "intg", Version: "0.1.0",
@@ -106,7 +98,7 @@ func TestACloudLoginRecordsEachProductsConsoleFromTheConsoleList(t *testing.T) {
 	login := newCloudLogin(t)
 	console := newFakeConsole(t, devPlatformList)
 	login.withConsole(t, console.server.URL+"/")
-	installCloudAM(t, login)
+	installCloudAM(t, login.shell)
 	installCloudIntg(t, login)
 	installCloudAPIM(t, login.shell)
 
@@ -131,7 +123,7 @@ func TestEachCloudLoginRefreshesTheConsolesAndAFailedReadKeepsThem(t *testing.T)
 	login := newCloudLogin(t)
 	console := newFakeConsole(t, devPlatformList)
 	login.withConsole(t, console.server.URL)
-	installCloudAM(t, login)
+	installCloudAM(t, login.shell)
 	installCloudIntg(t, login)
 	login.run(t, "login")
 
@@ -182,7 +174,7 @@ func TestACloudLoginRecordsNoConsoleItCannotTrust(t *testing.T) {
 			console := newFakeConsole(t, "")
 			console.serve(tc.status, tc.body)
 			login.withConsole(t, console.server.URL)
-			installCloudAM(t, login)
+			installCloudAM(t, login.shell)
 
 			login.run(t, "login")
 
@@ -195,7 +187,7 @@ func TestACloudLoginRecordsNoConsoleItCannotTrust(t *testing.T) {
 
 func TestACloudLoginWithoutAConsoleReadsNoList(t *testing.T) {
 	login := newCloudLogin(t)
-	installCloudAM(t, login)
+	installCloudAM(t, login.shell)
 
 	login.run(t, "login")
 
@@ -208,7 +200,7 @@ func TestACloudLoginLeavesTheConsoleOfAHandEditedProductAlone(t *testing.T) {
 	login := newCloudLogin(t)
 	console := newFakeConsole(t, devPlatformList)
 	login.withConsole(t, console.server.URL)
-	installCloudAM(t, login)
+	installCloudAM(t, login.shell)
 	login.run(t, "login")
 
 	edited := contexts.Product{Endpoint: "https://am.elsewhere.example", Audience: "https://am.elsewhere.example",
