@@ -621,10 +621,10 @@ func TestAProductURLOverPlainHTTPIsRefusedWhenWritten(t *testing.T) {
 func TestAProductConsoleIsALinkTheShellWouldHandOut(t *testing.T) {
 	for console, wantCode := range map[string]string{
 		"https://console.example.test/agent-management": "",
-		"http://localhost:3000/integration":              "",
-		"http://console.example.test":                    "contexts.document_malformed",
-		"https://user:pass@console.example.test":         "contexts.document_malformed",
-		"console.example.test/agent-management":          "contexts.document_malformed",
+		"http://localhost:3000/integration":             "",
+		"http://console.example.test":                   "contexts.document_malformed",
+		"https://user:pass@console.example.test":        "contexts.document_malformed",
+		"console.example.test/agent-management":         "contexts.document_malformed",
 	} {
 		t.Run(console, func(t *testing.T) {
 			document := documentV2()
