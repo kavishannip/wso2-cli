@@ -19,6 +19,7 @@ package main
 import (
 	"context"
 	"net/http"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -44,9 +45,9 @@ const failedBuild = `{"name":"order-api-workflow-b1","status":"Failed","trigger"
 // --- build run ------------------------------------------------------------
 
 func TestBuildRunBuildsTheBranchHeadWhenNoCommitIsGiven(t *testing.T) {
-	stub := newPlatformStub(t, map[string]stubRoute{
+	stub := newPlatformStub(t, withOrdersListing(map[string]stubRoute{
 		"POST /components/order-api/builds": {status: http.StatusCreated, body: `{"message":"build triggered","success":true}`},
-	})
+	}))
 
 	outcome := run([]string{"integration", "build", "run"}, []string{"order-api"}, stub.endpoint(), &testkit.Access{Token: "t"})
 
@@ -69,9 +70,9 @@ func TestBuildRunBuildsTheBranchHeadWhenNoCommitIsGiven(t *testing.T) {
 }
 
 func TestBuildRunPinsAFullCommit(t *testing.T) {
-	stub := newPlatformStub(t, map[string]stubRoute{
+	stub := newPlatformStub(t, withOrdersListing(map[string]stubRoute{
 		"POST /components/order-api/builds": {status: http.StatusCreated, body: `{"message":"build triggered","success":true}`},
-	})
+	}))
 
 	outcome := run([]string{"integration", "build", "run"}, []string{"order-api", "--commit", strings.ToUpper(fullCommit)},
 		stub.endpoint(), &testkit.Access{Token: "t"})
@@ -117,7 +118,7 @@ func TestBuildRunMapsItsRefusals(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			stub := newPlatformStub(t, map[string]stubRoute{"POST /components/order-api/builds": {status: c.status, body: c.body}})
+			stub := newPlatformStub(t, withOrdersListing(map[string]stubRoute{"POST /components/order-api/builds": {status: c.status, body: c.body}}))
 
 			outcome := run([]string{"integration", "build", "run"}, []string{"order-api"}, stub.endpoint(), &testkit.Access{Token: "t"})
 
@@ -132,7 +133,7 @@ func TestBuildRunMapsItsRefusals(t *testing.T) {
 // --- build list -----------------------------------------------------------
 
 func TestBuildListReportsTheBuildsNewestFirst(t *testing.T) {
-	stub := newPlatformStub(t, map[string]stubRoute{"/components/order-api/builds": {status: http.StatusOK, body: orderAPIBuilds}})
+	stub := newPlatformStub(t, withOrdersListing(map[string]stubRoute{"/components/order-api/builds": {status: http.StatusOK, body: orderAPIBuilds}}))
 
 	outcome := run([]string{"integration", "build", "list"}, []string{"order-api"}, stub.endpoint(), &testkit.Access{Token: "t"})
 
@@ -150,7 +151,7 @@ func TestBuildListReportsTheBuildsNewestFirst(t *testing.T) {
 }
 
 func TestAnEmptyBuildListNamesBuildRun(t *testing.T) {
-	stub := newPlatformStub(t, map[string]stubRoute{"/components/order-api/builds": {status: http.StatusOK, body: `{"items":[]}`}})
+	stub := newPlatformStub(t, withOrdersListing(map[string]stubRoute{"/components/order-api/builds": {status: http.StatusOK, body: `{"items":[]}`}}))
 
 	outcome := run([]string{"integration", "build", "list"}, []string{"order-api"}, stub.endpoint(), &testkit.Access{Token: "t"})
 
@@ -162,9 +163,9 @@ func TestAnEmptyBuildListNamesBuildRun(t *testing.T) {
 // --- build show -----------------------------------------------------------
 
 func TestBuildShowReportsAFailedBuildAndPointsAtItsLogs(t *testing.T) {
-	stub := newPlatformStub(t, map[string]stubRoute{
+	stub := newPlatformStub(t, withOrdersListing(map[string]stubRoute{
 		"/components/order-api/builds/order-api-workflow-b1": {status: http.StatusOK, body: failedBuild},
-	})
+	}))
 
 	outcome := run([]string{"integration", "build", "show"}, []string{"order-api", "order-api-workflow-b1"}, stub.endpoint(),
 		&testkit.Access{Token: "t"})
@@ -193,9 +194,9 @@ func TestBuildShowReportsAFailedBuildAndPointsAtItsLogs(t *testing.T) {
 }
 
 func TestBuildShowOfARunningBuildSaysToFollowIt(t *testing.T) {
-	stub := newPlatformStub(t, map[string]stubRoute{
+	stub := newPlatformStub(t, withOrdersListing(map[string]stubRoute{
 		"/components/order-api/builds/b2": {status: http.StatusOK, body: `{"name":"b2","status":"Running","trigger":"manual"}`},
-	})
+	}))
 
 	outcome := run([]string{"integration", "build", "show"}, []string{"order-api", "b2"}, stub.endpoint(), &testkit.Access{Token: "t"})
 
@@ -207,9 +208,9 @@ func TestBuildShowOfARunningBuildSaysToFollowIt(t *testing.T) {
 // The API answers an unknown build with a 500 rather than a 404, so that
 // refusal also points at the listing.
 func TestBuildShowOfAnUnknownBuildNamesTheListing(t *testing.T) {
-	stub := newPlatformStub(t, map[string]stubRoute{
+	stub := newPlatformStub(t, withOrdersListing(map[string]stubRoute{
 		"/components/order-api/builds/nope": {status: http.StatusInternalServerError, body: `{"error":"Internal Server Error","message":"failed to get build status"}`},
-	})
+	}))
 
 	outcome := run([]string{"integration", "build", "show"}, []string{"order-api", "nope"}, stub.endpoint(), &testkit.Access{Token: "t"})
 
@@ -247,10 +248,10 @@ type logsDeployment struct {
 
 func newLogsDeployment(t *testing.T, status int, entries string) logsDeployment {
 	return logsDeployment{
-		api: newPlatformStub(t, map[string]stubRoute{
+		api: newPlatformStub(t, withOrdersListing(map[string]stubRoute{
 			"/components/order-api/builds/b1": {status: http.StatusOK, body: `{"name":"b1","status":"Failed","startedAt":"2026-10-27T09:00:00Z","completedAt":"2026-10-27T09:04:00Z"}`},
 			"/components/order-api/builds/b2": {status: http.StatusOK, body: `{"name":"b2","status":"Running","startedAt":"2026-10-27T10:00:00Z"}`},
-		}),
+		})),
 		obs: newStubAt(t, obsPrefix, map[string]stubRoute{"POST " + logsQueryPath: {status: status, body: entries}}),
 	}
 }
@@ -277,8 +278,8 @@ func TestBuildLogsQueriesTheProxyForTheBuildsWorkflowRun(t *testing.T) {
 	if outcome.Err != nil || outcome.Problem != nil {
 		t.Fatalf("build logs failed: %v %v", outcome.Err, outcome.Problem)
 	}
-	if d.api.calls != 1 || d.api.path != basePath+"/components/order-api/builds/b1" {
-		t.Errorf("API calls = %v, want only the build", d.api.paths)
+	if d.api.path != basePath+"/components/order-api/builds/b1" || slices.ContainsFunc(d.api.paths, isWrite) {
+		t.Errorf("API calls = %v, want the integration resolved, then only the build read", d.api.paths)
 	}
 	if d.obs.method != http.MethodPost || d.obs.path != obsPrefix+logsQueryPath {
 		t.Errorf("the proxy was called with %s %s, want POST %s", d.obs.method, d.obs.path, obsPrefix+logsQueryPath)

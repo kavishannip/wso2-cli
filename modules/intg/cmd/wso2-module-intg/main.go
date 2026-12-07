@@ -148,7 +148,7 @@ func commands() *cobratree.Tree {
 	cobratree.ResultFields(integrationShowCommand, "id", "name", "project", "type", "runtime", "description",
 		"status", "repository", "branch", "path", "updated", "created", "state", NextField)
 	showFlags := &projectFlag{}
-	showFlags.bind(integrationShowCommand, "The project to look in. Defaults to the context's project, or every project.")
+	showFlags.bind(integrationShowCommand, integrationProjectUsage)
 	integrationCreateCommand := newCommand("create <name>",
 		"Create an integration that builds from a public git repository.",
 		"wso2 intg integration create <name> --project <project> --type <type> --runtime <runtime> "+
@@ -161,8 +161,7 @@ func commands() *cobratree.Tree {
 		"wso2 intg integration delete <integration>")
 	cobratree.ResultFields(integrationDeleteCommand, "integration", "state", NextField)
 	integrationDeleteFlagsValue := &integrationDeleteFlags{}
-	integrationDeleteFlagsValue.projectFlag.bind(integrationDeleteCommand,
-		"The project the integration is in. Defaults to the context's project, or the one the platform records.")
+	integrationDeleteFlagsValue.projectFlag.bind(integrationDeleteCommand, integrationProjectUsage)
 	integrationDeleteFlagsValue.removalFlags.bind(integrationDeleteCommand)
 	integrationCommand.AddCommand(integrationListCommand, integrationShowCommand, integrationCreateCommand,
 		integrationDeleteCommand)
@@ -177,37 +176,42 @@ func commands() *cobratree.Tree {
 	buildRunFlagsValue := &buildRunFlags{}
 	buildRunCommand.Flags().StringVar(&buildRunFlagsValue.commit, "commit", "",
 		"The full 40-character commit SHA to build. Defaults to the head of the integration's branch.")
-	buildRunFlagsValue.bind(buildRunCommand, "the build finishes")
+	buildRunFlagsValue.projectFlag.bind(buildRunCommand, integrationProjectUsage)
+	buildRunFlagsValue.waitFlags.bind(buildRunCommand, "the build finishes")
 	cobratree.WithTimeout(buildRunCommand, waitDeadline)
 	buildListCommand := newCommand("list <integration>", "List an integration's recent builds, newest first.",
 		"wso2 intg integration build list <integration>")
 	cobratree.ResultFields(buildListCommand, "integration", "count", "rows", NextField)
+	buildListFlags := &projectFlag{}
+	buildListFlags.bind(buildListCommand, integrationProjectUsage)
 	buildShowCommand := newCommand("show <integration> <build>", "Show one build's status, commit, image and steps.",
 		"wso2 intg integration build show <integration> <build>")
 	cobratree.ResultFields(buildShowCommand, buildFields...)
+	buildShowFlags := &projectFlag{}
+	buildShowFlags.bind(buildShowCommand, integrationProjectUsage)
 	buildLogsCommand := newCommand("logs <integration> <build>", "Show one build's log.",
 		"wso2 intg integration build logs <integration> <build> --tail 200")
 	cobratree.ResultFields(buildLogsCommand, "build", "integration", "lines", "log", NextField)
 	buildLogsFlagsValue := &buildLogsFlags{}
 	buildLogsCommand.Flags().IntVar(&buildLogsFlagsValue.tail, "tail", 0,
 		"Show only the last this many lines. Defaults to the whole log.")
+	buildLogsFlagsValue.projectFlag.bind(buildLogsCommand, integrationProjectUsage)
 	buildCommand.AddCommand(buildRunCommand, buildListCommand, buildShowCommand, buildLogsCommand)
 	integrationCommand.AddCommand(buildCommand)
 
 	integrationDeployCommand := newCommand("deploy <integration>",
 		"Deploy an integration where its project's pipeline starts.",
-		"wso2 intg integration deploy <integration> --env <environment>")
+		"wso2 intg integration deploy <integration>")
 	cobratree.ResultFields(integrationDeployCommand, "integration", "environment", "build", "release", "status",
 		NextField)
 	deployFlags := &integrationDeployFlags{}
 	integrationDeployCommand.Flags().StringVar(&deployFlags.env, "env", "",
-		"The environment to deploy to; wso2 intg environment list shows the ids.")
+		"The environment to deploy to. Only where the project's pipeline starts, which is the default; "+
+			"required when the project has no pipeline. wso2 intg environment list shows the ids.")
 	integrationDeployCommand.Flags().StringVar(&deployFlags.build, "build", "",
 		"A succeeded build whose image to deploy; wso2 intg integration build list shows the names. "+
 			"Required once a build has succeeded; until then the integration's current image is deployed.")
-	integrationDeployCommand.Flags().StringVar(&deployFlags.project, "project", "",
-		"The project the integration is in. Defaults to the context's project, or the one the integration listing reports.")
-	markRequired(integrationDeployCommand, "env")
+	integrationDeployCommand.Flags().StringVar(&deployFlags.project, "project", "", integrationProjectUsage)
 	deployFlags.bind(integrationDeployCommand, "the new release is running")
 	cobratree.WithTimeout(integrationDeployCommand, waitDeadline)
 	integrationPromoteCommand := newCommand("promote <integration>",
@@ -219,8 +223,7 @@ func commands() *cobratree.Tree {
 		"The environment whose running release to promote; wso2 intg environment list shows the ids.")
 	integrationPromoteCommand.Flags().StringVar(&promoteFlags.to, "to", "",
 		"The environment to promote into; wso2 intg environment list shows the ids.")
-	integrationPromoteCommand.Flags().StringVar(&promoteFlags.project, "project", "",
-		"The project the integration is in. Defaults to the context's project, or the one the integration listing reports.")
+	integrationPromoteCommand.Flags().StringVar(&promoteFlags.project, "project", "", integrationProjectUsage)
 	markRequired(integrationPromoteCommand, "from", "to")
 	promoteFlags.bind(integrationPromoteCommand, "the promoted release is running")
 	cobratree.WithTimeout(integrationPromoteCommand, waitDeadline)
@@ -228,9 +231,10 @@ func commands() *cobratree.Tree {
 		"Stop an integration in one environment, keeping its deployment.",
 		"wso2 intg integration stop <integration> --env <environment>")
 	cobratree.ResultFields(integrationStopCommand, "integration", "environment", "state", NextField)
-	stopFlags := &environmentFlag{}
+	stopFlags := &integrationEnvironmentFlags{}
 	integrationStopCommand.Flags().StringVar(&stopFlags.env, "env", "",
 		"The environment to stop it in; wso2 intg environment list shows the ids.")
+	stopFlags.projectFlag.bind(integrationStopCommand, integrationProjectUsage)
 	markRequired(integrationStopCommand, "env")
 	integrationRedeployCommand := newCommand("redeploy <integration>",
 		"Restart what an integration runs in one environment, or start it again after a stop.",
@@ -240,8 +244,9 @@ func commands() *cobratree.Tree {
 	redeployFlags := &integrationRedeployFlags{}
 	integrationRedeployCommand.Flags().StringVar(&redeployFlags.env, "env", "",
 		"The environment to redeploy it in; wso2 intg environment list shows the ids.")
+	redeployFlags.projectFlag.bind(integrationRedeployCommand, integrationProjectUsage)
 	markRequired(integrationRedeployCommand, "env")
-	redeployFlags.bind(integrationRedeployCommand, "it is running again")
+	redeployFlags.waitFlags.bind(integrationRedeployCommand, "it is running again")
 	cobratree.WithTimeout(integrationRedeployCommand, waitDeadline)
 	integrationLogsCommand := newCommand("logs <integration>", "Show what an integration logs in one environment.",
 		"wso2 intg integration logs <integration> --env <environment> --since 15m")
@@ -253,8 +258,7 @@ func commands() *cobratree.Tree {
 		"How far back to look, such as 15m or 24h.")
 	integrationLogsCommand.Flags().IntVar(&integrationLogsFlagsValue.tail, "tail", defaultLogTail,
 		"Show only the newest this many lines; 0 shows every line in the window, up to 1000.")
-	integrationLogsCommand.Flags().StringVar(&integrationLogsFlagsValue.project, "project", "",
-		"The project the integration is in. Defaults to the context's project, or the one the integration listing reports.")
+	integrationLogsCommand.Flags().StringVar(&integrationLogsFlagsValue.project, "project", "", integrationProjectUsage)
 	markRequired(integrationLogsCommand, "env")
 	integrationCommand.AddCommand(integrationDeployCommand, integrationPromoteCommand, integrationStopCommand,
 		integrationRedeployCommand, integrationLogsCommand)
@@ -273,13 +277,16 @@ func commands() *cobratree.Tree {
 	deploymentListCommand := newCommand("list <integration>", "List what an integration runs in every environment.",
 		"wso2 intg integration deployment list <integration>")
 	cobratree.ResultFields(deploymentListCommand, "integration", "rows", NextField)
+	deploymentListFlags := &projectFlag{}
+	deploymentListFlags.bind(deploymentListCommand, integrationProjectUsage)
 	deploymentShowCommand := newCommand("show <integration>", "Show what an integration runs in one environment.",
 		"wso2 intg integration deployment show <integration> --env <environment>")
 	cobratree.ResultFields(deploymentShowCommand, "integration", "environment", "status", "release", "build",
 		"commit", "deployed", "schedule", NextField)
-	showDeploymentFlags := &environmentFlag{}
+	showDeploymentFlags := &integrationEnvironmentFlags{}
 	deploymentShowCommand.Flags().StringVar(&showDeploymentFlags.env, "env", "",
 		"The environment to show; wso2 intg environment list shows the ids.")
+	showDeploymentFlags.projectFlag.bind(deploymentShowCommand, integrationProjectUsage)
 	markRequired(deploymentShowCommand, "env")
 	deploymentCommand.AddCommand(deploymentListCommand, deploymentShowCommand)
 	integrationCommand.AddCommand(deploymentCommand)
@@ -330,15 +337,15 @@ func commands() *cobratree.Tree {
 		Handle(integrationCreateCommand, integrationCreate(integrationCreateCommand, integrationCreateFlagsValue)).
 		Handle(integrationDeleteCommand, integrationDelete(integrationDeleteCommand, integrationDeleteFlagsValue)).
 		Handle(buildRunCommand, buildRun(buildRunCommand, buildRunFlagsValue)).
-		Handle(buildListCommand, buildList(buildListCommand)).
-		Handle(buildShowCommand, buildShow(buildShowCommand)).
+		Handle(buildListCommand, buildList(buildListCommand, buildListFlags)).
+		Handle(buildShowCommand, buildShow(buildShowCommand, buildShowFlags)).
 		Handle(buildLogsCommand, buildLogs(buildLogsCommand, buildLogsFlagsValue)).
 		Handle(integrationDeployCommand, integrationDeploy(integrationDeployCommand, deployFlags)).
 		Handle(integrationPromoteCommand, integrationPromote(integrationPromoteCommand, promoteFlags)).
 		Handle(integrationStopCommand, integrationStop(integrationStopCommand, stopFlags)).
 		Handle(integrationRedeployCommand, integrationRedeploy(integrationRedeployCommand, redeployFlags)).
 		Handle(environmentListCommand, environmentList(environmentListCommand)).
-		Handle(deploymentListCommand, deploymentList(deploymentListCommand)).
+		Handle(deploymentListCommand, deploymentList(deploymentListCommand, deploymentListFlags)).
 		Handle(deploymentShowCommand, deploymentShow(deploymentShowCommand, showDeploymentFlags)).
 		Handle(integrationLogsCommand, integrationLogs(integrationLogsCommand, integrationLogsFlagsValue)).
 		Handle(linkListCommand, linkList(linkListCommand, linkListFlags)).

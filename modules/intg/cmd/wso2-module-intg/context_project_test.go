@@ -19,10 +19,12 @@ package main
 import (
 	"context"
 	"net/http"
+	"slices"
 	"strings"
 	"testing"
 
 	"github.com/wso2/wso2-cli/sdk/module"
+	"github.com/wso2/wso2-cli/sdk/problem"
 	"github.com/wso2/wso2-cli/sdk/testkit"
 )
 
@@ -119,4 +121,222 @@ func TestStatusReportsTheContextsProject(t *testing.T) {
 		t.Errorf("the first field is %q, want namespace", outcome.Result.Fields[0].Name)
 	}
 	assertEndsWithNext(t, outcome)
+}
+
+// Two projects where one integration's display name is another's ID, as WSO2
+// Cloud makes them: create products-api in rh-b while caa1 already holds an
+// integration whose ID is products-api, and the platform names the new one
+// products-api-c4e3.
+const (
+	rhBIntegrations  = `{"items":[{"projectId":"rh-b","id":"products-api-c4e3","name":"products-api"}]}`
+	caa1Integrations = `{"items":[{"projectId":"caa1","id":"products-api","name":"Products API"}]}`
+)
+
+// sameNameRoutes answers both projects, and every call that would act on
+// either integration, so a test can tell which one a command acted on.
+func sameNameRoutes() map[string]stubRoute {
+	routes := map[string]stubRoute{
+		"/environments":                 {status: http.StatusOK, body: twoEnvironments},
+		"/projects":                     {status: http.StatusOK, body: `{"items":[{"id":"caa1"},{"id":"rh-b"}]}`},
+		"/projects/rh-b/components":     {status: http.StatusOK, body: rhBIntegrations},
+		"/projects/caa1/components":     {status: http.StatusOK, body: caa1Integrations},
+		"/projects/payments/components": {status: http.StatusOK, body: paymentsIntegrations},
+		"/projects/rh-b":                {status: http.StatusOK, body: `{"id":"rh-b","defaultDeploymentPipelineId":"default"}`},
+		"/projects/caa1":                {status: http.StatusOK, body: `{"id":"caa1","defaultDeploymentPipelineId":"default"}`},
+		"/deploymentpipelines/default": {status: http.StatusOK,
+			body: `{"promotionPaths":[{"sourceEnvironment":"development","targetEnvironments":["production"]}]}`},
+	}
+	for _, id := range []string{"products-api-c4e3", "products-api", "refunds"} {
+		routes["GET /components/"+id+"/builds"] = stubRoute{status: http.StatusOK, body: `{"items":[]}`}
+		routes["POST /components/"+id+"/builds"] = stubRoute{status: http.StatusCreated, body: `{"message":"ok"}`}
+		routes["POST /components/"+id+"/deployments"] = stubRoute{status: http.StatusOK, body: `{"message":"r1"}`}
+		routes["PUT /components/"+id+"/deployments/stop"] = stubRoute{status: http.StatusOK, body: `{}`}
+		routes["DELETE /components/"+id] = stubRoute{status: http.StatusNoContent}
+		routes["GET /components/"+id+"/deployments?environmentId=development"] = stubRoute{status: http.StatusOK,
+			body: activeDeployment}
+		routes["GET /components/"+id+"/deployments?environmentId=production"] = stubRoute{status: http.StatusOK}
+	}
+	return routes
+}
+
+// assertNeverTouched fails when any call reached the integration id.
+func assertNeverTouched(t *testing.T, stub *platformStub, id string) {
+	t.Helper()
+	for _, call := range stub.paths {
+		_, path, _ := strings.Cut(call, " ")
+		if path == basePath+"/components/"+id || strings.HasPrefix(path, basePath+"/components/"+id+"/") {
+			t.Errorf("the command reached %s, an integration outside the project in use (%v)", id, stub.paths)
+		}
+	}
+}
+
+// The case seen on WSO2 Cloud: with rh-b selected, products-api is the display
+// name of rh-b's products-api-c4e3 and the ID of caa1's products-api. Every
+// command acts on rh-b's.
+func TestARefIsResolvedInTheSelectedProjectBeforeAnotherProjectsID(t *testing.T) {
+	for _, c := range []struct {
+		command   []string
+		arguments []string
+		acted     string
+	}{
+		{[]string{"integration", "deploy"}, []string{"products-api", "--env", "development"},
+			"POST " + basePath + "/components/products-api-c4e3/deployments"},
+		{[]string{"integration", "build", "list"}, []string{"products-api"},
+			"GET " + basePath + "/components/products-api-c4e3/builds"},
+		{[]string{"integration", "build", "run"}, []string{"products-api"},
+			"POST " + basePath + "/components/products-api-c4e3/builds"},
+		{[]string{"integration", "stop"}, []string{"products-api", "--env", "development"},
+			"PUT " + basePath + "/components/products-api-c4e3/deployments/stop"},
+		{[]string{"integration", "deployment", "list"}, []string{"products-api"},
+			"GET " + basePath + "/components/products-api-c4e3/deployments"},
+		{[]string{"integration", "delete"}, []string{"products-api", "--yes"},
+			"DELETE " + basePath + "/components/products-api-c4e3"},
+	} {
+		t.Run(strings.Join(c.command, " "), func(t *testing.T) {
+			stub := newPlatformStub(t, sameNameRoutes())
+
+			outcome := runInProject(c.command, c.arguments, stub.endpoint(), "rh-b")
+
+			if outcome.Err != nil || outcome.Problem != nil {
+				t.Fatalf("%v failed: %v %v", c.command, outcome.Err, outcome.Problem)
+			}
+			if !slices.Contains(stub.paths, c.acted) {
+				t.Errorf("calls = %v, want %s", stub.paths, c.acted)
+			}
+			assertNeverTouched(t, stub, "products-api")
+			if slices.Contains(stub.paths, "GET "+basePath+"/projects/caa1/components") {
+				t.Errorf("the command searched another project (%v)", stub.paths)
+			}
+			if field(outcome, "integration") != "products-api-c4e3" {
+				t.Errorf("integration = %q, want products-api-c4e3", field(outcome, "integration"))
+			}
+		})
+	}
+}
+
+// The deploy names the project the integration was resolved in.
+func TestADeployOfASharedNameGoesToTheSelectedProject(t *testing.T) {
+	stub := newPlatformStub(t, sameNameRoutes())
+
+	outcome := runInProject([]string{"integration", "deploy"}, []string{"products-api", "--env", "development"},
+		stub.endpoint(), "rh-b")
+
+	if outcome.Err != nil || outcome.Problem != nil {
+		t.Fatalf("integration deploy failed: %v %v", outcome.Err, outcome.Problem)
+	}
+	if stub.path != basePath+"/components/products-api-c4e3/deployments" || stub.query != "projectName=rh-b" {
+		t.Errorf("the deploy was sent to %s?%s, want products-api-c4e3 in rh-b", stub.path, stub.query)
+	}
+}
+
+// A ref the project in use does not hold is refused, even when another project
+// holds it, and nothing is called on that other integration.
+func TestARefOutsideTheProjectInUseIsRefused(t *testing.T) {
+	for _, c := range []struct {
+		command   []string
+		arguments []string
+	}{
+		{[]string{"integration", "deploy"}, []string{"refunds", "--env", "development"}},
+		{[]string{"integration", "build", "list"}, []string{"refunds"}},
+		{[]string{"integration", "build", "run"}, []string{"refunds"}},
+		{[]string{"integration", "stop"}, []string{"refunds", "--env", "development"}},
+		{[]string{"integration", "deployment", "list"}, []string{"refunds"}},
+		{[]string{"integration", "delete"}, []string{"refunds", "--yes"}},
+	} {
+		t.Run(strings.Join(c.command, " "), func(t *testing.T) {
+			stub := newPlatformStub(t, sameNameRoutes())
+
+			outcome := runInProject(c.command, c.arguments, stub.endpoint(), "rh-b")
+
+			assertProblem(t, outcome, "intg.not_found", problem.CategoryProductService)
+			if !strings.Contains(outcome.Problem.Message, "in the project rh-b") {
+				t.Errorf("message = %q, want it to name the project rh-b", outcome.Problem.Message)
+			}
+			if !strings.Contains(outcome.Problem.Recovery, "wso2 intg integration list --project rh-b") {
+				t.Errorf("recovery = %q, want it to name wso2 intg integration list --project rh-b",
+					outcome.Problem.Recovery)
+			}
+			assertNoWrite(t, stub)
+			assertNeverTouched(t, stub, "refunds")
+		})
+	}
+}
+
+// --project overrides the context's project for the search too.
+func TestAProjectFlagChoosesWhereARefIsResolved(t *testing.T) {
+	stub := newPlatformStub(t, sameNameRoutes())
+
+	outcome := runInProject([]string{"integration", "build", "list"}, []string{"products-api", "--project", "caa1"},
+		stub.endpoint(), "rh-b")
+
+	if outcome.Err != nil || outcome.Problem != nil {
+		t.Fatalf("build list failed: %v %v", outcome.Err, outcome.Problem)
+	}
+	if stub.path != basePath+"/components/products-api/builds" {
+		t.Errorf("calls = %v, want caa1's products-api", stub.paths)
+	}
+	assertNeverTouched(t, stub, "products-api-c4e3")
+}
+
+// With no project in use, every project is searched: by ID first, then by a
+// display name only one integration carries.
+func TestWithNoProjectInUseARefIsResolvedAcrossTheOrganization(t *testing.T) {
+	for _, c := range []struct {
+		ref, want string
+	}{
+		{"products-api", "products-api"},
+		{"Products API", "products-api"},
+	} {
+		stub := newPlatformStub(t, sameNameRoutes())
+
+		outcome := run([]string{"integration", "build", "list"}, []string{c.ref}, stub.endpoint(), &testkit.Access{Token: "t"})
+
+		if outcome.Err != nil || outcome.Problem != nil {
+			t.Fatalf("build list %q failed: %v %v", c.ref, outcome.Err, outcome.Problem)
+		}
+		if stub.path != basePath+"/components/"+c.want+"/builds" || field(outcome, "integration") != c.want {
+			t.Errorf("build list %q called %v and reported %q, want %s", c.ref, stub.paths,
+				field(outcome, "integration"), c.want)
+		}
+	}
+}
+
+// A next step names the integration so that it resolves to the same one: with
+// --project outside the context's project, the step carries --project, or it
+// would resolve in the context's project, where the ID may be another
+// integration's display name.
+func TestANextStepOutsideTheContextsProjectNamesTheProject(t *testing.T) {
+	for _, c := range []struct {
+		command   []string
+		arguments []string
+	}{
+		{[]string{"integration", "build", "list"}, []string{"products-api", "--project", "caa1"}},
+		{[]string{"integration", "build", "run"}, []string{"products-api", "--project", "caa1"}},
+		{[]string{"integration", "deployment", "list"}, []string{"products-api", "--project", "caa1"}},
+		{[]string{"integration", "stop"}, []string{"products-api", "--env", "development", "--project", "caa1"}},
+	} {
+		t.Run(strings.Join(c.command, " "), func(t *testing.T) {
+			stub := newPlatformStub(t, sameNameRoutes())
+
+			outcome := runInProject(c.command, c.arguments, stub.endpoint(), "rh-b")
+
+			if outcome.Err != nil || outcome.Problem != nil {
+				t.Fatalf("%v failed: %v %v", c.command, outcome.Err, outcome.Problem)
+			}
+			if next := field(outcome, NextField); !strings.Contains(next, "products-api --project caa1") {
+				t.Errorf("next = %q, want products-api --project caa1", next)
+			}
+		})
+	}
+}
+
+// In the context's own project a next step stays as short as it was.
+func TestANextStepInTheContextsProjectNamesNoProject(t *testing.T) {
+	stub := newPlatformStub(t, sameNameRoutes())
+
+	outcome := runInProject([]string{"integration", "build", "list"}, []string{"products-api"}, stub.endpoint(), "rh-b")
+
+	if next := field(outcome, NextField); strings.Contains(next, "--project") {
+		t.Errorf("next = %q, want no --project in the context's own project", next)
+	}
 }

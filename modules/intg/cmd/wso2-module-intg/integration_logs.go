@@ -52,7 +52,7 @@ type integrationLogsFlags struct {
 func integrationLogs(command *cobra.Command, flags *integrationLogsFlags) module.Handler {
 	return func(ctx context.Context, request module.Request) (result.Result, error) {
 		recovery := "Run wso2 intg integration logs <integration> --env <environment> [--since <duration>] [--tail <n>]."
-		integrationID, err := exactlyOneArgument(command.Flags().Args(), "name the integration whose logs to show", "wso2 intg integration list",
+		ref, err := exactlyOneArgument(command.Flags().Args(), "name the integration whose logs to show", "wso2 intg integration list",
 			recovery)
 		if err != nil {
 			return result.Result{}, err
@@ -85,10 +85,12 @@ func integrationLogs(command *cobra.Command, flags *integrationLogsFlags) module
 		if err != nil {
 			return result.Result{}, err
 		}
-		project, err := integrationProject(ctx, client, integrationID, projectOf(flags.project, request), endpoint)
+		resolved, err := resolveIntegration(ctx, client, ref, projectOf(flags.project, request), endpoint)
 		if err != nil {
 			return result.Result{}, err
 		}
+		integrationID, project := resolved.ID, resolved.Project
+		named := integrationRef(resolved, request)
 		end := time.Now().UTC().Truncate(time.Second)
 		lines, total, err := queryLogs(ctx, request, client.Token,
 			map[string]string{"project": project, "component": integrationID, "environment": env.ID},
@@ -96,10 +98,10 @@ func integrationLogs(command *cobra.Command, flags *integrationLogsFlags) module
 		if err != nil {
 			return result.Result{}, err
 		}
-		next := "Run wso2 intg integration logs " + integrationID + " --env " + env.ID + " --since <duration> to look " +
+		next := "Run wso2 intg integration logs " + named + " --env " + env.ID + " --since <duration> to look " +
 			"further back."
 		if len(lines) == 0 {
-			next = "There is no output in that time. Run wso2 intg integration deployment show " + integrationID + " --env " +
+			next = "There is no output in that time. Run wso2 intg integration deployment show " + named + " --env " +
 				env.ID + " to see whether it runs there."
 		}
 		return result.New(IntegrationLogsSchema).
