@@ -361,7 +361,7 @@ func integrationShow(command *cobra.Command, flags *projectFlag) module.Handler 
 			next = "The integration is being deleted. Run wso2 intg integration list --project " + c.Project +
 				" until it no longer appears."
 		}
-		return result.New(IntegrationSchema).
+		return withIntegrationConsole(result.New(IntegrationSchema).
 			With("id", "ID", c.ID).
 			With("name", "Name", c.Name).
 			With("project", "Project", c.Project).
@@ -374,7 +374,7 @@ func integrationShow(command *cobra.Command, flags *projectFlag) module.Handler 
 			With("path", "Path", orDash(strings.Trim(repository.Path, "/"))).
 			With("updated", "Updated", orDash(c.Updated)).
 			With("created", "Created", orDash(c.Created)).
-			With("state", "State", c.state()).
+			With("state", "State", c.state()), request, c.Project, c.ID).
 			With(NextField, "Next", next), nil
 	}
 }
@@ -508,13 +508,13 @@ func integrationCreate(command *cobra.Command, flags *integrationCreateFlags) mo
 		if created.ID != name {
 			next = "The platform created it as " + created.ID + " because " + name + " was taken. " + next
 		}
-		return result.New(CreatedIntegrationSchema).
+		return withIntegrationConsole(result.New(CreatedIntegrationSchema).
 			With("id", "ID", created.ID).
 			With("name", "Name", orDash(created.Name)).
 			With("project", "Project", created.Project).
 			With("type", "Type", created.kind()).
 			With("runtime", "Runtime", created.runtime()).
-			With("warning", "Warning", orDash(created.Warning)).
+			With("warning", "Warning", orDash(created.Warning)), request, created.Project, created.ID).
 			With(NextField, "Next", next), nil
 	}
 }

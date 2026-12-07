@@ -140,6 +140,12 @@ func TestCloudEnvironmentLoginRefusals(t *testing.T) {
 			"shell.input_malformed", exit.Usage},
 		{"issuer not a URL", "dev", "issuer: idp.example\nbaseDomain: d.example\nenvironment: development\n",
 			"shell.invalid_argument", exit.Usage},
+		{"console with a path", "dev", "issuer: https://idp.example\nbaseDomain: d.example\nenvironment: development\n" +
+			"console: https://console.example/home\n", "shell.input_malformed", exit.Usage},
+		{"console in plain http", "dev", "issuer: https://idp.example\nbaseDomain: d.example\nenvironment: development\n" +
+			"console: http://console.example\n", "shell.input_malformed", exit.Usage},
+		{"console not a URL", "dev", "issuer: https://idp.example\nbaseDomain: d.example\nenvironment: development\n" +
+			"console: console.example\n", "shell.input_malformed", exit.Usage},
 	} {
 		t.Run(testCase.name, func(t *testing.T) {
 			shell, _, errOut, _ := newCreatingLogin(t)

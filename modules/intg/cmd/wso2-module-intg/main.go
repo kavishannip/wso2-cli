@@ -146,14 +146,15 @@ func commands() *cobratree.Tree {
 	integrationShowCommand := newCommand("show <integration>", "Show one integration and its source repository.",
 		"wso2 intg integration show <integration>")
 	cobratree.ResultFields(integrationShowCommand, "id", "name", "project", "type", "runtime", "description",
-		"status", "repository", "branch", "path", "updated", "created", "state", NextField)
+		"status", "repository", "branch", "path", "updated", "created", "state", ConsoleField, NextField)
 	showFlags := &projectFlag{}
 	showFlags.bind(integrationShowCommand, integrationProjectUsage)
 	integrationCreateCommand := newCommand("create <name>",
 		"Create an integration that builds from a public git repository.",
 		"wso2 intg integration create <name> --project <project> --type <type> --runtime <runtime> "+
 			"--repo <url> --branch <branch>")
-	cobratree.ResultFields(integrationCreateCommand, "id", "name", "project", "type", "runtime", "warning", NextField)
+	cobratree.ResultFields(integrationCreateCommand, "id", "name", "project", "type", "runtime", "warning",
+		ConsoleField, NextField)
 	integrationCreateFlagsValue := &integrationCreateFlags{}
 	integrationCreateFlagsValue.bind(integrationCreateCommand)
 	markRequired(integrationCreateCommand, "type", "runtime", "repo", "branch")
@@ -203,7 +204,7 @@ func commands() *cobratree.Tree {
 		"Deploy an integration where its project's pipeline starts.",
 		"wso2 intg integration deploy <integration>")
 	cobratree.ResultFields(integrationDeployCommand, "integration", "environment", "build", "release", "status",
-		NextField)
+		ConsoleField, NextField)
 	deployFlags := &integrationDeployFlags{}
 	integrationDeployCommand.Flags().StringVar(&deployFlags.env, "env", "",
 		"The environment to deploy to. Only where the project's pipeline starts, which is the default; "+
@@ -282,7 +283,7 @@ func commands() *cobratree.Tree {
 	deploymentShowCommand := newCommand("show <integration>", "Show what an integration runs in one environment.",
 		"wso2 intg integration deployment show <integration> --env <environment>")
 	cobratree.ResultFields(deploymentShowCommand, "integration", "environment", "status", "release", "build",
-		"commit", "deployed", "schedule", NextField)
+		"commit", "deployed", "schedule", ConsoleField, NextField)
 	showDeploymentFlags := &integrationEnvironmentFlags{}
 	deploymentShowCommand.Flags().StringVar(&showDeploymentFlags.env, "env", "",
 		"The environment to show; wso2 intg environment list shows the ids.")

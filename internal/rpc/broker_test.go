@@ -316,6 +316,26 @@ func TestTheProjectReachesTheModuleWithTheInvocation(t *testing.T) {
 	}
 }
 
+func TestTheConsoleAndOrganizationHandleReachTheModuleWithTheInvocation(t *testing.T) {
+	var toModule bytes.Buffer
+	invocation := statusInvocation()
+	invocation.Context.ConsoleEndpoint = "https://console.example/agents"
+	invocation.Context.OrganizationHandle = "acme-corp"
+	if _, err := testSession().Run(&toModule, moduleStream(t, conformingHello(), statusResult()), invocation); err != nil {
+		t.Fatalf("Run returned %v", err)
+	}
+	var invoked *contractv1.Invoke
+	for _, envelope := range shellMessages(t, &toModule) {
+		if envelope.GetInvoke() != nil {
+			invoked = envelope.GetInvoke()
+		}
+	}
+	if invoked == nil || invoked.GetContext().GetConsoleEndpoint() != "https://console.example/agents" ||
+		invoked.GetContext().GetOrganizationHandle() != "acme-corp" {
+		t.Fatalf("the invoke carried %+v, want the console and the organization handle", invoked.GetContext())
+	}
+}
+
 func TestTheGatewayEndpointReachesTheModuleWithTheInvocation(t *testing.T) {
 	var toModule bytes.Buffer
 	session := testSession()

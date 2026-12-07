@@ -43,10 +43,10 @@ const (
 
 // agentFields are one agent's fields, in display order.
 var agentFields = []string{"name", "displayName", "project", "interface", "language", "repo", "branch", "path",
-	"created", NextField}
+	"created", ConsoleURLField, NextField}
 
 // agentCreatedFields are the fields agent create reports.
-var agentCreatedFields = []string{"name", "project", "interface", "repo", "branch", "path", "state", NextField}
+var agentCreatedFields = []string{"name", "project", "interface", "repo", "branch", "path", "state", ConsoleURLField, NextField}
 
 // projectListRecovery names the commands that find and select a project.
 const projectListRecovery = "Run wso2 project list to see the projects, then pass --project <project> or run " +
@@ -225,7 +225,7 @@ func agentShow(command *cobra.Command, flags *projectFlag) module.Handler {
 		if err != nil {
 			return result.Result{}, err
 		}
-		return result.New(AgentSchema).
+		report := result.New(AgentSchema).
 			With("name", "Name", found.Name).
 			With("displayName", "Display name", orDash(found.DisplayName)).
 			With("project", "Project", found.ProjectName).
@@ -234,7 +234,8 @@ func agentShow(command *cobra.Command, flags *projectFlag) module.Handler {
 			With("repo", "Repository", orDash(found.Provisioning.Repository.URL)).
 			With("branch", "Branch", orDash(found.Provisioning.Repository.Branch)).
 			With("path", "Path", orDash(found.Provisioning.Repository.AppPath)).
-			With("created", "Created", orDash(found.CreatedAt)).
+			With("created", "Created", orDash(found.CreatedAt))
+		return withConsoleURL(report, request, found.ProjectName, found.Name).
 			With(NextField, "Next", "Run wso2 am agent deployment show "+found.Name+" --project "+project+
 				" to see where it runs."), nil
 	}
@@ -405,14 +406,15 @@ func agentCreate(command *cobra.Command, flags *agentCreateFlags) module.Handler
 		if err := client.Post(ctx, projectPath(request, project)+"/agents", body, &created); err != nil {
 			return result.Result{}, agentCreateFailed(err, name, project, request.Context.Endpoint)
 		}
-		return result.New(AgentCreatedSchema).
+		report := result.New(AgentCreatedSchema).
 			With("name", "Name", name).
 			With("project", "Project", project).
 			With("interface", "Interface", flags.interfaceType).
 			With("repo", "Repository", flags.repo).
 			With("branch", "Branch", flags.branch).
 			With("path", "Path", appPath(flags.path)).
-			With("state", "State", stateBuilding).
+			With("state", "State", stateBuilding)
+		return withConsoleURL(report, request, project, name).
 			With(NextField, "Next", "Its first build has started and deploys itself when it succeeds. Run wso2 am "+
 				"agent deployment show "+name+" --project "+project+" to follow it."), nil
 	}

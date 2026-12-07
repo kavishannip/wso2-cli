@@ -104,7 +104,8 @@ func TestTheInvocationReachesTheHandlerIntact(t *testing.T) {
 			Arguments:  []string{"--since", "1h"},
 			OutputMode: module.OutputModeJSON,
 			Context: module.Context{Name: "default", OrganizationID: "acme",
-				Endpoint: "https://product.example", GatewayEndpoint: "https://gw.example", Project: "orders"},
+				Endpoint: "https://product.example", GatewayEndpoint: "https://gw.example", Project: "orders",
+				ConsoleEndpoint: "https://console.example/agents", OrganizationHandle: "acme-corp"},
 			InvocationID: "inv-42",
 		})
 
@@ -119,7 +120,8 @@ func TestTheInvocationReachesTheHandlerIntact(t *testing.T) {
 	}
 	if seen.Context.Name != "default" || seen.Context.OrganizationID != "acme" ||
 		seen.Context.Endpoint != "https://product.example" || seen.Context.GatewayEndpoint != "https://gw.example" ||
-		seen.Context.Project != "orders" {
+		seen.Context.Project != "orders" || seen.Context.ConsoleEndpoint != "https://console.example/agents" ||
+		seen.Context.OrganizationHandle != "acme-corp" {
 		t.Errorf("the handler saw context %+v, want the invocation context", seen.Context)
 	}
 	if seen.InvocationID != "inv-42" {

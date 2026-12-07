@@ -123,6 +123,12 @@ type InvocationContext struct {
 	// Project is the project the context narrows to within the
 	// organization, empty when it names none.
 	Project string
+	// ConsoleEndpoint is where the product's web console is served, when
+	// the context records it. A location for links, and empty otherwise.
+	ConsoleEndpoint string
+	// OrganizationHandle names the organization in a console's addresses,
+	// empty when it is not known.
+	OrganizationHandle string
 }
 
 // Invocation is one product command as the shell resolved it.

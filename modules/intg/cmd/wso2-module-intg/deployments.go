@@ -341,7 +341,7 @@ func deploymentShow(command *cobra.Command, flags *integrationEnvironmentFlags) 
 				" if the project's pipeline starts there, or wso2 intg integration promote " + named +
 				" --from <environment> --to " + env.ID + "."
 		}
-		return result.New(DeploymentSchema).
+		return withIntegrationConsole(result.New(DeploymentSchema).
 			With("integration", "Integration", integrationID).
 			With("environment", "Environment", env.ID).
 			With("status", "Status", d.status()).
@@ -349,7 +349,7 @@ func deploymentShow(command *cobra.Command, flags *integrationEnvironmentFlags) 
 			With("build", "Build", d.buildName()).
 			With("commit", "Commit", d.commit()).
 			With("deployed", "Deployed", d.deployedAt()).
-			With("schedule", "Schedule", d.schedule()).
+			With("schedule", "Schedule", d.schedule()), request, resolved.Project, integrationID).
 			With(NextField, "Next", next), nil
 	}
 }
@@ -478,12 +478,12 @@ func integrationDeploy(command *cobra.Command, flags *integrationDeployFlags) mo
 			release, status = running.Release, running.Status
 			next = "Run wso2 intg integration logs " + named + " --env " + env.ID + " to see what it does."
 		}
-		return result.New(DeploySchema).
+		return withIntegrationConsole(result.New(DeploySchema).
 			With("integration", "Integration", integrationID).
 			With("environment", "Environment", env.ID).
 			With("build", "Build", built).
 			With("release", "Release", orDash(release)).
-			With("status", "Status", status).
+			With("status", "Status", status), request, project, integrationID).
 			With(NextField, "Next", next), nil
 	}
 }

@@ -137,6 +137,17 @@ before anything is called.
 | `wso2 intg integration link create <integration> --configurable <key> --endpoint <integration>[/<endpoint>] [--project <project>]` | Fills a string configurable, named by its dotted key such as `wso2.products_mcp.productsApiUrl`, with the address of another integration's endpoint in the same project, in every environment. The endpoint part may be left out when the target has one endpoint; several are `intg.endpoint_ambiguous`, naming them, and none `intg.endpoint_not_found`. An endpoint that cannot be linked where the project's pipeline starts is `intg.endpoint_not_ready`, with the platform's reason. It writes and stops: `applied` is `now`, `next-deploy`, `first-deploy` or `unchanged`, and `next` names the deploy when one is needed, with the newest succeeded build as its `--build`. A configurable already linked elsewhere is switched without asking. |
 | `wso2 intg integration link delete <integration> --configurable <key> [--yes] [--project <project>]` | Removes the link that fills a configurable from an endpoint, asking first unless `--yes` is given, as `project delete` does. A configurable no endpoint fills is `intg.link_not_found`, refused before asking, because the platform's unlink would also clear a resource link. |
 
+`integration create`, `integration show`, `integration deploy` and
+`integration deployment show` return `consoleUrl`, the integration's overview
+page in the Integration Platform console:
+`<console>/organizations/<org>/projects/<project>/components/<integration>/overview`.
+The console and the organization's handle come from the context
+(`ConsoleEndpoint` and `OrganizationHandle`, recorded at a WSO2 Cloud login);
+the field is absent when either is unknown. `deployment show` takes no
+project, so it finds the integration's project in the listing, the context's
+project first, and leaves the link out when no listing has it. No list result
+carries a link.
+
 `integration build run`, `integration deploy`, `integration promote` and
 `integration redeploy` take `--wait`, which
 follows what the command started until it ends, and `--wait-timeout`, 15

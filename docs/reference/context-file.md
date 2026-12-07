@@ -118,6 +118,7 @@ authorize.
 | `products.<namespace>.grant` | How a product is reached when the login session does not already cover it: `exchange` (the login session's token exchanged per command, RFC 8693), `jwt-bearer` (an identity token from the login session presented at the product's own issuer), or `federated` (a public client at the product's own issuer, through the same browser sign-on). Absent for a product the login session covers directly. |
 | `products.<namespace>.clientIdVariable` / `clientSecretVariable` | A credential of the product's own, for a `client-credentials` context whose machine client the product cannot map to its roles. Names, never values. |
 | `products.<namespace>.gateway` | The product's gateway, when it has one: its own `url`, `audience` and `scopes`. Its `url` follows the product `url`'s rule: `https`, or plain `http` only on a loopback host. |
+| `products.<namespace>.console` | Where the product's web console is served, for links in results. A WSO2 Cloud login writes it from the environment's console list ([WSO2 Cloud environments](commands.md#wso2-cloud-environments)); it grants nothing and no token is sent to it. Optional; an absolute `https` URL with no user information, or plain `http` only on a loopback host. |
 | `contexts[].organization` | The organization to act within. Either leave it out, or set it to `login.tenant` — this release cannot switch a session out of its home tenant. |
 | `contexts[].project` | The project inside the organization to narrow the target to. |
 

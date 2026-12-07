@@ -55,6 +55,10 @@ type cloudEnvironment struct {
 	BaseDomain  string `json:"baseDomain"`
 	Environment string `json:"environment"`
 	ClientID    string `json:"clientId,omitempty"`
+	// Console is the cloud console's origin, where the environment's list of
+	// product consoles is published. Optional: without it no console address
+	// is recorded and no result links to a console.
+	Console string `json:"console,omitempty"`
 }
 
 // cloudEnvironmentName is the environment CloudEnvVar selects.
@@ -123,6 +127,7 @@ func (s Shell) loginCloud(flags loginFlags, root string, document contexts.Docum
 	if err != nil {
 		return flags, err
 	}
+	context, _ = withCloudConsoles(context, environment, s.cloudConsoles(environment))
 	flags.cloudPrepared, flags.cloudCreated = true, true
 	return flags, s.selectContext(root, name, &context)
 }
@@ -189,7 +194,8 @@ func readCloudEnvironment(root, env string) (cloudEnvironment, error) {
 	malformed := func(detail string) error {
 		return problem.New(problem.CategoryUsage, "shell.input_malformed",
 			fmt.Sprintf("the WSO2 Cloud environment file %s %s", path, detail)).
-			WithRecovery("State issuer, baseDomain and environment, and optionally clientId, then run the command again.")
+			WithRecovery("State issuer, baseDomain and environment, and optionally clientId and console, then run " +
+				"the command again.")
 	}
 	data, err = yamldoc.ToJSON(data)
 	if err != nil {
@@ -215,6 +221,14 @@ func readCloudEnvironment(root, env string) (cloudEnvironment, error) {
 	}
 	if !hostLabels.MatchString(environment.Environment) {
 		return cloudEnvironment{}, malformed("states an environment that is not a lowercase host name label")
+	}
+	if environment.Console != "" {
+		console, ok := consoleOrigin(environment.Console)
+		if !ok {
+			return cloudEnvironment{}, malformed("states a console that is not an https origin, such as " +
+				"https://console.cloud.wso2.com")
+		}
+		environment.Console = console
 	}
 	return environment, nil
 }
