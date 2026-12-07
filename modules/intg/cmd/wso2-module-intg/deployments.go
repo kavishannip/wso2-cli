@@ -407,7 +407,7 @@ func integrationDeploy(command *cobra.Command, flags *integrationDeployFlags) mo
 			if entry == "" {
 				return result.Result{}, usageProblem("--env is required: the project "+project+
 					" has no deployment pipeline to say where a deploy goes",
-					listThen("wso2 intg environment list", "Run wso2 intg integration deploy "+integrationID+
+					listThen("wso2 intg environment list", "Run wso2 intg integration deploy "+named+
 						" --env <environment>."))
 			}
 			envRef = entry
