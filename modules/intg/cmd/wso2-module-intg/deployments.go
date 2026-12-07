@@ -406,7 +406,14 @@ func integrationDeploy(command *cobra.Command, flags *integrationDeployFlags) mo
 					", then wso2 intg integration promote " + integrationID + " --from " + entry + " --to " + env.ID + ".")
 		}
 		built := "current image"
-		if flags.build != "" {
+		if flags.build == "" {
+			// The platform refuses a deploy that names no build once one has
+			// succeeded, so as not to release a build nobody chose. It is
+			// refused here first, naming the newest succeeded build to give.
+			if err := requireNoSucceededBuild(ctx, client, integrationID, env.ID, endpoint); err != nil {
+				return result.Result{}, err
+			}
+		} else {
 			// The API falls back to the current image when a build cannot be
 			// resolved and still reports success, so the build is checked here.
 			var b build
@@ -462,6 +469,26 @@ func integrationDeploy(command *cobra.Command, flags *integrationDeployFlags) mo
 			With("status", "Status", status).
 			With(NextField, "Next", next), nil
 	}
+}
+
+// requireNoSucceededBuild refuses a deploy that names no build of an
+// integration with a build that succeeded, as the platform does. The listing
+// is newest first, so the first succeeded build is the one to suggest.
+func requireNoSucceededBuild(ctx context.Context, client platform.Client, integrationID, environmentID,
+	endpoint string) error {
+	builds, err := listBuilds(ctx, client, integrationID, endpoint)
+	if err != nil {
+		return err
+	}
+	for _, b := range builds {
+		if strings.EqualFold(b.Status, "Succeeded") {
+			return problem.New(problem.CategoryUsage, "intg.build_required",
+				integrationID+" has builds that succeeded, so the deploy must name the one to deploy").
+				WithRecovery("Run wso2 intg integration deploy " + integrationID + " --env " + environmentID +
+					" --build " + b.Name + " to deploy the newest. " + buildListRecovery(integrationID))
+		}
+	}
+	return nil
 }
 
 // integrationPromoteFlags are the options of "wso2 intg integration promote".

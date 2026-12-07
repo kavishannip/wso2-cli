@@ -204,7 +204,7 @@ func commands() *cobratree.Tree {
 		"The environment to deploy to; wso2 intg environment list shows the ids.")
 	integrationDeployCommand.Flags().StringVar(&deployFlags.build, "build", "",
 		"A succeeded build whose image to deploy; wso2 intg integration build list shows the names. "+
-			"Defaults to the integration's current image.")
+			"Required once a build has succeeded; until then the integration's current image is deployed.")
 	integrationDeployCommand.Flags().StringVar(&deployFlags.project, "project", "",
 		"The project the integration is in. Defaults to the context's project, or the one the integration listing reports.")
 	markRequired(integrationDeployCommand, "env")
