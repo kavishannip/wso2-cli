@@ -49,13 +49,15 @@ var deploymentFields = []string{"agent", "environment", "state", "reason", "stat
 // The normalized states an agent's deployment is in, the same words the
 // console's sample deploy judges by (sampleDeploy/kinds/agent.ts): a build is
 // running, a deploy is under way, the agent answers, or one of them failed.
-// stopped is an agent suspended in the environment.
+// stopped is an agent suspended in the environment, and not-deployed one
+// past the pipeline's start that it was never deployed to.
 const (
-	stateBuilding  = "building"
-	stateDeploying = "deploying"
-	stateRunning   = "running"
-	stateFailed    = "failed"
-	stateStopped   = "stopped"
+	stateBuilding    = "building"
+	stateDeploying   = "deploying"
+	stateRunning     = "running"
+	stateFailed      = "failed"
+	stateStopped     = "stopped"
+	stateNotDeployed = "not-deployed"
 )
 
 // agentDeployment is an agent's deployment in one environment.
@@ -199,6 +201,9 @@ type deploymentView struct {
 	needsDeploy bool
 	// request carries the console and organization the links are built from.
 	request module.Request
+	// entry is where the project's pipeline starts, the one environment a
+	// deploy lands in; empty when it is not known.
+	entry string
 }
 
 func (v deploymentView) newest() *agentBuild {
@@ -210,6 +215,10 @@ func (v deploymentView) newest() *agentBuild {
 
 func (v deploymentView) report() result.Result {
 	state, reason := judge(v.deployment, v.newest())
+	if v.deployment == nil && v.entry != "" && v.environment != v.entry {
+		state, reason = stateNotDeployed, "nothing is deployed in "+v.environment+"; deploys land in "+v.entry+
+			", where the project's pipeline starts"
+	}
 	status, gatewayStatus, deployed, endpoints := "not-deployed", "-", "-", "-"
 	if d := v.deployment; d != nil {
 		status, gatewayStatus, deployed, endpoints = orDash(d.Status), orDash(d.GatewayStatus),
@@ -248,6 +257,9 @@ func (v deploymentView) next(state string) string {
 		return "Run wso2 am agent deploy " + v.agent + " --project " + v.project + " --wait to deploy it again."
 	case stateStopped:
 		return "Start it again in the Agent Management console; this module cannot start a stopped agent yet."
+	case stateNotDeployed:
+		return "Run " + show + " --env " + v.entry + " to see it where its deploys land. Promote it to " +
+			v.environment + " in the Agent Management console; this module cannot promote yet."
 	}
 	if v.needsDeploy {
 		return "A binding changed after the last deploy. Run wso2 am agent deploy " + v.agent + " --project " +
@@ -336,16 +348,19 @@ func deploymentShow(command *cobra.Command, flags *deploymentShowFlags) module.H
 		if err != nil {
 			return result.Result{}, err
 		}
+		entry, err := entryEnvironment(ctx, client, request, project, "")
+		if err != nil {
+			return result.Result{}, err
+		}
 		environment := flags.env
 		if environment == "" {
-			if environment, err = entryEnvironment(ctx, client, request, project, ""); err != nil {
-				return result.Result{}, err
-			}
+			environment = entry
 		}
 		view, err := readView(ctx, client, request, project, agentName, environment)
 		if err != nil {
 			return result.Result{}, err
 		}
+		view.entry = entry
 		return view.report(), nil
 	}
 }
@@ -672,9 +687,10 @@ func awaitEndpoint(ctx context.Context, client agentmanager.Client, request modu
 	if err != nil {
 		key = issuedKey{}
 	}
-	answer, err := throughGateway(ctx, key.APIKey != "", remaining, func() (agentmanager.Answer, error) {
-		return agentmanager.Probe(ctx, nil, endpoint, key.APIKey)
-	})
+	answer, err := throughGateway(ctx, key.APIKey != "", remaining, upstreamUnreachable,
+		func() (agentmanager.Answer, error) {
+			return agentmanager.Probe(ctx, nil, endpoint, key.APIKey)
+		})
 	if ctxErr := ctx.Err(); ctxErr != nil {
 		return ctxErr
 	}

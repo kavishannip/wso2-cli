@@ -595,3 +595,22 @@ func TestAgentDeployNeverShowsAConfigurationValue(t *testing.T) {
 		t.Error("a configuration value appears in the command's output")
 	}
 }
+
+// An environment past the pipeline's start that the agent was never deployed
+// to is not-deployed, not deploying: no deploy will ever land there.
+func TestDeploymentShowOfAnEnvironmentNeverDeployedToIsNotDeployed(t *testing.T) {
+	stub := newProductStub(t, lifecycleRoutes(deploymentsBody("active", "DEPLOYED", "2026-12-04T10:10:00Z", "img-1"),
+		buildsBody(agentBuildJSON("b1", "Succeeded", "2026-12-04T10:00:00Z", "img-1"))))
+
+	outcome := run(stub.inProject().running("agent", "deployment", "show").with("support-agent", "--env",
+		"production"))
+
+	mustSucceed(t, outcome)
+	if got, _ := field(outcome, "state"); got != stateNotDeployed {
+		t.Errorf("state = %q, want %q", got, stateNotDeployed)
+	}
+	next, _ := field(outcome, NextField)
+	if strings.Contains(next, "again until it reads running") || !strings.Contains(next, "--env development") {
+		t.Errorf("next = %q, want no wait and the pipeline's start named", next)
+	}
+}

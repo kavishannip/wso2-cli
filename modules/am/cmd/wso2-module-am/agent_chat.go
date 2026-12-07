@@ -78,6 +78,15 @@ const chatDeadline = 6 * time.Minute
 // when it has no agent to pass a request to.
 var upstreamWords = []string{"upstream connect error", "no healthy upstream", "upstream request timeout"}
 
+// upstreamNeverReached reports whether answer is the gateway saying the
+// request never reached the agent: upstreamUnreachable without a 504. A 504
+// ("upstream request timeout") comes after the agent got the request and was
+// slow to answer, so a message is not sent again on one: the agent could
+// handle it twice. A probe, which changes nothing, still waits a 504 out.
+func upstreamNeverReached(answer agentmanager.Answer) bool {
+	return answer.Status != http.StatusGatewayTimeout && upstreamUnreachable(answer)
+}
+
 // upstreamUnreachable reports whether answer is the agent's gateway saying it
 // cannot reach the agent, rather than the agent's own answer: a 502, 503 or
 // 504 in Envoy's words, or in any words but JSON. An agent's own refusal, a
@@ -106,7 +115,7 @@ func upstreamUnreachable(answer agentmanager.Answer) bool {
 // one retry policy chat and a deploy's wait share; anything else, an error
 // included, is returned at once.
 func throughGateway(ctx context.Context, keyed bool, upstreamLimit time.Duration,
-	send func() (agentmanager.Answer, error)) (agentmanager.Answer, error) {
+	waitOut func(agentmanager.Answer) bool, send func() (agentmanager.Answer, error)) (agentmanager.Answer, error) {
 	start := time.Now()
 	for {
 		answer, err := send()
@@ -117,7 +126,7 @@ func throughGateway(ctx context.Context, keyed bool, upstreamLimit time.Duration
 		switch {
 		case keyed && answer.Status == http.StatusUnauthorized:
 			delay, limit = keyPropagationDelay, keyPropagationWindow
-		case upstreamUnreachable(answer):
+		case waitOut(answer):
 			delay, limit = upstreamRetryDelay, upstreamLimit
 		default:
 			return answer, nil
@@ -225,9 +234,10 @@ func agentChat(command *cobra.Command, flags *chatFlags) module.Handler {
 			session = newSession()
 		}
 		body := map[string]any{"session_id": session, "message": flags.message, "context": map[string]any{}}
-		answer, err := throughGateway(ctx, true, upstreamRetryWindow, func() (agentmanager.Answer, error) {
-			return agentmanager.Send(ctx, nil, endpoint, key.APIKey, body)
-		})
+		answer, err := throughGateway(ctx, true, upstreamRetryWindow, upstreamNeverReached,
+			func() (agentmanager.Answer, error) {
+				return agentmanager.Send(ctx, nil, endpoint, key.APIKey, body)
+			})
 		if ctxErr := ctx.Err(); ctxErr != nil {
 			return result.Result{}, ctxErr
 		}
@@ -250,8 +260,8 @@ func agentChat(command *cobra.Command, flags *chatFlags) module.Handler {
 			With("endpoint", "Endpoint", endpoint).
 			With("session", "Session", session).
 			With("reply", "Reply", orDash(reply)).
-			With(NextField, "Next", "Run wso2 am agent chat "+agentName+" --project "+project+" --session "+
-				session+" --message <text> to continue this conversation."), nil
+			With(NextField, "Next", "Run wso2 am agent chat "+agentName+" --project "+project+" --env "+
+				environment+" --session "+session+" --message <text> to continue this conversation."), nil
 	}
 }
 
@@ -324,7 +334,10 @@ func chatRefused(agentName, endpoint, show string, answer agentmanager.Answer, k
 	}
 	recovery := "Run " + show + " to see whether it runs, then wso2 am agent logs " + agentName +
 		" to see what it logged."
-	if upstreamUnreachable(answer) {
+	if answer.Status == http.StatusGatewayTimeout && upstreamUnreachable(answer) {
+		recovery = "The agent got the message but did not answer in time, and may still act on it, so it was " +
+			"not sent again. Run wso2 am agent logs " + agentName + " to see what it did before you send it again."
+	} else if upstreamUnreachable(answer) {
 		recovery = "The agent's gateway could not reach the agent within " + upstreamRetryWindow.String() +
 			"; a deploy may still be starting it. Run " + show + " and wso2 am agent logs " + agentName +
 			" to see whether it started, then run this command again."

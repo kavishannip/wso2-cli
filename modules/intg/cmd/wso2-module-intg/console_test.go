@@ -68,7 +68,7 @@ var consoleCases = []struct {
 	},
 	{
 		name: "integration deploy", command: []string{"integration", "deploy"},
-		arguments: []string{"order-api", "--env", "development", "--project", "orders"},
+		arguments: []string{"order-api", "--env", "development", "--build", "b2", "--project", "orders"},
 		routes: deploymentRoutes(map[string]stubRoute{
 			"POST /components/order-api/deployments": {status: http.StatusOK, body: `{"message":"order-api-r4"}`},
 		}),

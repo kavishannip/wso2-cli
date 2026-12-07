@@ -160,7 +160,7 @@ func withCloudConsoles(target contexts.Context, environment cloudEnvironment,
 	for _, namespace := range slices.Sorted(maps.Keys(cloudProducts)) {
 		known := cloudProducts[namespace]
 		recorded, found := products[namespace]
-		if known.console == "" || !found || !loginWritten(recorded, namespace, environment) {
+		if known.console == "" || !found || !writtenByCloudLogin(namespace, recorded, environment) {
 			continue
 		}
 		if console := consoles[known.console]; recorded.Console != console {

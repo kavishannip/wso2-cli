@@ -23,6 +23,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -446,5 +447,84 @@ func TestAgentLogsRefusesAWindowTheObserverWouldNot(t *testing.T) {
 
 			mustRefuse(t, outcome, "am.invalid_argument", problem.CategoryUsage)
 		})
+	}
+}
+
+// The next chat goes to the environment this one went to.
+func TestChatNextKeepsTheEnvironment(t *testing.T) {
+	agent := newAgentStub(t, stubRoute{status: http.StatusOK, body: `{"response":"Hi","session_id":"s-1"}`})
+	stub := newProductStub(t, chatRoutes(agent.URL, supportAgent))
+
+	outcome := run(stub.inProject().running("agent", "chat").with("support-agent", "--message", "Hello",
+		"--env", "development"))
+
+	mustSucceed(t, outcome)
+	if next, _ := field(outcome, NextField); !strings.Contains(next, "--env development") {
+		t.Errorf("next = %q, want --env development", next)
+	}
+}
+
+// A 504 from the gateway means the agent got the message and was slow to
+// answer: sending it again could have the agent handle it twice.
+func TestChatDoesNotSendAgainWhenTheAgentWasSlowToAnswer(t *testing.T) {
+	shortenUpstreamRetry(t, time.Minute)
+	agent := newAgentStub(t, stubRoute{status: http.StatusGatewayTimeout, body: "upstream request timeout"},
+		stubRoute{status: http.StatusOK, body: `{"response":"Hi","session_id":"s-3"}`})
+	stub := newProductStub(t, chatRoutes(agent.URL, supportAgent))
+
+	outcome := run(stub.inProject().running("agent", "chat").with("support-agent", "--message", "Hello"))
+
+	refusal := mustRefuse(t, outcome, "am.chat_failed", problem.CategoryProductService)
+	if len(agent.messages) != 1 {
+		t.Errorf("the agent got %d messages, want the one, not sent again", len(agent.messages))
+	}
+	if !strings.Contains(refusal.Recovery, "wso2 am agent logs support-agent") {
+		t.Errorf("recovery = %q, want the logs before sending again", refusal.Recovery)
+	}
+}
+
+// Both next steps of logs stay in the environment it read.
+func TestAgentLogsNextKeepsTheEnvironment(t *testing.T) {
+	for name, logs := range map[string]string{
+		"lines":    `{"logs":[{"timestamp":"t1","log":"one"}],"totalCount":1}`,
+		"no lines": `{"logs":[],"totalCount":0}`,
+	} {
+		stub := newProductStub(t, map[string]stubRoute{
+			agentAPI:       {status: http.StatusOK, body: supportAgent},
+			"/api/v1/logs": {status: http.StatusOK, body: logs},
+		})
+		invocation := stub.inProject()
+		invocation.context.GatewayEndpoint = stub.observer()
+
+		outcome := run(invocation.running("agent", "logs").with("support-agent", "--env", "production"))
+
+		mustSucceed(t, outcome)
+		if next, _ := field(outcome, NextField); !strings.Contains(next, "--env production") {
+			t.Errorf("%s: next = %q, want --env production", name, next)
+		}
+	}
+}
+
+// A --tail at or past the observer's limit still reads the newest lines.
+func TestAgentLogsWithALargeTailReadsTheNewestLines(t *testing.T) {
+	stub := newProductStub(t, map[string]stubRoute{
+		agentAPI:       {status: http.StatusOK, body: supportAgent},
+		"/api/v1/logs": {status: http.StatusOK, body: `{"logs":[],"totalCount":0}`},
+	})
+	invocation := stub.inProject()
+	invocation.context.GatewayEndpoint = stub.observer()
+
+	outcome := run(invocation.running("agent", "logs").with("support-agent", "--env", "development",
+		"--tail", "5000"))
+
+	mustSucceed(t, outcome)
+	var query url.Values
+	for _, call := range stub.requests() {
+		if rest, found := strings.CutPrefix(call, "GET "+observerPath+"/api/v1/logs?"); found {
+			query, _ = url.ParseQuery(rest)
+		}
+	}
+	if query.Get("sortOrder") != "desc" || query.Get("limit") != strconv.Itoa(logsQueryLimit) {
+		t.Errorf("observer query = %v, want the newest %d lines", query, logsQueryLimit)
 	}
 }

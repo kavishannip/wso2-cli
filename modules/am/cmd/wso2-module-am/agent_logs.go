@@ -115,11 +115,11 @@ func agentLogs(command *cobra.Command, flags *agentLogsFlags) module.Handler {
 		if err != nil {
 			return result.Result{}, err
 		}
-		next := "Run wso2 am agent logs " + agentName + " --project " + project + " --since <duration> to look " +
-			"further back."
+		next := "Run wso2 am agent logs " + agentName + " --project " + project + " --env " + environment +
+			" --since <duration> to look further back."
 		if len(lines) == 0 {
 			next = "There is no output in that time. Run wso2 am agent deployment show " + agentName + " --project " +
-				project + " to see whether it runs in " + environment + "."
+				project + " --env " + environment + " to see whether it runs there."
 		}
 		return result.New(AgentLogsSchema).
 			With("agent", "Agent", agentName).
@@ -138,8 +138,8 @@ func agentLogs(command *cobra.Command, flags *agentLogsFlags) module.Handler {
 func readRuntimeLogs(ctx context.Context, client agentmanager.Client, request module.Request, project,
 	agentName, environment string, start, end time.Time, tail int) ([]string, int, error) {
 	order, limit := "asc", logsQueryLimit
-	if tail > 0 && tail < logsQueryLimit {
-		order, limit = "desc", tail
+	if tail > 0 {
+		order, limit = "desc", min(tail, logsQueryLimit)
 	}
 	organization := request.Context.OrganizationID
 	if organization == "" {
