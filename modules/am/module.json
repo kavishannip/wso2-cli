@@ -8,10 +8,12 @@
   },
   "capabilities": {
     "authAudiences": ["agent-management"],
-    "authScopes": ["amp:project:read"],
+    "authScopes": ["amp:project:read", "amp:deployment-pipeline:read", "amp:gateway:read",
+      "amp:llm-provider:read", "amp:llm-provider:create", "amp:llm-provider:deploy"],
     "product": {
       "audience": "resource",
-      "scopes": ["amp:project:read"],
+      "scopes": ["amp:project:read", "amp:deployment-pipeline:read", "amp:gateway:read",
+        "amp:llm-provider:read", "amp:llm-provider:create", "amp:llm-provider:deploy"],
       "grant": "exchange",
       "gateway": {
         "audience": "resource"
