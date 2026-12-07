@@ -369,8 +369,8 @@ func linkList(command *cobra.Command, flags *projectFlag) module.Handler {
 		case found.SourceDefined:
 			next = "Its links come from the workload.yaml of its source; edit that file to change them."
 		case deployIn != "":
-			next = "Its links change on its next deploy. Run wso2 intg integration deploy " + integrationID +
-				" --env " + deployIn + "."
+			next = "Its links change on its next deploy. Run " +
+				deployCommand(ctx, client, integrationID, deployIn, endpoint) + "."
 		case unlinked != nil:
 			next = "Run wso2 intg integration link create " + integrationID + " --configurable <key> --endpoint " +
 				unlinked.Integration + "/" + unlinked.Endpoint + " to link it."
@@ -517,11 +517,11 @@ func linkCreate(command *cobra.Command, flags *linkCreateFlags) module.Handler {
 		next := "Run wso2 intg integration link list " + integrationID + " to see its links."
 		switch outcome {
 		case "next-deploy":
-			next = "The link applies on its next deploy. Run wso2 intg integration deploy " + integrationID +
-				" --env " + deployTo + " --wait."
+			next = "The link applies on its next deploy. Run " +
+				deployCommand(ctx, client, integrationID, deployTo, endpoint) + " --wait."
 		case "first-deploy":
-			next = "It has never been deployed; its first deploy applies the link. Run wso2 intg integration deploy " +
-				integrationID + " --env " + deployTo + " --wait."
+			next = "It has never been deployed; its first deploy applies the link. Run " +
+				deployCommand(ctx, client, integrationID, deployTo, endpoint) + " --wait."
 		}
 		return result.New(LinkSchema).
 			With("integration", "Integration", integrationID).
@@ -624,8 +624,8 @@ func linkDelete(command *cobra.Command, flags *linkDeleteFlags) module.Handler {
 		next := "Run wso2 intg integration link list " + integrationID + " to see its links."
 		if outcome == "next-deploy" {
 			if deployIn := firstEnvironment(found); deployIn != "" {
-				next = "The change applies on its next deploy. Run wso2 intg integration deploy " + integrationID +
-					" --env " + deployIn + " --wait."
+				next = "The change applies on its next deploy. Run " +
+					deployCommand(ctx, client, integrationID, deployIn, endpoint) + " --wait."
 			}
 		}
 		return result.New(LinkRemovalSchema).
@@ -635,6 +635,25 @@ func linkDelete(command *cobra.Command, flags *linkDeleteFlags) module.Handler {
 			With("applied", "Applied", outcome).
 			With(NextField, "Next", next), nil
 	}
+}
+
+// deployCommand is the deploy a link change needs, naming the newest
+// succeeded build: once a build has succeeded, a deploy that names none is
+// refused (intg.build_required). The listing is newest first. The link is
+// already written, so a listing that cannot be read leaves the build out
+// rather than fail the command; the deploy's own refusal then names it.
+func deployCommand(ctx context.Context, client platform.Client, integrationID, environmentID, endpoint string) string {
+	command := "wso2 intg integration deploy " + integrationID + " --env " + environmentID
+	builds, err := listBuilds(ctx, client, integrationID, endpoint)
+	if err != nil {
+		return command
+	}
+	for _, b := range builds {
+		if strings.EqualFold(b.Status, "Succeeded") {
+			return command + " --build " + b.Name
+		}
+	}
+	return command
 }
 
 func firstEnvironment(l links) string {

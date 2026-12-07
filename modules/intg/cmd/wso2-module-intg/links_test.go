@@ -45,6 +45,11 @@ const shopConnectable = `[
    "environments":[{"name":"development","connectable":true}]},
   {"project":"billing","component":"invoices","endpoint":"rest","scope":"organization","environments":[]}]`
 
+// shopBuilds lists products-mcp's builds newest first: the newest failed, the
+// one before it succeeded.
+const shopBuilds = `{"items":[{"name":"products-mcp-b3","status":"Failed"},
+  {"name":"products-mcp-b2","status":"Succeeded","image":"registry.example/products-mcp:b2"}]}`
+
 // linkRoutes answers the reads every link command makes, with extra added.
 func linkRoutes(extra map[string]stubRoute) map[string]stubRoute {
 	routes := map[string]stubRoute{
@@ -52,6 +57,7 @@ func linkRoutes(extra map[string]stubRoute) map[string]stubRoute {
 		"/components/products-mcp/connectable-endpoints": {status: http.StatusOK, body: shopConnectable},
 		"/projects/shop":                                 {status: http.StatusOK, body: `{"id":"shop","defaultDeploymentPipelineId":"default"}`},
 		"/deploymentpipelines/default":                   {status: http.StatusOK, body: `{"promotionPaths":[{"sourceEnvironment":"development","targetEnvironments":["production"]}]}`},
+		"/components/products-mcp/builds":                {status: http.StatusOK, body: shopBuilds},
 	}
 	for path, route := range extra {
 		routes[path] = route
@@ -113,8 +119,8 @@ func TestLinkListNamesTheDeployWhenTheLinksAreNotYetRunning(t *testing.T) {
 	if field(outcome, "needsDeploy") != "yes, in development" {
 		t.Errorf("needsDeploy = %q", field(outcome, "needsDeploy"))
 	}
-	if next := field(outcome, NextField); !strings.Contains(next, "wso2 intg integration deploy products-mcp --env development") {
-		t.Errorf("next = %q, want the deploy", next)
+	if next := field(outcome, NextField); !strings.Contains(next, "wso2 intg integration deploy products-mcp --env development --build products-mcp-b2.") {
+		t.Errorf("next = %q, want the deploy of the newest succeeded build", next)
 	}
 }
 
@@ -142,11 +148,12 @@ func TestLinkCreateWritesTheSamplesLinkAndNamesTheDeploy(t *testing.T) {
 	if outcome.Err != nil || outcome.Problem != nil {
 		t.Fatalf("link create failed: %v %v", outcome.Err, outcome.Problem)
 	}
-	if stub.method != http.MethodPut || stub.path != basePath+"/components/products-mcp/link" || stub.query != "projectName=shop" {
-		t.Fatalf("last call = %s %s?%s, want the link write", stub.method, stub.path, stub.query)
+	// The builds are read after the write, to name the one to deploy.
+	if stub.write != "PUT "+basePath+"/components/products-mcp/link?projectName=shop" {
+		t.Fatalf("last write = %s, want the link write", stub.write)
 	}
 	var sent map[string]string
-	if err := json.Unmarshal(stub.body, &sent); err != nil {
+	if err := json.Unmarshal(stub.written, &sent); err != nil {
 		t.Fatal(err)
 	}
 	if sent["configurable"] != "wso2/products_mcp:productsApiUrl" || sent["endpoint"] != "shop/products-api/rest" || len(sent) != 2 {
@@ -162,8 +169,49 @@ func TestLinkCreateWritesTheSamplesLinkAndNamesTheDeploy(t *testing.T) {
 		}
 	}
 	if next := field(outcome, NextField); !strings.Contains(next,
-		"wso2 intg integration deploy products-mcp --env development --wait") {
-		t.Errorf("next = %q, want the deploy to the pipeline's first environment", next)
+		"wso2 intg integration deploy products-mcp --env development --build products-mcp-b2 --wait") {
+		t.Errorf("next = %q, want the deploy of the newest succeeded build to the pipeline's first environment", next)
+	}
+}
+
+// Until a build succeeds, a deploy needs no --build, so the suggestion names
+// none; nor does it when the builds cannot be read, since the link is written.
+func TestLinkCreateNamesNoBuildWhenNoneSucceeded(t *testing.T) {
+	for name, builds := range map[string]stubRoute{
+		"none succeeded": {status: http.StatusOK, body: `{"items":[{"name":"products-mcp-b1","status":"Failed"}]}`},
+		"unreadable":     {status: http.StatusInternalServerError, body: `{}`},
+	} {
+		stub := newPlatformStub(t, linkRoutes(map[string]stubRoute{
+			"PUT /components/products-mcp/link": {status: http.StatusOK, body: `{"workload":"no_workload"}`},
+			"/components/products-mcp/builds":   builds,
+		}))
+
+		outcome := runLink("create", "products-mcp", "--configurable", "wso2.products_mcp.productsApiUrl",
+			"--endpoint", "products-api")(stub.endpoint())
+
+		if outcome.Err != nil || outcome.Problem != nil {
+			t.Fatalf("%s: link create failed: %v %v", name, outcome.Err, outcome.Problem)
+		}
+		if next := field(outcome, NextField); !strings.Contains(next,
+			"wso2 intg integration deploy products-mcp --env development --wait") {
+			t.Errorf("%s: next = %q, want the deploy without --build", name, next)
+		}
+	}
+}
+
+func TestLinkDeleteNamesTheNewestSucceededBuildInTheDeploy(t *testing.T) {
+	stub := newPlatformStub(t, linkRoutes(map[string]stubRoute{
+		"PUT /components/products-mcp/link": {status: http.StatusOK, body: `{"workload":"next_deploy"}`},
+	}))
+
+	outcome := runLinkDelete(stub.endpoint(), &testkit.Confirmation{}, "--configurable", "wso2.products_mcp.productsApiUrl")
+
+	if outcome.Err != nil || outcome.Problem != nil {
+		t.Fatalf("link delete failed: %v %v", outcome.Err, outcome.Problem)
+	}
+	if next := field(outcome, NextField); !strings.Contains(next,
+		"wso2 intg integration deploy products-mcp --env development --build products-mcp-b2 --wait") {
+		t.Errorf("next = %q, want the deploy of the newest succeeded build", next)
 	}
 }
 
