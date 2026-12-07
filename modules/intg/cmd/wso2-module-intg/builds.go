@@ -99,9 +99,10 @@ func buildPath(integrationID, buildName string) string {
 	return buildsPath(integrationID) + "/" + url.PathEscape(buildName)
 }
 
-// buildListRecovery is where to find a build's name.
-func buildListRecovery(integrationID string) string {
-	return "Run wso2 intg integration build list " + integrationID + " to see the names of its builds."
+// buildListRecovery is where to find a build's name. named is the integration
+// as integrationRef names it.
+func buildListRecovery(named string) string {
+	return "Run wso2 intg integration build list " + named + " to see the names of its builds."
 }
 
 // buildRunFlags are the options of "wso2 intg integration build run".
@@ -250,7 +251,7 @@ func buildShow(command *cobra.Command, flags *projectFlag) module.Handler {
 		var found build
 		if err := client.Get(ctx, buildPath(integrationID, buildName), &found); err != nil {
 			return result.Result{}, buildReadFailed(err, "show the build "+buildName+" of "+integrationID,
-				request.Context.Endpoint, integrationID)
+				request.Context.Endpoint, named)
 		}
 		if found.Name == "" {
 			found.Name = buildName
@@ -347,7 +348,7 @@ func waitForBuild(ctx context.Context, client platform.Client, integrationID, na
 	}
 	err = poll(ctx, time.Until(deadline), func() (bool, error) {
 		if err := client.Get(ctx, buildPath(integrationID, found.Name), &found); err != nil {
-			return false, buildReadFailed(err, "follow the build "+found.Name+" of "+integrationID, endpoint, integrationID)
+			return false, buildReadFailed(err, "follow the build "+found.Name+" of "+integrationID, endpoint, named)
 		}
 		return !buildInProgress(found.Status), nil
 	})
@@ -373,15 +374,15 @@ func waitForBuild(ctx context.Context, client platform.Client, integrationID, na
 
 // buildReadFailed maps a refused read of one build. The API answers a build
 // name it does not know with a 500 rather than a 404, so a 500 here points at
-// the listing too.
-func buildReadFailed(err error, attempted, endpoint, integrationID string) error {
+// the listing too. named is the integration as integrationRef names it.
+func buildReadFailed(err error, attempted, endpoint, named string) error {
 	if refused, ok := refusal(err, http.StatusInternalServerError); ok {
 		return problem.New(problem.CategoryProductService, "intg.call_failed",
 			"the Integration Platform could not "+attempted+": "+refusalWords(refused)).
-			WithRecovery("Check the build name: " + buildListRecovery(integrationID) + " If the name is right, retry " +
+			WithRecovery("Check the build name: " + buildListRecovery(named) + " If the name is right, retry " +
 				"in a moment.")
 	}
-	return callFailedNaming(err, attempted, endpoint, buildListRecovery(integrationID))
+	return callFailedNaming(err, attempted, endpoint, buildListRecovery(named))
 }
 
 // buildLogsFlags are the options of "wso2 intg integration build logs".
@@ -528,7 +529,7 @@ func buildLogs(command *cobra.Command, flags *buildLogsFlags) module.Handler {
 		var found build
 		if err := client.Get(ctx, buildPath(integrationID, buildName), &found); err != nil {
 			return result.Result{}, buildReadFailed(err, "find the build "+buildName+" of "+integrationID,
-				request.Context.Endpoint, integrationID)
+				request.Context.Endpoint, named)
 		}
 		start, end := found.logWindow(time.Now().UTC())
 		lines, total, err := queryLogs(ctx, request, client.Token, map[string]string{"workflowRunName": buildName},
@@ -539,7 +540,7 @@ func buildLogs(command *cobra.Command, flags *buildLogsFlags) module.Handler {
 		next := "Run wso2 intg integration build show " + named + " " + buildName + " to see its status."
 		if len(lines) == 0 {
 			next = "There is no output yet; it appears once the build runs. Run wso2 intg integration build show " +
-				integrationID + " " + buildName + " to see its status."
+				named + " " + buildName + " to see its status."
 		}
 		return result.New(BuildLogsSchema).
 			With("build", "Build", buildName).
