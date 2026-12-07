@@ -57,6 +57,84 @@ var (
 	keyPropagationWindow = 45 * time.Second
 )
 
+// upstreamRetryDelay and upstreamRetryWindow are how often, and for how long,
+// a message is sent again while the agent's gateway answers that it cannot
+// reach the agent. Agent Manager reports a deployment running once its
+// gateway route is in place, but a redeploy then replaces the agent's pod,
+// once for each binding it changed, and on dev the last one took a further
+// two minutes to pull its image and start; until it does, the gateway answers
+// 503. Tests shorten them.
+var (
+	upstreamRetryDelay  = 5 * time.Second
+	upstreamRetryWindow = 2 * time.Minute
+)
+
+// chatDeadline is what chat declares to the shell: a wait for its test key,
+// a wait for the gateway to reach the agent, and the reply itself, each
+// bounded on its own.
+const chatDeadline = 6 * time.Minute
+
+// upstreamWords are what Envoy, which the agent's gateway runs on, answers
+// when it has no agent to pass a request to.
+var upstreamWords = []string{"upstream connect error", "no healthy upstream", "upstream request timeout"}
+
+// upstreamUnreachable reports whether answer is the agent's gateway saying it
+// cannot reach the agent, rather than the agent's own answer: a 502, 503 or
+// 504 in Envoy's words, or in any words but JSON. An agent's own refusal, a
+// 503 included, comes as JSON from its framework, and is the agent's to
+// report, not a moment to wait out.
+func upstreamUnreachable(answer agentmanager.Answer) bool {
+	switch answer.Status {
+	case http.StatusBadGateway, http.StatusServiceUnavailable, http.StatusGatewayTimeout:
+	default:
+		return false
+	}
+	body := strings.ToLower(string(answer.Body))
+	for _, words := range upstreamWords {
+		if strings.Contains(body, words) {
+			return true
+		}
+	}
+	return !json.Valid(answer.Body)
+}
+
+// throughGateway calls send until the agent's gateway lets the request
+// through to the agent, and returns the last answer. It calls again every
+// keyPropagationDelay while the gateway refuses a test key just issued, for
+// keyPropagationWindow when keyed, and every upstreamRetryDelay while the
+// gateway cannot reach the agent, until upstreamLimit has passed. It is the
+// one retry policy chat and a deploy's wait share; anything else, an error
+// included, is returned at once.
+func throughGateway(ctx context.Context, keyed bool, upstreamLimit time.Duration,
+	send func() (agentmanager.Answer, error)) (agentmanager.Answer, error) {
+	start := time.Now()
+	for {
+		answer, err := send()
+		if err != nil {
+			return answer, err
+		}
+		var delay, limit time.Duration
+		switch {
+		case keyed && answer.Status == http.StatusUnauthorized:
+			delay, limit = keyPropagationDelay, keyPropagationWindow
+		case upstreamUnreachable(answer):
+			delay, limit = upstreamRetryDelay, upstreamLimit
+		default:
+			return answer, nil
+		}
+		if time.Since(start)+delay > limit {
+			return answer, nil
+		}
+		timer := time.NewTimer(delay)
+		select {
+		case <-ctx.Done():
+			timer.Stop()
+			return answer, ctx.Err()
+		case <-timer.C:
+		}
+	}
+}
+
 // excerptLength bounds how much of a refused answer a refusal quotes.
 const excerptLength = 300
 
@@ -147,15 +225,11 @@ func agentChat(command *cobra.Command, flags *chatFlags) module.Handler {
 			session = newSession()
 		}
 		body := map[string]any{"session_id": session, "message": flags.message, "context": map[string]any{}}
-		answer, err := agentmanager.Send(ctx, nil, endpoint, key.APIKey, body)
-		for deadline := time.Now().Add(keyPropagationWindow); err == nil &&
-			answer.Status == http.StatusUnauthorized && time.Now().Before(deadline); {
-			select {
-			case <-ctx.Done():
-				return result.Result{}, ctx.Err()
-			case <-time.After(keyPropagationDelay):
-			}
-			answer, err = agentmanager.Send(ctx, nil, endpoint, key.APIKey, body)
+		answer, err := throughGateway(ctx, true, upstreamRetryWindow, func() (agentmanager.Answer, error) {
+			return agentmanager.Send(ctx, nil, endpoint, key.APIKey, body)
+		})
+		if ctxErr := ctx.Err(); ctxErr != nil {
+			return result.Result{}, ctxErr
 		}
 		if err != nil {
 			return result.Result{}, problem.New(problem.CategoryUnreachable, "am.unreachable",
@@ -250,6 +324,11 @@ func chatRefused(agentName, endpoint, show string, answer agentmanager.Answer, k
 	}
 	recovery := "Run " + show + " to see whether it runs, then wso2 am agent logs " + agentName +
 		" to see what it logged."
+	if upstreamUnreachable(answer) {
+		recovery = "The agent's gateway could not reach the agent within " + upstreamRetryWindow.String() +
+			"; a deploy may still be starting it. Run " + show + " and wso2 am agent logs " + agentName +
+			" to see whether it started, then run this command again."
+	}
 	if answer.Status == http.StatusUnauthorized {
 		recovery = "The agent's gateway did not accept the test API key within " + keyPropagationWindow.String() +
 			". Run wso2 am agent deployment show " + agentName + " to check its gateway status, then run this " +
