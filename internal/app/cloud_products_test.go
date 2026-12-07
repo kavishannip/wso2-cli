@@ -828,3 +828,54 @@ func TestCloudLoginRefreshesTheScopesOfAGatewayItWroteItself(t *testing.T) {
 		t.Errorf("am = %+v, gateway %+v; want both at the installed module's scopes %v", am, am.Gateway, wider)
 	}
 }
+
+const cloudIntgObserver = "https://cloud-obs-proxy.obs.dp.dev.cloud.example/wso2cloud-obs"
+
+func TestCloudLoginRecordsTheObservabilityProxyAsIntegrationsGateway(t *testing.T) {
+	login := newCloudLogin(t)
+	scopes := []string{"ipaas:integration:read", "ipaas:observability:log-read"}
+	installFixture(t, login.shell, fixture.Module{Namespace: "intg", Version: "0.1.0",
+		Product: &modules.ProductDescriptor{
+			Audience: modules.AudienceResource, Grant: contexts.GrantExchange, Scopes: scopes,
+			Gateway: &modules.GatewayDescriptor{Audience: modules.AudienceResource},
+		}})
+
+	login.run(t, "login")
+
+	intg := cloudContext(t, login.shell).Products["intg"]
+	if intg.Gateway == nil {
+		t.Fatal("intg records no gateway, want the environment's observability proxy")
+	}
+	if intg.Gateway.Endpoint != cloudIntgObserver || intg.Gateway.Audience != cloudShared ||
+		!slices.Equal(intg.Gateway.Scopes, scopes) {
+		t.Errorf("intg gateway = %+v, want the proxy under the shared resource with the product's scopes",
+			*intg.Gateway)
+	}
+}
+
+// A context recorded before the product had a gateway gains it at the next
+// login, once the installed module declares one.
+func TestCloudLoginRecordsAGatewayARecordWrittenBeforeItLacks(t *testing.T) {
+	login := newCloudLogin(t)
+	scopes := []string{"ipaas:integration:read"}
+	installFixture(t, login.shell, fixture.Module{Namespace: "intg", Version: "0.1.0",
+		Product: &modules.ProductDescriptor{Audience: modules.AudienceResource, Grant: contexts.GrantExchange,
+			Scopes: scopes}})
+	login.run(t, "login")
+	if gateway := cloudContext(t, login.shell).Products["intg"].Gateway; gateway != nil {
+		t.Fatalf("intg records gateway %+v from a module that declares none", *gateway)
+	}
+
+	installFixture(t, login.shell, fixture.Module{Namespace: "intg", Version: "0.2.0",
+		Product: &modules.ProductDescriptor{Audience: modules.AudienceResource, Grant: contexts.GrantExchange,
+			Scopes: scopes, Gateway: &modules.GatewayDescriptor{Audience: modules.AudienceResource}}})
+	login.run(t, "login")
+
+	intg := cloudContext(t, login.shell).Products["intg"]
+	if intg.Gateway == nil || intg.Gateway.Endpoint != cloudIntgObserver {
+		t.Fatalf("intg gateway = %+v, want the observability proxy", intg.Gateway)
+	}
+	if !strings.Contains(login.errOut.String(), `Recorded the "intg" product's gateway`) {
+		t.Errorf("stderr = %q, want the gateway announced", login.errOut.String())
+	}
+}
