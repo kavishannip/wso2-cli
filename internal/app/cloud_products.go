@@ -46,6 +46,9 @@ type cloudProduct struct {
 	// gateway, when set, is where the product's gateway answers, recorded
 	// beside it under the product's own audience and scopes.
 	gateway func(cloudEnvironment) string
+	// console is the product console's id in the environment's console list,
+	// or empty for a product whose console is not recorded.
+	console string
 }
 
 func cloudProductGateway(e cloudEnvironment) string {
@@ -67,9 +70,10 @@ func cloudAgentObserver(e cloudEnvironment) string {
 var cloudProducts = map[string]cloudProduct{
 	"apim": {host: cloudProductGateway, path: "/apip-platform-api-apip-platform-api-endpoint",
 		audience: cloudSharedResource},
-	"intg": {host: cloudProductGateway, path: "/ipaas-service-ipaas-api-endpoint", audience: cloudSharedResource},
+	"intg": {host: cloudProductGateway, path: "/ipaas-service-ipaas-api-endpoint", audience: cloudSharedResource,
+		console: "integration-platform"},
 	"am": {host: cloudProductGateway, path: "/agent-manager-service-agent-manager-api/api/v1",
-		audience: cloudSharedResource, gateway: cloudAgentObserver},
+		audience: cloudSharedResource, gateway: cloudAgentObserver, console: "agent-manager"},
 	// The preview iam module declares the self-hosted permission system beside
 	// WSO2 Cloud's iam:system, and asks for whatever its record holds; Cloud
 	// knows only iam:system.
@@ -127,6 +131,19 @@ func withCloudProducts(target contexts.Context, environment cloudEnvironment, na
 	return target, nil
 }
 
+// loginWritten reports whether a recorded Cloud product is one a Cloud login
+// wrote itself: still at the URL and audience the environment gives it. A
+// record pointed anywhere else was edited by a person.
+func loginWritten(recorded contexts.Product, namespace string, environment cloudEnvironment) bool {
+	known := cloudProducts[namespace]
+	url := known.spec(environment).URL
+	audience := known.audience
+	if audience == "" {
+		audience = url
+	}
+	return recorded.Endpoint == url && recorded.Audience == audience
+}
+
 // cloudProductScopes are the scopes a Cloud login records for a product: the
 // Cloud product table's where it states any, else the installed descriptor's.
 func cloudProductScopes(namespace string, descriptor *modules.ProductDescriptor) []string {
@@ -149,13 +166,7 @@ func staleCloudScopes(target contexts.Context, environment cloudEnvironment, loo
 		if !found || descriptor == nil {
 			continue
 		}
-		known := cloudProducts[namespace]
-		url := known.spec(environment).URL
-		audience := known.audience
-		if audience == "" {
-			audience = url
-		}
-		if recorded.Endpoint != url || recorded.Audience != audience {
+		if !loginWritten(recorded, namespace, environment) {
 			continue
 		}
 		if !sameScopes(recorded.Scopes, cloudProductScopes(namespace, descriptor)) {
@@ -167,7 +178,9 @@ func staleCloudScopes(target contexts.Context, environment cloudEnvironment, loo
 
 // recordCloudProducts records the installed WSO2 Cloud products an existing
 // Cloud context lacks, before a login authorizes them, and brings the scopes
-// of the records it wrote itself up to what the installed modules ask for.
+// of the records it wrote itself up to what the installed modules ask for,
+// and their consoles up to the environment's console list when it can be
+// read. A console is a link, not access, so its change is not announced.
 // The records are the login's own, not a person's, so the exception to a
 // product update never editing a context (ADR 0016) is announced in one line
 // per product.
@@ -194,7 +207,9 @@ func (s Shell) recordCloudProducts(root, env string, target contexts.Context, lo
 		return err
 	}
 	stale := staleCloudScopes(target, environment, lookup)
-	if len(missing) == 0 && len(stale) == 0 {
+	consoles := s.cloudConsoles(environment)
+	_, consolesMoved := withCloudConsoles(target, environment, consoles)
+	if len(missing) == 0 && len(stale) == 0 && !consolesMoved {
 		return nil
 	}
 	plan, err := s.planChange(root, func(document contexts.Document) (contexts.Document, error) {
@@ -219,6 +234,7 @@ func (s Shell) recordCloudProducts(root, env string, target contexts.Context, lo
 			}
 			target.Products[namespace] = product
 		}
+		target, _ = withCloudConsoles(target, environment, consoles)
 		return document.Put(target), nil
 	})
 	if err != nil {

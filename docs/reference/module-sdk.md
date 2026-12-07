@@ -189,8 +189,10 @@ type Context struct {
 	Name            string
 	OrganizationID  string
 	Endpoint        string
-	GatewayEndpoint string
-	Project         string
+	GatewayEndpoint    string
+	Project            string
+	ConsoleEndpoint    string
+	OrganizationHandle string
 }
 ```
 
@@ -204,6 +206,17 @@ selected. `Project` is the project the context narrows to, set with
 names none. It is a default for a command that acts within a project: let a
 flag of the module's own override it. A shell older than the field sends none,
 so a module still needs that flag. In tests, set `testkit.Invocation.Context`.
+
+`ConsoleEndpoint` is where the product's web console is served, and
+`OrganizationHandle` is the handle that names the organization in a console's
+addresses (on WSO2 Cloud, the login session's `ouHandle`, such as
+`tooling-team`, not the organization's id). Both are locations for links a
+handler puts in its result, never a service to call or a permission. Either is
+empty when it is not known: on a context that is not WSO2 Cloud, before a login
+has read the environment's console list, or from a shell older than the field.
+Build no link then, and leave the result's link field out rather than empty.
+A link names the console's own page path below `ConsoleEndpoint`, for example
+`<ConsoleEndpoint>/organizations/<OrganizationHandle>/projects/<project>`.
 
 ### What a request deliberately does not carry
 

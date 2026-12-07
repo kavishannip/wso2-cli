@@ -186,6 +186,14 @@ message InvocationContext {
   // narrows to, empty when it names none. Like the rest of the context it is
   // a default for the module to act within, not a permission.
   string project = 5;
+  // console_endpoint is where the product's web console is served, when the
+  // context records it. A location for links the module puts in its results,
+  // never a service to call. Empty when unknown.
+  string console_endpoint = 6;
+  // organization_handle is the handle that names the organization in a
+  // console's addresses: on WSO2 Cloud, the login session's ouHandle. Empty
+  // when unknown.
+  string organization_handle = 7;
 }
 
 // AcquireAccess asks the shell's broker for access to one audience.

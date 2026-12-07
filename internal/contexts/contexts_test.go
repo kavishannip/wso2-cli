@@ -218,7 +218,9 @@ func TestAContextRecordsNoCredentialValue(t *testing.T) {
 	// grant says where a product's access is derived and which public client
 	// asks for it: an issuer, a client identifier and scope names, no secret.
 	// gateway is a second location with its own audience and scope names.
-	allowedProduct := []string{"url", "audience", "scopes", "grant", "clientIdVariable", "clientSecretVariable", "gateway"}
+	// console is a location a result links to, which nothing is sent to.
+	allowedProduct := []string{"url", "audience", "scopes", "grant", "clientIdVariable", "clientSecretVariable", "gateway",
+		"console"}
 	allowedGrant := []string{"kind", "issuer", "clientId", "scopes", "resource"}
 	allowedGateway := []string{"url", "audience", "scopes"}
 
@@ -612,6 +614,40 @@ func TestAProductURLOverPlainHTTPIsRefusedWhenWritten(t *testing.T) {
 	document.Contexts[0].Products["reference"] = product
 	_, err := document.Encode()
 	assertProblemCode(t, err, "contexts.document_malformed")
+}
+
+// A product's console is a link handed to a person, so it follows the URL
+// rules every other location in a context does, and round-trips when it does.
+func TestAProductConsoleIsALinkTheShellWouldHandOut(t *testing.T) {
+	for console, wantCode := range map[string]string{
+		"https://console.example.test/agent-management": "",
+		"http://localhost:3000/integration":              "",
+		"http://console.example.test":                    "contexts.document_malformed",
+		"https://user:pass@console.example.test":         "contexts.document_malformed",
+		"console.example.test/agent-management":          "contexts.document_malformed",
+	} {
+		t.Run(console, func(t *testing.T) {
+			document := documentV2()
+			product := document.Contexts[0].Products["reference"]
+			product.Console = console
+			document.Contexts[0].Products["reference"] = product
+			encoded, err := document.Encode()
+			assertProblemCode(t, err, wantCode)
+			if wantCode != "" {
+				if strings.Contains(err.Error(), console) {
+					t.Errorf("the refusal echoes the console: %q", err.Error())
+				}
+				return
+			}
+			decoded, err := contexts.Decode(encoded)
+			if err != nil {
+				t.Fatalf("the encoded document does not decode: %v", err)
+			}
+			if got := decoded.Contexts[0].Products["reference"].Console; got != console {
+				t.Errorf("console = %q after a round trip, want %q", got, console)
+			}
+		})
+	}
 }
 
 // assertProblemCode proves an error is a typed problem with the given code.

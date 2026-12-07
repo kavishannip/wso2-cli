@@ -73,6 +73,15 @@ type Context struct {
 	// that acts within a project, which a flag of the module's own should
 	// still be able to override. A shell older than this field sends none.
 	Project string
+	// ConsoleEndpoint is where the product's web console is served, when the
+	// context records it: a location for links a handler puts in its result,
+	// never a service to call. Empty when unknown, or from a shell older than
+	// this field; build no link then.
+	ConsoleEndpoint string
+	// OrganizationHandle is the handle that names the organization in a
+	// console's addresses (on WSO2 Cloud, the login session's ouHandle).
+	// Empty when unknown, or from a shell older than this field.
+	OrganizationHandle string
 }
 
 // Request is one command invocation as the shell described it.
@@ -292,11 +301,13 @@ func runCommand(
 		Arguments:    invoke.GetArguments(),
 		OutputMode:   protocol.DecodeOutputMode(invoke.GetOutputMode()),
 		Context: Context{
-			Name:            invoke.GetContext().GetName(),
-			OrganizationID:  invoke.GetContext().GetOrganizationId(),
-			Endpoint:        invoke.GetContext().GetEndpoint(),
-			GatewayEndpoint: invoke.GetContext().GetGatewayEndpoint(),
-			Project:         invoke.GetContext().GetProject(),
+			Name:               invoke.GetContext().GetName(),
+			OrganizationID:     invoke.GetContext().GetOrganizationId(),
+			Endpoint:           invoke.GetContext().GetEndpoint(),
+			GatewayEndpoint:    invoke.GetContext().GetGatewayEndpoint(),
+			Project:            invoke.GetContext().GetProject(),
+			ConsoleEndpoint:    invoke.GetContext().GetConsoleEndpoint(),
+			OrganizationHandle: invoke.GetContext().GetOrganizationHandle(),
 		},
 		Access: broker,
 		Prompt: prompt,

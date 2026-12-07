@@ -29,6 +29,7 @@ import (
 
 	"github.com/wso2/wso2-cli/internal/contexts"
 	"github.com/wso2/wso2-cli/internal/output"
+	"github.com/wso2/wso2-cli/sdk/cobratree"
 	"github.com/wso2/wso2-cli/sdk/problem"
 	"github.com/wso2/wso2-cli/sdk/result"
 )
@@ -248,7 +249,7 @@ func findProject(projects []cloudProject, named string) (cloudProject, error) {
 }
 
 func (s Shell) projectUseCommand() *cobra.Command {
-	return &cobra.Command{
+	command := &cobra.Command{
 		Use:   "use <project>",
 		Short: "Select a project, by id or display name, for the selected context.",
 		Args:  exactlyOneArgument("a project id or name", projectListNext+"wso2 project use <project>.", projectUseUsage),
@@ -277,12 +278,28 @@ func (s Shell) projectUseCommand() *cobra.Command {
 			if _, err := s.updateProject(selected.Context, func(string) string { return project.ID }); err != nil {
 				return err
 			}
-			return output.Result(s.Streams.Out, mode, result.New(projectSchema).
+			return output.Result(s.Streams.Out, mode, s.withProjectConsole(result.New(projectSchema).
 				With("context", "Context", selected.Context.Name).
 				With("project", "Project", project.ID).
-				With("name", "Name", project.Name))
+				With("name", "Name", project.Name), selected, project.ID))
 		},
 	}
+	cobratree.ResultFields(command, "context", "project", "name", "consoleUrl")
+	return command
+}
+
+// withProjectConsole adds the project's page in the cloud console to a
+// result, when both the console and the organization's handle are known.
+func (s Shell) withProjectConsole(report result.Result, selected contexts.Selection, project string) result.Result {
+	root, err := s.stateRoot()
+	if err != nil {
+		return report
+	}
+	link := projectConsoleURL(s.cloudConsoleOf(root, selected), organizationHandleOf(root, selected), project)
+	if link == "" {
+		return report
+	}
+	return report.With("consoleUrl", "Console", link)
 }
 
 // updateProject sets the project the context selects to what change makes of
@@ -319,7 +336,7 @@ func (s Shell) updateProject(was contexts.Context, change func(current string) s
 }
 
 func (s Shell) projectCurrentCommand() *cobra.Command {
-	return &cobra.Command{
+	command := &cobra.Command{
 		Use:   "current",
 		Short: "Show the project the selected context selects.",
 		Args:  noArguments("Run wso2 project current."),
@@ -339,7 +356,8 @@ func (s Shell) projectCurrentCommand() *cobra.Command {
 				With("context", "Context", selected.Context.Name).
 				With("project", "Project", selected.Context.Project)
 			if selected.Context.Project != "" {
-				return output.Result(s.Streams.Out, mode, current)
+				return output.Result(s.Streams.Out, mode, s.withProjectConsole(current, selected,
+					selected.Context.Project))
 			}
 			next := projectListNext + "wso2 project use <project> to select one."
 			if mode == output.ModeJSON {
@@ -350,6 +368,8 @@ func (s Shell) projectCurrentCommand() *cobra.Command {
 			return err
 		},
 	}
+	cobratree.ResultFields(command, "context", "project", "consoleUrl", "next")
+	return command
 }
 
 type projectCreateFlags struct {
@@ -374,7 +394,7 @@ func (s Shell) projectCreateCommand() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			client, _, err := s.platform("create projects", scopeProjectCreate)
+			client, selected, err := s.platform("create projects", scopeProjectCreate)
 			if err != nil {
 				return err
 			}
@@ -387,17 +407,19 @@ func (s Shell) projectCreateCommand() *cobra.Command {
 			if created.Metadata.Name != "" {
 				project = created.project()
 			}
-			return output.Result(s.Streams.Out, mode, result.New(projectSchema).
+			report := s.withProjectConsole(result.New(projectSchema).
 				With("project", "ID", project.ID).
 				With("name", "Name", project.Name).
-				With("pipeline", "Pipeline", project.Pipeline).
-				With("next", "", fmt.Sprintf("Run wso2 project use %s to select it.", project.ID)))
+				With("pipeline", "Pipeline", project.Pipeline), selected, project.ID)
+			return output.Result(s.Streams.Out, mode,
+				report.With("next", "", fmt.Sprintf("Run wso2 project use %s to select it.", project.ID)))
 		},
 	}
 	f := command.Flags()
 	f.StringVar(&flags.id, "id", "", "The project's id, instead of the one derived from its display name.")
 	f.StringVar(&flags.description, "description", "", "What the project is for.")
 	f.StringVar(&flags.pipeline, "pipeline", defaultPipeline, "The deployment pipeline the project promotes through.")
+	cobratree.ResultFields(command, "project", "name", "pipeline", "consoleUrl", "next")
 	return command
 }
 
