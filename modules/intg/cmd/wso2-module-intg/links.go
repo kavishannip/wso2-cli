@@ -198,15 +198,17 @@ func linkPath(integrationID, project string) string {
 }
 
 // readLinks reads an integration's links, refusing a Micro Integrator
-// integration, which can link nothing to an endpoint.
-func readLinks(ctx context.Context, client platform.Client, integrationID, project, endpoint string) (links, error) {
+// integration, which can link nothing to an endpoint. named is the integration
+// as integrationRef names it.
+func readLinks(ctx context.Context, client platform.Client, integrationID, named, project, endpoint string) (links,
+	error) {
 	var found links
 	if err := client.Get(ctx, linksPath(integrationID, project), &found); err != nil {
 		return links{}, callFailedNaming(err, "read the links of the integration "+integrationID, endpoint,
 			integrationListRecovery(project))
 	}
 	if found.Kind == linkKindMI {
-		return links{}, miLinkRefusal(integrationID)
+		return links{}, miLinkRefusal(integrationID, named)
 	}
 	return found, nil
 }
@@ -233,19 +235,21 @@ func readConnectable(ctx context.Context, client platform.Client, integrationID,
 	return available, nil
 }
 
-func miLinkRefusal(integrationID string) error {
+// miLinkRefusal and sourceDefinedRefusal state integrationID in the message and
+// name it as named, integrationRef's form, in the command they recover with.
+func miLinkRefusal(integrationID, named string) error {
 	return problem.New(problem.CategoryUsage, "intg.link_not_supported",
 		"the integration "+integrationID+" is a Micro Integrator integration; only an integration built with "+
 			"wso2-integrator can be linked to another integration's endpoint").
-		WithRecovery("Run wso2 intg integration show " + integrationID + " to see its runtime.")
+		WithRecovery("Run wso2 intg integration show " + named + " to see its runtime.")
 }
 
-func sourceDefinedRefusal(integrationID string) error {
+func sourceDefinedRefusal(integrationID, named string) error {
 	return problem.New(problem.CategoryUsage, "intg.link_source_defined",
 		"the integration "+integrationID+" declares its links in the workload.yaml of its source, "+
 			"so they cannot be changed here").
 		WithRecovery("Edit the workload.yaml in its repository, then run wso2 intg integration build run " +
-			integrationID + " --wait.")
+			named + " --wait.")
 }
 
 // appliedWords maps the link write's workload outcome to what the result
@@ -312,7 +316,7 @@ func linkList(command *cobra.Command, flags *projectFlag) module.Handler {
 		}
 		integrationID, project := resolved.ID, resolved.Project
 		named := integrationRef(resolved, request)
-		found, err := readLinks(ctx, client, integrationID, project, endpoint)
+		found, err := readLinks(ctx, client, integrationID, named, project, endpoint)
 		if err != nil {
 			return result.Result{}, err
 		}
@@ -512,7 +516,7 @@ func linkCreate(command *cobra.Command, flags *linkCreateFlags) module.Handler {
 			})
 			if !landed {
 				return result.Result{}, linkWriteFailed(ctx, client, err, "link "+flags.configurable+" of "+
-					integrationID, integrationID, project, endpoint)
+					integrationID, integrationID, named, project, endpoint)
 			}
 			outcome = settled
 		} else {
@@ -540,15 +544,15 @@ func linkCreate(command *cobra.Command, flags *linkCreateFlags) module.Handler {
 // particular, and hands every other one to callFailedNaming. A 409 is either
 // a workload.yaml that owns the links or a key already in use, and only the
 // links say which.
-func linkWriteFailed(ctx context.Context, client platform.Client, err error, attempted, integrationID, project,
-	endpoint string) error {
+func linkWriteFailed(ctx context.Context, client platform.Client, err error, attempted, integrationID, named,
+	project, endpoint string) error {
 	if refused, ok := refusal(err, http.StatusBadRequest); ok && refused.Reason == envVarsOnlyReason {
-		return miLinkRefusal(integrationID)
+		return miLinkRefusal(integrationID, named)
 	}
 	if _, ok := refusal(err, http.StatusConflict); ok {
 		var found links
 		if client.Get(ctx, linksPath(integrationID, project), &found) == nil && found.SourceDefined {
-			return sourceDefinedRefusal(integrationID)
+			return sourceDefinedRefusal(integrationID, named)
 		}
 	}
 	return callFailedNaming(err, attempted, endpoint, integrationListRecovery(project))
@@ -587,12 +591,12 @@ func linkDelete(command *cobra.Command, flags *linkDeleteFlags) module.Handler {
 		}
 		integrationID, project := resolved.ID, resolved.Project
 		named := integrationRef(resolved, request)
-		found, err := readLinks(ctx, client, integrationID, project, endpoint)
+		found, err := readLinks(ctx, client, integrationID, named, project, endpoint)
 		if err != nil {
 			return result.Result{}, err
 		}
 		if found.SourceDefined {
-			return result.Result{}, sourceDefinedRefusal(integrationID)
+			return result.Result{}, sourceDefinedRefusal(integrationID, named)
 		}
 		dotted := dottedConfigurable(configurable)
 		target, linked := found.EndpointLinks[configurable]
@@ -621,7 +625,7 @@ func linkDelete(command *cobra.Command, flags *linkDeleteFlags) module.Handler {
 			})
 			if !landed {
 				return result.Result{}, linkWriteFailed(ctx, client, err, "unlink "+dotted+" of "+integrationID,
-					integrationID, project, endpoint)
+					integrationID, named, project, endpoint)
 			}
 			outcome = settled
 		} else {
