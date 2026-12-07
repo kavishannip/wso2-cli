@@ -32,7 +32,7 @@ func TestTheInvocationCarriesTheSelectedContextsProject(t *testing.T) {
 		}},
 	}
 
-	got := invocationContext(selection, "intg")
+	got := invocationContext(selection, "intg", "")
 
 	if got.Name != "wso2cloud-dev" || got.OrganizationID != "acme" || got.Project != "orders" ||
 		got.Endpoint != "https://api.example/ipaas" {
@@ -40,7 +40,30 @@ func TestTheInvocationCarriesTheSelectedContextsProject(t *testing.T) {
 	}
 
 	selection.Context.Project = ""
-	if got := invocationContext(selection, "intg"); got.Project != "" {
+	if got := invocationContext(selection, "intg", ""); got.Project != "" {
 		t.Errorf("a context naming no project sent %q", got.Project)
+	}
+}
+
+// The module is told its product's console and the organization's handle,
+// and nothing for either when they are not known.
+func TestTheInvocationCarriesTheProductsConsoleAndTheOrganizationHandle(t *testing.T) {
+	selection := contexts.Selection{
+		Context: contexts.Context{Name: "cloud-dev", Organization: "0f3c"},
+		Identity: contexts.Account{Products: map[string]contexts.Product{
+			"am":   {Endpoint: "https://api.example/am", Console: "https://console.example/agent-management"},
+			"intg": {Endpoint: "https://api.example/ipaas"},
+		}},
+	}
+
+	got := invocationContext(selection, "am", "tooling-team")
+	if got.ConsoleEndpoint != "https://console.example/agent-management" || got.OrganizationHandle != "tooling-team" {
+		t.Errorf("the invocation context is %+v, want the product's console and the handle", got)
+	}
+
+	got = invocationContext(selection, "intg", "")
+	if got.ConsoleEndpoint != "" || got.OrganizationHandle != "" {
+		t.Errorf("a product with no console and an unknown handle sent %q and %q",
+			got.ConsoleEndpoint, got.OrganizationHandle)
 	}
 }

@@ -216,7 +216,7 @@ func (s Shell) invokeModule(namespace string, resolved modules.Resolved, args []
 		Command:     command,
 		Arguments:   arguments,
 		OutputMode:  contractOutputMode(mode),
-		Context:     invocationContext(selection, namespace),
+		Context:     invocationContext(selection, namespace, organizationHandleOf(root, selection)),
 		Interactive: false,
 		// A command that waits on the product declares how long it needs. It
 		// is read from the receipt, which is pinned to the executable about to
@@ -447,14 +447,17 @@ func declaredTimeout(command commandtree.Command) time.Duration {
 }
 
 // invocationContext is what a module is told about the selected context: its
-// name, organization and project, and where the product and its gateway are.
-// Every member is a location or a default, never a permission.
-func invocationContext(selection contexts.Selection, namespace string) rpc.InvocationContext {
+// name, organization and project, where the product, its gateway and its
+// console are, and the organization's handle. Every member is a location or
+// a default, never a permission.
+func invocationContext(selection contexts.Selection, namespace, organizationHandle string) rpc.InvocationContext {
 	return rpc.InvocationContext{
-		Name:            selection.Context.Name,
-		OrganizationID:  selection.Context.Organization,
-		Endpoint:        selection.Identity.Products[namespace].Endpoint,
-		GatewayEndpoint: gatewayEndpoint(selection.Identity, namespace),
-		Project:         selection.Context.Project,
+		Name:               selection.Context.Name,
+		OrganizationID:     selection.Context.Organization,
+		Endpoint:           selection.Identity.Products[namespace].Endpoint,
+		GatewayEndpoint:    gatewayEndpoint(selection.Identity, namespace),
+		Project:            selection.Context.Project,
+		ConsoleEndpoint:    selection.Identity.Products[namespace].Console,
+		OrganizationHandle: organizationHandle,
 	}
 }

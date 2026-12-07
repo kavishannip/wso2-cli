@@ -162,6 +162,14 @@ is derived from the context rather than recorded in it, and ends with the
 context's other sessions.
 _Avoid_: Cloud product, console session
 
+**Console**:
+A WSO2 Cloud web console a person opens in a browser. The cloud console is
+the one the environment file names (`console`), which publishes where every
+product console is; a product console is where one product's pages are, which
+a Cloud login records on the product as `console`. A console is a place a
+result links to, never a service the shell or a module calls (ADR 0029).
+_Avoid_: Portal, UI, dashboard, console URL for an API endpoint
+
 **API access**:
 The access a module is granted, for one command, to call one API its product
 serves the way a consumer would: exchanged from the login session for the

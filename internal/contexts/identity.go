@@ -280,6 +280,10 @@ type Product struct {
 	// recorded without a gateway, which a document written before the field
 	// existed always is.
 	Gateway *Gateway `json:"gateway,omitempty"`
+	// Console is where the product's web console is served, when a WSO2
+	// Cloud login read it from the environment's console list. A location
+	// for links, never called with a credential. Absent when unknown.
+	Console string `json:"console,omitempty"`
 }
 
 // GatewayRecord names a product's gateway record, as a broker request and
@@ -710,6 +714,11 @@ func (p Product) validate(identity string) error {
 			return err
 		}
 	}
+	if p.Console != "" {
+		if err := validateConsole(p.Console, identity); err != nil {
+			return err
+		}
+	}
 	if p.Grant != nil {
 		// A derived token is proved bound to the product's audience, exactly as
 		// a narrowed one is. Without an audience there is nothing to prove it
@@ -754,6 +763,26 @@ func (g Gateway) validate(identity string) error {
 	}
 	if !issuertrust.Secure(parsed) {
 		return plaintextEndpoint(fmt.Sprintf("a product gateway url on the %s", identity))
+	}
+	return nil
+}
+
+// validateConsole refuses a product console this shell would not link to:
+// one that is not an absolute URL, embeds credentials, or is served in plain
+// http off a loopback host. Like an endpoint, it is never echoed.
+func validateConsole(console, identity string) error {
+	parsed, err := url.Parse(console)
+	if err != nil || parsed.Host == "" || (parsed.Scheme != "http" && parsed.Scheme != "https") {
+		return malformed(fmt.Sprintf("declares a product console on the %s that this shell cannot read", identity))
+	}
+	if parsed.User != nil {
+		return contextProblem("contexts.document_malformed",
+			fmt.Sprintf("a product console on the %s embeds credentials in its URL", identity),
+			"Remove the user information from the console.")
+	}
+	if !issuertrust.Secure(parsed) {
+		return plaintextURL(fmt.Sprintf("a product console on the %s", identity), "console",
+			"a link to it is handed to the person signing in")
 	}
 	return nil
 }

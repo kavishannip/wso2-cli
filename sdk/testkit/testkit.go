@@ -238,11 +238,13 @@ func exchange(toModule io.WriteCloser, fromModule io.Reader, options module.Opti
 			OutputMode:  protocol.EncodeOutputMode(invocation.OutputMode),
 			Policy:      &contractv1.InvocationPolicy{},
 			Context: &contractv1.InvocationContext{
-				Name:            invocation.Context.Name,
-				OrganizationId:  invocation.Context.OrganizationID,
-				Endpoint:        invocation.Context.Endpoint,
-				GatewayEndpoint: invocation.Context.GatewayEndpoint,
-				Project:         invocation.Context.Project,
+				Name:               invocation.Context.Name,
+				OrganizationId:     invocation.Context.OrganizationID,
+				Endpoint:           invocation.Context.Endpoint,
+				GatewayEndpoint:    invocation.Context.GatewayEndpoint,
+				Project:            invocation.Context.Project,
+				ConsoleEndpoint:    invocation.Context.ConsoleEndpoint,
+				OrganizationHandle: invocation.Context.OrganizationHandle,
 			},
 		}},
 	}); err != nil {

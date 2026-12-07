@@ -28,6 +28,7 @@ import (
 	"github.com/wso2/wso2-cli/internal/modules"
 	"github.com/wso2/wso2-cli/internal/output"
 	"github.com/wso2/wso2-cli/internal/parsetree"
+	"github.com/wso2/wso2-cli/sdk/cobratree"
 	"github.com/wso2/wso2-cli/sdk/commandtree"
 )
 
@@ -247,6 +248,8 @@ func shellCommandSubtree(command *cobra.Command, name string) []helpCommand {
 		Description: output.Rename(command.Short, name),
 		Runnable:    command.Runnable(),
 		Aliases:     command.Aliases,
+		// Declared the way a module declares them, so one reader serves both.
+		ResultFields: shellResultFields(command),
 	}
 	for _, example := range (commandtree.Command{Example: command.Example}).Examples() {
 		entry.Examples = append(entry.Examples, output.Rename(example, name))
@@ -268,6 +271,18 @@ func shellCommandSubtree(command *cobra.Command, name string) []helpCommand {
 		commands = append(commands, shellCommandSubtree(child, name)...)
 	}
 	return commands
+}
+
+// shellResultFields reads back what cobratree.ResultFields recorded on a
+// shell command, nil when it recorded nothing.
+func shellResultFields(command *cobra.Command) []string {
+	var names []string
+	if recorded := command.Annotations[cobratree.ResultFieldsAnnotation]; recorded != "" {
+		if json.Unmarshal([]byte(recorded), &names) != nil {
+			return nil
+		}
+	}
+	return names
 }
 
 func shellCommandArguments(command *cobra.Command) string {
