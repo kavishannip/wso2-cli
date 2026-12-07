@@ -143,7 +143,7 @@ func TestStatusMapsEachRefusalKeepingTheProductsWords(t *testing.T) {
 // am is on a fresh Cloud context. The recovery replaces the record.
 func TestStatusNotFoundSaysHowToReplaceTheRecordedURL(t *testing.T) {
 	stub := newProductStub(t, map[string]stubRoute{
-		"/orgs/acme/projects": {http.StatusNotFound, `{"message":"no such route"}`},
+		"/orgs/acme/projects": {status: http.StatusNotFound, body: `{"message":"no such route"}`},
 	})
 
 	outcome := run(invocation{command: []string{"status"}, context: stub.recording(), access: granted()})
