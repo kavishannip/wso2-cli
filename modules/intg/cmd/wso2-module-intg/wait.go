@@ -136,13 +136,13 @@ func (w awaited) matches(found deployment) bool {
 // integration starts with "<integration>-". An answer that is not one (the
 // API's form for an agent) is not waited for by name: any release other than
 // previous, the one the environment ran before, is.
-func waitForRollout(ctx context.Context, client platform.Client, integrationID, environmentID, release,
+func waitForRollout(ctx context.Context, client platform.Client, integrationID, named, environmentID, release,
 	previous string, limit time.Duration, endpoint string) (deployment, error) {
 	want := awaited{release: release, failed: []string{"ERROR", "SUSPENDED"}}
 	if !strings.HasPrefix(release, integrationID+"-") {
 		want = awaited{notRelease: previous, failed: want.failed}
 	}
-	return waitUntilActive(ctx, client, integrationID, environmentID, want, limit, endpoint)
+	return waitUntilActive(ctx, client, integrationID, named, environmentID, want, limit, endpoint)
 }
 
 // waitForRestart polls what integrationID runs in environmentID until it is
@@ -152,11 +152,11 @@ func waitForRollout(ctx context.Context, client platform.Client, integrationID, 
 // the wait early. A running one reads ACTIVE before the restart as well as
 // after it, so ACTIVE counts only once the rollout has been seen to begin; one
 // not seen within restartGrace is reported as unseen rather than waited out.
-func waitForRestart(ctx context.Context, client platform.Client, integrationID, environmentID string,
+func waitForRestart(ctx context.Context, client platform.Client, integrationID, named, environmentID string,
 	wasActive bool, limit time.Duration, endpoint string) (deployment, bool, error) {
 	want := awaited{failed: []string{"ERROR"}}
 	if !wasActive {
-		running, err := waitUntilActive(ctx, client, integrationID, environmentID, want, limit, endpoint)
+		running, err := waitUntilActive(ctx, client, integrationID, named, environmentID, want, limit, endpoint)
 		return running, true, err
 	}
 	started := time.Now()
@@ -168,7 +168,7 @@ func waitForRestart(ctx context.Context, client platform.Client, integrationID, 
 		}
 		current = found
 		if found.Status == "ERROR" {
-			return false, rolloutFailed(integrationID, environmentID, found)
+			return false, rolloutFailed(integrationID, named, environmentID, found)
 		}
 		return found.Status != "ACTIVE", nil
 	})
@@ -178,7 +178,7 @@ func waitForRestart(ctx context.Context, client platform.Client, integrationID, 
 	if err != nil {
 		return current, false, err
 	}
-	running, err := waitUntilActive(ctx, client, integrationID, environmentID, want, limit-time.Since(started),
+	running, err := waitUntilActive(ctx, client, integrationID, named, environmentID, want, limit-time.Since(started),
 		endpoint)
 	return running, true, err
 }
@@ -186,7 +186,7 @@ func waitForRestart(ctx context.Context, client platform.Client, integrationID, 
 // waitUntilActive polls until a release want matches is ACTIVE, failing as
 // intg.deployment_failed once one of want's failed statuses has stood for
 // failedSettle.
-func waitUntilActive(ctx context.Context, client platform.Client, integrationID, environmentID string,
+func waitUntilActive(ctx context.Context, client platform.Client, integrationID, named, environmentID string,
 	want awaited, limit time.Duration, endpoint string) (deployment, error) {
 	var current deployment
 	var failedSince time.Time
@@ -209,7 +209,7 @@ func waitUntilActive(ctx context.Context, client platform.Client, integrationID,
 		case found.Status == "ACTIVE":
 			return true, nil
 		case failed && time.Since(failedSince) >= failedSettle:
-			return false, rolloutFailed(integrationID, environmentID, found)
+			return false, rolloutFailed(integrationID, named, environmentID, found)
 		default:
 			return false, nil
 		}
@@ -217,20 +217,20 @@ func waitUntilActive(ctx context.Context, client platform.Client, integrationID,
 	// A wait that runs out on a failed status, before failedSettle has passed,
 	// ends on that failure: the logs say more than where things stand.
 	if errors.Is(err, errWaitTimeout) && want.matches(current) && slices.Contains(want.failed, current.Status) {
-		return current, rolloutFailed(integrationID, environmentID, current)
+		return current, rolloutFailed(integrationID, named, environmentID, current)
 	}
 	if errors.Is(err, errWaitTimeout) {
 		return current, problem.New(problem.CategoryProductService, "intg.wait_timeout",
 			integrationID+" was not running in "+environmentID+" within "+limit.String()).
-			WithRecovery("Run wso2 intg integration deployment show " + integrationID + " --env " + environmentID +
+			WithRecovery("Run wso2 intg integration deployment show " + named + " --env " + environmentID +
 				" to see where it stands.")
 	}
 	return current, err
 }
 
 // rolloutFailed is a release that ended in a status it cannot leave by itself.
-func rolloutFailed(integrationID, environmentID string, found deployment) error {
+func rolloutFailed(integrationID, named, environmentID string, found deployment) error {
 	return problem.New(problem.CategoryProductService, "intg.deployment_failed",
 		"the release "+found.Release+" of "+integrationID+" is "+found.Status+" in "+environmentID).
-		WithRecovery("Run wso2 intg integration logs " + integrationID + " --env " + environmentID + " to see why.")
+		WithRecovery("Run wso2 intg integration logs " + named + " --env " + environmentID + " to see why.")
 }

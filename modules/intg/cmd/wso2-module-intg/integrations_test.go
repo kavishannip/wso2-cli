@@ -371,15 +371,18 @@ func TestIntegrationCreateMapsItsOwnRefusals(t *testing.T) {
 
 // --- integration delete -----------------------------------------------------
 
-func TestIntegrationDeleteNamesTheProjectOnlyWhenGiven(t *testing.T) {
+// The integration is resolved first, so the delete names the project it was
+// found in, whether or not --project was given.
+func TestIntegrationDeleteNamesTheProjectTheIntegrationIsIn(t *testing.T) {
 	for _, c := range []struct {
 		arguments []string
 		query     string
 	}{
 		{[]string{"order-api", "--yes", "--project", "orders"}, "projectName=orders"},
-		{[]string{"order-api", "--yes"}, ""},
+		{[]string{"order-api", "--yes"}, "projectName=orders"},
 	} {
-		stub := newPlatformStub(t, map[string]stubRoute{"DELETE /components/order-api": {status: http.StatusNoContent, body: ``}})
+		stub := newPlatformStub(t, withOrdersListing(map[string]stubRoute{
+			"DELETE /components/order-api": {status: http.StatusNoContent, body: ``}}))
 
 		outcome := run([]string{"integration", "delete"}, c.arguments, stub.endpoint(), &testkit.Access{Token: "t"})
 
@@ -397,9 +400,9 @@ func TestIntegrationDeleteNamesTheProjectOnlyWhenGiven(t *testing.T) {
 }
 
 func TestIntegrationDeleteOfAnUnknownIntegrationNamesTheListing(t *testing.T) {
-	stub := newPlatformStub(t, map[string]stubRoute{
-		"DELETE /components/nope": {status: http.StatusNotFound, body: `{"error":"Not Found","message":"integration nope not found"}`},
-	})
+	stub := newPlatformStub(t, withOrdersListing(map[string]stubRoute{
+		"DELETE /components/nope": {status: http.StatusNoContent, body: ``},
+	}))
 
 	outcome := run([]string{"integration", "delete"}, []string{"nope", "--yes"}, stub.endpoint(), &testkit.Access{Token: "t"})
 
@@ -407,6 +410,7 @@ func TestIntegrationDeleteOfAnUnknownIntegrationNamesTheListing(t *testing.T) {
 	if !strings.Contains(outcome.Problem.Recovery, "wso2 intg integration list") {
 		t.Errorf("recovery = %q, want it to name wso2 intg integration list", outcome.Problem.Recovery)
 	}
+	assertNoWrite(t, stub)
 }
 
 // assertColumns checks a listing's columns, in order.

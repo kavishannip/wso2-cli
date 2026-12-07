@@ -56,6 +56,7 @@ func linkRoutes(extra map[string]stubRoute) map[string]stubRoute {
 		"/components/products-mcp/links":                 {status: http.StatusOK, body: shopLinks},
 		"/components/products-mcp/connectable-endpoints": {status: http.StatusOK, body: shopConnectable},
 		"/projects/shop":                                 {status: http.StatusOK, body: `{"id":"shop","defaultDeploymentPipelineId":"default"}`},
+		"/projects/shop/components":                      {status: http.StatusOK, body: `{"items":[{"projectId":"shop","id":"products-mcp","name":"products-mcp"}]}`},
 		"/deploymentpipelines/default":                   {status: http.StatusOK, body: `{"promotionPaths":[{"sourceEnvironment":"development","targetEnvironments":["production"]}]}`},
 		"/components/products-mcp/builds":                {status: http.StatusOK, body: shopBuilds},
 	}

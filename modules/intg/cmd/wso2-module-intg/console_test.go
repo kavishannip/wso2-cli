@@ -123,22 +123,8 @@ func TestIntegrationResultsCarryNoLinkWithoutTheConsoleOrTheHandle(t *testing.T)
 	}
 }
 
-func TestDeploymentShowReadsNoListingForALinkItCannotBuild(t *testing.T) {
-	stub := newPlatformStub(t, deploymentRoutes(nil))
-
-	outcome := runWithConsole([]string{"integration", "deployment", "show"}, []string{"order-api", "--env", "development"},
-		stub.endpoint(), "", "acme", "orders")
-
-	if outcome.Err != nil || outcome.Problem != nil {
-		t.Fatalf("deployment show failed: %v %v", outcome.Err, outcome.Problem)
-	}
-	for _, path := range stub.paths {
-		if strings.HasSuffix(path, "/components") || strings.HasSuffix(path, "/projects") {
-			t.Errorf("read %s, want no listing without a console", path)
-		}
-	}
-}
-
+// deployment show links the project the integration resolved in, not the
+// context's.
 func TestDeploymentShowLinksAnIntegrationOutsideTheContextsProject(t *testing.T) {
 	stub := newPlatformStub(t, deploymentRoutes(map[string]stubRoute{
 		"/projects":                      {status: http.StatusOK, body: twoProjectIDs},
@@ -147,29 +133,11 @@ func TestDeploymentShowLinksAnIntegrationOutsideTheContextsProject(t *testing.T)
 		"/projects/elsewhere/components": {status: http.StatusOK, body: `{"items":[]}`},
 	}))
 
-	outcome := runWithConsole([]string{"integration", "deployment", "show"}, []string{"order-api", "--env", "development"},
-		stub.endpoint(), intgConsole, "acme", "elsewhere")
+	outcome := runWithConsole([]string{"integration", "deployment", "show"}, []string{"order-api", "--env", "development",
+		"--project", "orders"}, stub.endpoint(), intgConsole, "acme", "elsewhere")
 
 	if got := field(outcome, ConsoleField); got != orderAPIPage {
 		t.Errorf("consoleUrl = %q, want %q", got, orderAPIPage)
-	}
-}
-
-func TestDeploymentShowLeavesTheLinkOutWhenNoListingHasTheIntegration(t *testing.T) {
-	stub := newPlatformStub(t, deploymentRoutes(map[string]stubRoute{
-		"/projects":                     {status: http.StatusOK, body: twoProjectIDs},
-		"/projects/orders/components":   {status: http.StatusOK, body: `{"items":[]}`},
-		"/projects/payments/components": {status: http.StatusOK, body: paymentsIntegrations},
-	}))
-
-	outcome := runWithConsole([]string{"integration", "deployment", "show"}, []string{"order-api", "--env", "development"},
-		stub.endpoint(), intgConsole, "acme", "orders")
-
-	if outcome.Err != nil || outcome.Problem != nil {
-		t.Fatalf("deployment show failed: %v %v", outcome.Err, outcome.Problem)
-	}
-	if hasField(outcome, ConsoleField) {
-		t.Errorf("consoleUrl = %q, want none", field(outcome, ConsoleField))
 	}
 }
 

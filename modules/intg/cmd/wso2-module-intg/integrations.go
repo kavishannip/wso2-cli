@@ -273,6 +273,25 @@ func integrationList(command *cobra.Command, flags *projectFlag) module.Handler 
 	}
 }
 
+// integrationProjectUsage is the help of the --project every command that
+// takes an <integration> argument has.
+const integrationProjectUsage = "The project the integration is in. Defaults to the context's project; " +
+	"with neither, every project is searched."
+
+// resolveIntegration finds the one integration ref names, before any call acts
+// on it. IDs are unique across the organization but display names only within
+// a project, so with a project in use (--project, else the context's) only that
+// project is searched, by ID and then by display name, and a ref that is not
+// in it is refused rather than matched in another project. With no project in
+// use, every project is searched.
+func resolveIntegration(ctx context.Context, client platform.Client, ref, projectID, endpoint string) (integration, error) {
+	found, err := integrationsOf(ctx, client, projectID, endpoint)
+	if err != nil {
+		return integration{}, err
+	}
+	return findIntegration(found, ref, projectID)
+}
+
 // findIntegration picks the integration ref names out of found: by ID first,
 // since only IDs are unique, then by display name, refusing a display name
 // that more than one integration carries.
@@ -292,13 +311,16 @@ func findIntegration(found []integration, ref, projectID string) (integration, e
 	case 1:
 		return named[0], nil
 	case 0:
-		where := "in this organization"
+		where, recovery := "in this organization", integrationListRecovery(projectID)
 		if projectID != "" {
+			// Only this project was searched, so the ref may name an
+			// integration in another one, which is never acted on unasked.
 			where = "in the project " + projectID
+			recovery += " To act on an integration in another project, name that project with --project."
 		}
 		return integration{}, problem.New(problem.CategoryProductService, "intg.not_found",
 			"no integration "+where+" has the ID or name "+ref).
-			WithRecovery(integrationListRecovery(projectID))
+			WithRecovery(recovery)
 	default:
 		ids := make([]string, len(named))
 		for i, c := range named {
@@ -311,8 +333,8 @@ func findIntegration(found []integration, ref, projectID string) (integration, e
 
 // integrationShow answers "wso2 intg integration show <integration> [--project <project>]".
 //
-// The API has no read of one integration, so the integration is found in its
-// project's listing, or in every project's when none is named, and its
+// The API has no read of one integration, so the integration is found in the
+// listing of the project in use, or of every project when none is, and its
 // repository is read beside it.
 func integrationShow(command *cobra.Command, flags *projectFlag) module.Handler {
 	return func(ctx context.Context, request module.Request) (result.Result, error) {
@@ -325,11 +347,7 @@ func integrationShow(command *cobra.Command, flags *projectFlag) module.Handler 
 		if err != nil {
 			return result.Result{}, err
 		}
-		found, err := integrationsOf(ctx, client, projectOf(flags.project, request), request.Context.Endpoint)
-		if err != nil {
-			return result.Result{}, err
-		}
-		c, err := findIntegration(found, ref, projectOf(flags.project, request))
+		c, err := resolveIntegration(ctx, client, ref, projectOf(flags.project, request), request.Context.Endpoint)
 		if err != nil {
 			return result.Result{}, err
 		}
@@ -526,16 +544,17 @@ type integrationDeleteFlags struct {
 // integrationDelete answers "wso2 intg integration delete <integration>",
 // asking first unless --yes is given.
 //
-// The project is optional: the API resolves it from the integration, whose
-// name is unique across the organization.
+// The question is asked before anything is called. The integration is then
+// resolved in the project in use, so a display name that is another project's
+// ID deletes nothing there.
 func integrationDelete(command *cobra.Command, flags *integrationDeleteFlags) module.Handler {
 	return func(ctx context.Context, request module.Request) (result.Result, error) {
-		id, err := exactlyOneArgument(command.Flags().Args(), "name the integration to delete", "wso2 intg integration list",
+		ref, err := exactlyOneArgument(command.Flags().Args(), "name the integration to delete", "wso2 intg integration list",
 			"Run wso2 intg integration delete <integration>.")
 		if err != nil {
 			return result.Result{}, err
 		}
-		if err := confirmRemoval(ctx, request, &flags.removalFlags, "Delete the integration "+id+
+		if err := confirmRemoval(ctx, request, &flags.removalFlags, "Delete the integration "+ref+
 			", its builds and its deployments? This cannot be undone."); err != nil {
 			return result.Result{}, err
 		}
@@ -543,15 +562,30 @@ func integrationDelete(command *cobra.Command, flags *integrationDeleteFlags) mo
 		if err != nil {
 			return result.Result{}, err
 		}
-		project := projectOf(flags.project, request)
-		if err := client.Delete(ctx, withProject(integrationPath(id), project)); err != nil {
-			return result.Result{}, callFailedNaming(err, "delete the integration "+id, request.Context.Endpoint,
-				integrationListRecovery(project))
+		c, err := resolveIntegration(ctx, client, ref, projectOf(flags.project, request), request.Context.Endpoint)
+		if err != nil {
+			return result.Result{}, err
+		}
+		if err := client.Delete(ctx, withProject(integrationPath(c.ID), c.Project)); err != nil {
+			return result.Result{}, callFailedNaming(err, "delete the integration "+c.ID, request.Context.Endpoint,
+				integrationListRecovery(c.Project))
 		}
 		return result.New(IntegrationRemovalSchema).
-			With("integration", "Integration", id).
+			With("integration", "Integration", c.ID).
 			With("state", "State", "deleting").
 			With(NextField, "Next", "Deletion continues in the background. Run wso2 intg integration list "+
 				"until the integration no longer appears."), nil
 	}
+}
+
+// integrationRef is how a next step or recovery names an integration it
+// resolved: its ID, and --project when it was found outside the context's
+// project. Without it the step would resolve the ID in the context's project
+// first, where it may be another integration's display name. With no project
+// in use, the ID alone is enough, since IDs are unique in the organization.
+func integrationRef(resolved integration, request module.Request) string {
+	if request.Context.Project == "" || resolved.Project == "" || resolved.Project == request.Context.Project {
+		return resolved.ID
+	}
+	return resolved.ID + " --project " + resolved.Project
 }

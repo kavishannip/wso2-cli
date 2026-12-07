@@ -17,10 +17,8 @@
 package main
 
 import (
-	"context"
 	"net/url"
 
-	"github.com/wso2/wso2-cli/modules/intg/internal/platform"
 	"github.com/wso2/wso2-cli/sdk/module"
 	"github.com/wso2/wso2-cli/sdk/result"
 )
@@ -57,28 +55,4 @@ func withIntegrationConsole(report result.Result, request module.Request, projec
 // what it needs for one only when it can.
 func consoleKnown(request module.Request) bool {
 	return request.Context.ConsoleEndpoint != "" && request.Context.OrganizationHandle != ""
-}
-
-// linkProject is the project integrationID is in, for its console link. The
-// API has no read of one integration, so it is the context's project when that
-// project's listing has the integration, else the project the
-// organization-wide listing names. A failed read or no match leaves it empty,
-// so the link is left out and the command's own answer stands.
-func linkProject(ctx context.Context, client platform.Client, request module.Request, integrationID string) string {
-	scopes := []string{request.Context.Project}
-	if request.Context.Project != "" {
-		scopes = append(scopes, "")
-	}
-	for _, project := range scopes {
-		found, err := integrationsOf(ctx, client, project, request.Context.Endpoint)
-		if err != nil {
-			continue
-		}
-		for _, c := range found {
-			if c.ID == integrationID {
-				return c.Project
-			}
-		}
-	}
-	return ""
 }

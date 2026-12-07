@@ -528,3 +528,32 @@ func TestAgentLogsWithALargeTailReadsTheNewestLines(t *testing.T) {
 		t.Errorf("observer query = %v, want the newest %d lines", query, logsQueryLimit)
 	}
 }
+
+// Every command a chat refusal names reads the environment and project the
+// chat went to, not where the pipeline starts.
+func TestChatRefusalsNameTheChatsEnvironmentAndProject(t *testing.T) {
+	scope := " --project demo --env development"
+	for name, answers := range map[string][]stubRoute{
+		"slow agent":            {{status: http.StatusGatewayTimeout, body: "upstream request timeout"}},
+		"gateway never reached": {gatewayUnreachable},
+		"key never accepted":    {{status: http.StatusUnauthorized, body: `{"message":"Invalid API key"}`}},
+		"agent's own refusal":   {{status: http.StatusBadRequest, body: `{"detail":"bad message"}`}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			shortenUpstreamRetry(t, 20*time.Millisecond)
+			shortenKeyPropagation(t)
+			agent := newAgentStub(t, answers...)
+			stub := newProductStub(t, chatRoutes(agent.URL, supportAgent))
+
+			outcome := run(stub.inProject().running("agent", "chat").with("support-agent", "--message", "Hello",
+				"--env", "development"))
+
+			refusal := mustRefuse(t, outcome, "am.chat_failed", problem.CategoryProductService)
+			for _, command := range []string{"wso2 am agent logs support-agent", "wso2 am agent deployment show support-agent"} {
+				if strings.Contains(refusal.Recovery, command) && !strings.Contains(refusal.Recovery, command+scope) {
+					t.Errorf("recovery = %q, want %q to carry%s", refusal.Recovery, command, scope)
+				}
+			}
+		})
+	}
+}

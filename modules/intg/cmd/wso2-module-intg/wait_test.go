@@ -18,6 +18,7 @@ package main
 
 import (
 	"net/http"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -60,7 +61,7 @@ func TestTheWaitingCommandsDeclareALongerDeadline(t *testing.T) {
 // buildWaitRoutes is order-api before and after a build is started: the
 // listing gains b3, which runs and then ends as final.
 func buildWaitRoutes(final string) map[string]stubRoute {
-	return map[string]stubRoute{
+	return withOrdersListing(map[string]stubRoute{
 		"GET /components/order-api/builds": {status: http.StatusOK, body: `{"items":[{"name":"b2","status":"Succeeded"}]}`,
 			then: []stubRoute{{status: http.StatusOK,
 				body: `{"items":[{"name":"b3","status":"Running","trigger":"manual"},{"name":"b2","status":"Succeeded"}]}`}}},
@@ -68,7 +69,7 @@ func buildWaitRoutes(final string) map[string]stubRoute {
 		"/components/order-api/builds/b3": {status: http.StatusOK, body: `{"name":"b3","status":"Running"}`,
 			then: []stubRoute{{status: http.StatusOK, body: `{"name":"b3","status":"` + final +
 				`","image":"registry.example/order-api:b3","commit":"` + fullCommit + `"}`}}},
-	}
+	})
 }
 
 func TestBuildRunWaitFollowsTheNewBuildUntilItSucceeds(t *testing.T) {
@@ -86,7 +87,9 @@ func TestBuildRunWaitFollowsTheNewBuildUntilItSucceeds(t *testing.T) {
 	if next := field(outcome, NextField); !strings.Contains(next, "wso2 intg integration deploy order-api --env <environment> --build b3") {
 		t.Errorf("next = %q, want it to name deploying b3", next)
 	}
-	if stub.paths[0] != "GET "+basePath+"/components/order-api/builds" || stub.paths[1] != "POST "+basePath+"/components/order-api/builds" {
+	listed := slices.Index(stub.paths, "GET "+basePath+"/components/order-api/builds")
+	started := slices.Index(stub.paths, "POST "+basePath+"/components/order-api/builds")
+	if listed < 0 || started != listed+1 {
 		t.Errorf("calls = %v, want the listing read before the build is started", stub.paths)
 	}
 }

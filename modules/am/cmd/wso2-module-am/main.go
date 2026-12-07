@@ -390,7 +390,7 @@ func status(ctx context.Context, request module.Request) (result.Result, error) 
 	// token for the organization is what status reports.
 	if err := client.Get(ctx, orgPath(request)+"/projects?limit=1", nil); err != nil {
 		return result.Result{}, callFailed(err, "list the projects", request.Context.Endpoint,
-			recordProductRecovery)
+			replaceProductRecovery)
 	}
 	next := "Run wso2 project use <project> to select the project the am commands act within."
 	if request.Context.Project != "" {
