@@ -340,3 +340,99 @@ func TestANextStepInTheContextsProjectNamesNoProject(t *testing.T) {
 		t.Errorf("next = %q, want no --project in the context's own project", next)
 	}
 }
+
+// A refusal names the integration the way a next step does: with rh-b
+// selected, a recovery that named caa1's products-api by its ID alone would
+// reach rh-b's products-api-c4e3 instead, or nothing.
+func TestARefusalOutsideTheContextsProjectNamesTheProject(t *testing.T) {
+	unknownBuild := stubRoute{status: http.StatusInternalServerError, body: `{"message":"no such build"}`}
+	linked := `{"kind":"ballerina","endpointLinks":{"wso2/products_mcp:productsApiUrl":"caa1/refunds/rest"}}`
+	for _, c := range []struct {
+		name      string
+		command   []string
+		arguments []string
+		extra     map[string]stubRoute
+		want      string
+	}{
+		{"build show of an unknown build", []string{"integration", "build", "show"},
+			[]string{"products-api", "b9", "--project", "caa1"},
+			map[string]stubRoute{"/components/products-api/builds/b9": unknownBuild},
+			"build list products-api --project caa1"},
+		{"build logs of an unknown build", []string{"integration", "build", "logs"},
+			[]string{"products-api", "b9", "--project", "caa1"},
+			map[string]stubRoute{"/components/products-api/builds/b9": unknownBuild},
+			"build list products-api --project caa1"},
+		{"deploy of an unknown build", []string{"integration", "deploy"},
+			[]string{"products-api", "--env", "development", "--build", "b9", "--project", "caa1"},
+			map[string]stubRoute{"/components/products-api/builds/b9": unknownBuild},
+			"build list products-api --project caa1"},
+		{"link list of a Micro Integrator integration", []string{"integration", "link", "list"},
+			[]string{"products-api", "--project", "caa1"},
+			map[string]stubRoute{"/components/products-api/links": {status: http.StatusOK, body: `{"kind":"mi"}`}},
+			"integration show products-api --project caa1"},
+		{"link delete of links from a workload.yaml", []string{"integration", "link", "delete"},
+			[]string{"products-api", "--configurable", "wso2.products_mcp.productsApiUrl", "--yes", "--project", "caa1"},
+			map[string]stubRoute{"/components/products-api/links": {status: http.StatusOK,
+				body: `{"kind":"ballerina","sourceDefined":true}`}},
+			"build run products-api --project caa1 --wait"},
+		{"link delete the route refuses", []string{"integration", "link", "delete"},
+			[]string{"products-api", "--configurable", "wso2.products_mcp.productsApiUrl", "--yes", "--project", "caa1"},
+			map[string]stubRoute{
+				"/components/products-api/links": {status: http.StatusOK, body: linked},
+				"PUT /components/products-api/link": {status: http.StatusBadRequest,
+					body: `{"error":"Bad Request","code":"ENV_VARS_ONLY","message":"env vars only"}`},
+			},
+			"integration show products-api --project caa1"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			routes := sameNameRoutes()
+			for path, route := range c.extra {
+				routes[path] = route
+			}
+			stub := newPlatformStub(t, routes)
+
+			// build logs reads its gateway before anything else, so every case
+			// records one.
+			outcome := testkit.Run(context.Background(), moduleOptions(), commands().Commands(), testkit.Invocation{
+				Command:   c.command,
+				Arguments: c.arguments,
+				Context: module.Context{Name: "wso2cloud", Endpoint: stub.endpoint(), GatewayEndpoint: stub.endpoint(),
+					Project: "rh-b"},
+				Access: &testkit.Access{Token: "t"},
+			})
+
+			if outcome.Err != nil || outcome.Problem == nil {
+				t.Fatalf("%s was not refused: %v %v", c.name, outcome.Err, outcome.Result)
+			}
+			if !strings.Contains(outcome.Problem.Recovery, c.want) {
+				t.Errorf("recovery = %q, want it to name %q", outcome.Problem.Recovery, c.want)
+			}
+			assertNeverTouched(t, stub, "products-api-c4e3")
+		})
+	}
+}
+
+// build logs of a build with no output yet points at build show the same way.
+func TestBuildLogsWithNoOutputOutsideTheContextsProjectNamesTheProject(t *testing.T) {
+	routes := sameNameRoutes()
+	routes["/components/products-api/builds/b2"] = stubRoute{status: http.StatusOK,
+		body: `{"name":"b2","status":"Running","startedAt":"2026-10-27T10:00:00Z"}`}
+	api := newPlatformStub(t, routes)
+	obs := newStubAt(t, obsPrefix, map[string]stubRoute{"POST " + logsQueryPath: {status: http.StatusOK,
+		body: `{"logs":[],"total":0,"tookMs":1}`}})
+
+	outcome := testkit.Run(context.Background(), moduleOptions(), commands().Commands(), testkit.Invocation{
+		Command:   []string{"integration", "build", "logs"},
+		Arguments: []string{"products-api", "b2", "--project", "caa1"},
+		Context: module.Context{Name: "wso2cloud", Endpoint: api.endpoint(), GatewayEndpoint: obs.endpoint(),
+			Project: "rh-b"},
+		Access: &testkit.Access{Token: "t"},
+	})
+
+	if outcome.Err != nil || outcome.Problem != nil {
+		t.Fatalf("build logs failed: %v %v", outcome.Err, outcome.Problem)
+	}
+	if next := field(outcome, NextField); !strings.Contains(next, "build show products-api --project caa1 b2") {
+		t.Errorf("next = %q, want build show of caa1's products-api", next)
+	}
+}

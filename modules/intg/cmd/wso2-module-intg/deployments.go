@@ -436,7 +436,7 @@ func integrationDeploy(command *cobra.Command, flags *integrationDeployFlags) mo
 			var b build
 			if err := client.Get(ctx, buildPath(integrationID, flags.build), &b); err != nil {
 				return result.Result{}, buildReadFailed(err, "read the build "+flags.build+" of "+integrationID,
-					endpoint, integrationID)
+					endpoint, named)
 			}
 			if b.Status != "Succeeded" || b.Image == "" {
 				return result.Result{}, problem.New(problem.CategoryUsage, "intg.build_not_deployable",
