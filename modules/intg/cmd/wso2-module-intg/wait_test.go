@@ -31,11 +31,13 @@ func fastPolling(t *testing.T) {
 	t.Helper()
 	previous := pollInterval
 	pollInterval = time.Millisecond
-	t.Cleanup(func() { pollInterval = previous })
+	settle := failedSettle
+	failedSettle = 0
+	t.Cleanup(func() { pollInterval, failedSettle = previous, settle })
 }
 
-// The commands that wait declare a deadline the shell honours; the rest keep
-// its default.
+// The commands that wait, and the link commands, whose route is slow, declare
+// a deadline the shell honours; the rest keep its default.
 func TestTheWaitingCommandsDeclareALongerDeadline(t *testing.T) {
 	declared := commands().Declare()
 	for _, command := range declared.Commands {
@@ -44,6 +46,8 @@ func TestTheWaitingCommandsDeclareALongerDeadline(t *testing.T) {
 		switch path {
 		case "integration build run", "integration deploy", "integration promote", "integration redeploy":
 			want = int(waitDeadline / time.Second)
+		case "integration link list", "integration link create", "integration link delete":
+			want = int(linkDeadline / time.Second)
 		}
 		if command.TimeoutSeconds != want {
 			t.Errorf("%q declares %d seconds, want %d", path, command.TimeoutSeconds, want)
@@ -146,7 +150,7 @@ func TestIntegrationDeployWaitFollowsTheNewReleaseUntilItIsActive(t *testing.T) 
 	routes["POST /components/order-api/deployments"] = stubRoute{status: http.StatusOK, body: `{"message":"order-api-r4"}`}
 	stub := newPlatformStub(t, deploymentRoutes(routes))
 
-	outcome := run([]string{"integration", "deploy"}, []string{"order-api", "--env", "development", "--project", "orders",
+	outcome := run([]string{"integration", "deploy"}, []string{"order-api", "--env", "development", "--build", "b2", "--project", "orders",
 		"--wait"}, stub.endpoint(), &testkit.Access{Token: "t"})
 
 	if outcome.Err != nil || outcome.Problem != nil {
@@ -162,7 +166,7 @@ func TestIntegrationDeployWithoutWaitReportsTheRequest(t *testing.T) {
 		"POST /components/order-api/deployments": {status: http.StatusOK, body: `{"message":"order-api-r4"}`},
 	}))
 
-	outcome := run([]string{"integration", "deploy"}, []string{"order-api", "--env", "development", "--project", "orders"},
+	outcome := run([]string{"integration", "deploy"}, []string{"order-api", "--env", "development", "--build", "b2", "--project", "orders"},
 		stub.endpoint(), &testkit.Access{Token: "t"})
 
 	if field(outcome, "status") != "requested" {
@@ -177,7 +181,7 @@ func TestIntegrationDeployWaitReportsAFailedRollout(t *testing.T) {
 	routes["POST /components/order-api/deployments"] = stubRoute{status: http.StatusOK, body: `{"message":"order-api-r4"}`}
 	stub := newPlatformStub(t, deploymentRoutes(routes))
 
-	outcome := run([]string{"integration", "deploy"}, []string{"order-api", "--env", "development", "--project", "orders",
+	outcome := run([]string{"integration", "deploy"}, []string{"order-api", "--env", "development", "--build", "b2", "--project", "orders",
 		"--wait"}, stub.endpoint(), &testkit.Access{Token: "t"})
 
 	assertProblem(t, outcome, "intg.deployment_failed", problem.CategoryProductService)
@@ -379,7 +383,7 @@ func TestIntegrationDeployWaitWithoutAReleaseNameWaitsForANewRelease(t *testing.
 	})
 	stub := newPlatformStub(t, routes)
 
-	outcome := run([]string{"integration", "deploy"}, []string{"order-api", "--env", "development", "--project", "orders",
+	outcome := run([]string{"integration", "deploy"}, []string{"order-api", "--env", "development", "--build", "b2", "--project", "orders",
 		"--wait"}, stub.endpoint(), &testkit.Access{Token: "t"})
 
 	if outcome.Err != nil || outcome.Problem != nil {
@@ -446,4 +450,60 @@ func TestABadRequestPointsAtTheCommandLine(t *testing.T) {
 	if strings.Contains(outcome.Problem.Recovery, "Retry") || !strings.Contains(outcome.Problem.Recovery, "command line") {
 		t.Errorf("recovery = %q, want it to point at the command line", outcome.Problem.Recovery)
 	}
+}
+
+// A rollout whose first apply fails is retried by the platform: the release
+// reads ERROR, then IN_PROGRESS, then ACTIVE, and the wait follows it through.
+func TestIntegrationDeployWaitRidesOutAFailedReadThatTurnsActive(t *testing.T) {
+	fastPolling(t)
+	failedSettle = time.Minute
+	routes := map[string]stubRoute{
+		"GET /components/order-api/deployments?environmentId=development": {status: http.StatusOK,
+			body: activeDeployment, then: []stubRoute{
+				{status: http.StatusOK, body: `{"releaseId":"order-api-r4","deploymentStatusV2":"ERROR"}`},
+				{status: http.StatusOK, body: `{"releaseId":"order-api-r4","deploymentStatusV2":"IN_PROGRESS"}`},
+				{status: http.StatusOK, body: `{"releaseId":"order-api-r4","deploymentStatusV2":"ACTIVE"}`},
+			}},
+		"POST /components/order-api/deployments": {status: http.StatusOK, body: `{"message":"order-api-r4"}`},
+	}
+	stub := newPlatformStub(t, deploymentRoutes(routes))
+
+	outcome := run([]string{"integration", "deploy"}, []string{"order-api", "--env", "development", "--build", "b2", "--project", "orders",
+		"--wait"}, stub.endpoint(), &testkit.Access{Token: "t"})
+
+	if outcome.Err != nil || outcome.Problem != nil {
+		t.Fatalf("integration deploy --wait failed: %v %v", outcome.Err, outcome.Problem)
+	}
+	if field(outcome, "status") != "ACTIVE" {
+		t.Errorf("status = %q, want ACTIVE", field(outcome, "status"))
+	}
+}
+
+// A release that stays ERROR past failedSettle is the deploy's failure.
+func TestIntegrationDeployWaitStopsAtAReleaseThatStaysFailed(t *testing.T) {
+	fastPolling(t)
+	failedSettle = 20 * time.Millisecond
+	routes := rollout("development", "order-api-r4", "ERROR")
+	routes["POST /components/order-api/deployments"] = stubRoute{status: http.StatusOK, body: `{"message":"order-api-r4"}`}
+	stub := newPlatformStub(t, deploymentRoutes(routes))
+
+	outcome := run([]string{"integration", "deploy"}, []string{"order-api", "--env", "development", "--build", "b2", "--project", "orders",
+		"--wait"}, stub.endpoint(), &testkit.Access{Token: "t"})
+
+	assertProblem(t, outcome, "intg.deployment_failed", problem.CategoryProductService)
+}
+
+// A wait that runs out while the release reads ERROR, before failedSettle has
+// passed, still reports the failure: it names the logs, not deployment show.
+func TestIntegrationDeployWaitThatRunsOutOnAFailedReleaseReportsTheFailure(t *testing.T) {
+	fastPolling(t)
+	failedSettle = time.Hour
+	routes := rollout("development", "order-api-r4", "ERROR")
+	routes["POST /components/order-api/deployments"] = stubRoute{status: http.StatusOK, body: `{"message":"order-api-r4"}`}
+	stub := newPlatformStub(t, deploymentRoutes(routes))
+
+	outcome := run([]string{"integration", "deploy"}, []string{"order-api", "--env", "development", "--build", "b2", "--project", "orders",
+		"--wait", "--wait-timeout", "50ms"}, stub.endpoint(), &testkit.Access{Token: "t"})
+
+	assertProblem(t, outcome, "intg.deployment_failed", problem.CategoryProductService)
 }

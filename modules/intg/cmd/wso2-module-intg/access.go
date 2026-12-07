@@ -42,6 +42,7 @@ var declaredScopes = []string{
 	"ipaas:integration:read", "ipaas:integration:create", "ipaas:integration:delete",
 	"ipaas:integration:build", "ipaas:integration:deploy",
 	"ipaas:repository:read", "ipaas:observability:log-read",
+	"ipaas:config:read", "cloud:resource-type:manage",
 }
 
 // clientFor asks the shell for access to the Integration Platform API and

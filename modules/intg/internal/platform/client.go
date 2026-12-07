@@ -59,6 +59,9 @@ type Failure struct {
 	Code string
 	// Message is the API's own description; empty when it stated none.
 	Message string
+	// Reason is the API's machine code for a refusal it codes, such as
+	// "ENV_VARS_ONLY"; empty for most refusals.
+	Reason string
 }
 
 func (f Failure) Error() string {
@@ -136,14 +139,15 @@ func (c Client) do(ctx context.Context, method, path string, body, out any) erro
 	return nil
 }
 
-// failure reads the API's ErrorResponse, {"error": ..., "message": ...}. An
-// answer that states neither still produces a Failure, because the status
-// alone is worth reporting.
+// failure reads the API's ErrorResponse, {"error": ..., "message": ...,
+// "code": ...}. An answer that states none of them still produces a Failure,
+// because the status alone is worth reporting.
 func failure(status int, body []byte) error {
 	var stated struct {
 		Error   string `json:"error"`
 		Message string `json:"message"`
+		Code    string `json:"code"`
 	}
 	_ = json.Unmarshal(body, &stated)
-	return Failure{Status: status, Code: stated.Error, Message: stated.Message}
+	return Failure{Status: status, Code: stated.Error, Message: stated.Message, Reason: stated.Code}
 }

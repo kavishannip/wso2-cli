@@ -93,7 +93,7 @@ func TestDeployWithTheContextsProjectSkipsTheSearch(t *testing.T) {
 		"POST /components/order-api/deployments": {status: http.StatusOK, body: `{"message":"order-api-r4"}`},
 	}))
 
-	outcome := runInProject([]string{"integration", "deploy"}, []string{"order-api", "--env", "development"},
+	outcome := runInProject([]string{"integration", "deploy"}, []string{"order-api", "--env", "development", "--build", "b2"},
 		stub.endpoint(), "orders")
 
 	if outcome.Err != nil || outcome.Problem != nil {
