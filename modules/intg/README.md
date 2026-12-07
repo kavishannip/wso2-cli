@@ -73,7 +73,10 @@ searching the listing for the integration's project. `status` reports it.
 
 The gateway is WSO2 Cloud's observability proxy, which build logs are read
 from. It is presented the same exchanged token as the API: it checks the
-token's signature and organization claims, and no audience.
+token's signature and organization claims, and no audience. A WSO2 Cloud
+context records it by itself at `ws login`, at
+`https://cloud-obs-proxy.obs.dp.<domain>/wso2cloud-obs`, including on a context
+recorded before the module declared a gateway.
 
 ```sh
 ws context apply -f wso2cloud.yaml --use wso2cloud

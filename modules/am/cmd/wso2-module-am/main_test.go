@@ -33,7 +33,7 @@ func accessDeniedWith(denial problem.Problem) *testkit.Access { return &testkit.
 
 func TestStatusReportsAReachableProductAndPointsAtTheProjects(t *testing.T) {
 	stub := newProductStub(t, map[string]stubRoute{
-		"/orgs/acme/projects?limit=1": {http.StatusOK, onePage},
+		"/orgs/acme/projects?limit=1": {status: http.StatusOK, body: onePage},
 	})
 	recording := stub.recording()
 	recording.GatewayEndpoint = stub.observer()
@@ -69,7 +69,7 @@ func TestStatusReportsAReachableProductAndPointsAtTheProjects(t *testing.T) {
 
 func TestStatusWithAContextProjectPointsAtIt(t *testing.T) {
 	stub := newProductStub(t, map[string]stubRoute{
-		"/orgs/acme/projects": {http.StatusOK, onePage},
+		"/orgs/acme/projects": {status: http.StatusOK, body: onePage},
 	})
 	recording := stub.recording()
 	recording.Project = "support"
@@ -83,8 +83,9 @@ func TestStatusWithAContextProjectPointsAtIt(t *testing.T) {
 	if got, _ := field(outcome, "project"); got != "support" {
 		t.Errorf("project = %q, want the context's", got)
 	}
-	if next, _ := field(outcome, NextField); !strings.Contains(next, "support") {
-		t.Errorf("next = %q, want the context's project", next)
+	if next, _ := field(outcome, NextField); !strings.Contains(next, "wso2 am agent list") ||
+		!strings.Contains(next, "support") {
+		t.Errorf("next = %q, want the agents of the context's project", next)
 	}
 }
 
@@ -107,7 +108,7 @@ func TestStatusOfAnUnreachableProductIsRefused(t *testing.T) {
 
 	outcome := run(invocation{command: []string{"status"}, context: recording, access: granted()})
 
-	mustRefuse(t, outcome, "am.unreachable", problem.CategoryUnreachable)
+	_ = mustRefuse(t, outcome, "am.unreachable", problem.CategoryUnreachable)
 }
 
 func TestStatusMapsEachRefusalKeepingTheProductsWords(t *testing.T) {
@@ -124,7 +125,7 @@ func TestStatusMapsEachRefusalKeepingTheProductsWords(t *testing.T) {
 	} {
 		t.Run(fmt.Sprint(tc.status), func(t *testing.T) {
 			stub := newProductStub(t, map[string]stubRoute{
-				"/orgs/acme/projects": {tc.status, `{"message":"said by the product","code":"X"}`},
+				"/orgs/acme/projects": {status: tc.status, body: `{"message":"said by the product","code":"X"}`},
 			})
 
 			outcome := run(invocation{command: []string{"status"}, context: stub.recording(), access: granted()})
@@ -138,7 +139,7 @@ func TestStatusMapsEachRefusalKeepingTheProductsWords(t *testing.T) {
 }
 
 func TestStatusSendsDefaultWhenTheContextNamesNoOrganization(t *testing.T) {
-	stub := newProductStub(t, map[string]stubRoute{"/orgs/default/projects": {http.StatusOK, onePage}})
+	stub := newProductStub(t, map[string]stubRoute{"/orgs/default/projects": {status: http.StatusOK, body: onePage}})
 	recording := stub.recording()
 	recording.OrganizationID = ""
 
@@ -158,7 +159,7 @@ func TestStatusPassesTheShellsDenialThrough(t *testing.T) {
 	outcome := run(invocation{command: []string{"status"}, context: stub.recording(),
 		access: accessDeniedWith(denial)})
 
-	mustRefuse(t, outcome, "auth.login_required", problem.CategoryAuthPolicy)
+	_ = mustRefuse(t, outcome, "auth.login_required", problem.CategoryAuthPolicy)
 	if len(stub.requests()) != 0 {
 		t.Errorf("the stub was called: %v", stub.requests())
 	}
