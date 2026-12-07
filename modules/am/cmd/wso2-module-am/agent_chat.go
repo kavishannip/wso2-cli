@@ -244,11 +244,11 @@ func agentChat(command *cobra.Command, flags *chatFlags) module.Handler {
 		if err != nil {
 			return result.Result{}, problem.New(problem.CategoryUnreachable, "am.unreachable",
 				"the agent "+agentName+" could not be reached at "+endpoint).
-				WithRecovery("Check that this machine can reach that URL, then run " + show + " to see whether " +
-					"it still runs.")
+				WithRecovery("Check that this machine can reach that URL, then run " + show + " --env " + environment +
+					" to see whether it still runs.")
 		}
 		if answer.Status < 200 || answer.Status > 299 {
-			return result.Result{}, chatRefused(agentName, endpoint, show, answer, key)
+			return result.Result{}, chatRefused(agentName, endpoint, " --project "+project+" --env "+environment, answer, key)
 		}
 		reply, replySession := readReply(answer)
 		if replySession != "" {
@@ -320,7 +320,13 @@ func issueTestKey(ctx context.Context, client agentmanager.Client, request modul
 // chatRefused states an agent's refusal of a message, quoting the start of
 // what it answered. The key is not quoted: the answer is the agent's, and the
 // key was only ever in the request.
-func chatRefused(agentName, endpoint, show string, answer agentmanager.Answer, key issuedKey) error {
+// chatRefused states an answer that is not the agent's reply. scope is the
+// --project and --env the chat went to, which every command it names carries,
+// so the user looks where the message went rather than where the pipeline
+// starts.
+func chatRefused(agentName, endpoint, scope string, answer agentmanager.Answer, key issuedKey) error {
+	show := "wso2 am agent deployment show " + agentName + scope
+	logs := "wso2 am agent logs " + agentName + scope
 	excerpt := strings.TrimSpace(string(answer.Body))
 	if len(excerpt) > excerptLength {
 		excerpt = excerpt[:excerptLength] + "..."
@@ -332,20 +338,18 @@ func chatRefused(agentName, endpoint, show string, answer agentmanager.Answer, k
 	if excerpt != "" {
 		words += ": " + excerpt
 	}
-	recovery := "Run " + show + " to see whether it runs, then wso2 am agent logs " + agentName +
-		" to see what it logged."
+	recovery := "Run " + show + " to see whether it runs, then " + logs + " to see what it logged."
 	if answer.Status == http.StatusGatewayTimeout && upstreamUnreachable(answer) {
 		recovery = "The agent got the message but did not answer in time, and may still act on it, so it was " +
-			"not sent again. Run wso2 am agent logs " + agentName + " to see what it did before you send it again."
+			"not sent again. Run " + logs + " to see what it did before you send it again."
 	} else if upstreamUnreachable(answer) {
 		recovery = "The agent's gateway could not reach the agent within " + upstreamRetryWindow.String() +
-			"; a deploy may still be starting it. Run " + show + " and wso2 am agent logs " + agentName +
-			" to see whether it started, then run this command again."
+			"; a deploy may still be starting it. Run " + show + " and " + logs + " to see whether it started, " +
+			"then run this command again."
 	}
 	if answer.Status == http.StatusUnauthorized {
 		recovery = "The agent's gateway did not accept the test API key within " + keyPropagationWindow.String() +
-			". Run wso2 am agent deployment show " + agentName + " to check its gateway status, then run this " +
-			"command again."
+			". Run " + show + " to check its gateway status, then run this command again."
 		if key.GatewayConnected != nil && !*key.GatewayConnected {
 			recovery = "The agent's gateway is not connected, so it has not loaded the test API key. Run this " +
 				"command again once the gateway reconnects."
