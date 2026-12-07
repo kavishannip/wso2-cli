@@ -577,3 +577,15 @@ func integrationDelete(command *cobra.Command, flags *integrationDeleteFlags) mo
 				"until the integration no longer appears."), nil
 	}
 }
+
+// integrationRef is how a next step or recovery names an integration it
+// resolved: its ID, and --project when it was found outside the context's
+// project. Without it the step would resolve the ID in the context's project
+// first, where it may be another integration's display name. With no project
+// in use, the ID alone is enough, since IDs are unique in the organization.
+func integrationRef(resolved integration, request module.Request) string {
+	if request.Context.Project == "" || resolved.Project == "" || resolved.Project == request.Context.Project {
+		return resolved.ID
+	}
+	return resolved.ID + " --project " + resolved.Project
+}
