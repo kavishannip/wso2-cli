@@ -13,7 +13,7 @@ to plan and implement a product module. For example, give your agent this prompt
 
 ```text
 Use $new-product-module to implement the <namespace> product module from issue #<number>.
-Run its tests and verify the commands through ./bin/ws.
+Run its tests and verify the commands through ./bin/choreo.
 ```
 
 The steps below show how to build a module manually.
@@ -176,11 +176,11 @@ stop carrying a `--scope` flag.
 ```sh
 export CHOREO_HOME=$(mktemp -d)    # keeps your own setup untouched
 make install-module NAMESPACE=abc
-./bin/ws abc --help
-./bin/ws abc status
+./bin/choreo abc --help
+./bin/choreo abc status
 ```
 
-`install-module` builds a shell at `./bin/ws` and installs your module into it
+`install-module` builds a shell at `./bin/choreo` and installs your module into it
 as a pinned development version. Use that binary, not the CLI on your `PATH`.
 
 This step is not optional polish. The test kit is a conforming peer, not the
@@ -193,12 +193,12 @@ while you can still fix it.
 To exercise a real product, create a context and record yours:
 
 ```sh
-./bin/ws context create local --issuer https://idp.example/oauth2/token \
+./bin/choreo context create local --issuer https://idp.example/oauth2/token \
   --client-id <client-id> --use
-./bin/ws context product add abc --url https://abc.example.com \
+./bin/choreo context product add abc --url https://abc.example.com \
   --audience <audience> --scopes abc:things:read
-./bin/ws login
-./bin/ws abc list
+./bin/choreo login
+./bin/choreo abc list
 ```
 
 Replace the issuer, client ID, product URL, audience, and scopes with values
@@ -295,7 +295,7 @@ choreo product update abc
 - [ ] Every audience and scope in both `module.json` and `module.Options`
 - [ ] No handler writes to standard output
 - [ ] Failures return a `problem.Problem` with a category you chose
-- [ ] Installed locally and run under `./bin/ws`
+- [ ] Installed locally and run under `./bin/choreo`
 - [ ] `make test-module NAMESPACE=abc` and `./scripts/acceptance.sh` pass
 
 When something is refused, [troubleshoot a

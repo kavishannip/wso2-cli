@@ -85,7 +85,7 @@ every pull request would break in a tag rather than in the change that broke it.
 Each archive contains, at its root and in no subdirectory:
 
 - the shell binary, named at build time by `CLI_NAME` and `choreo` by default
-  (`ws.exe` on Windows)
+  (`choreo.exe` on Windows)
 - `LICENSE`
 - `NOTICE`
 

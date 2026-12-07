@@ -410,11 +410,20 @@ remove_old_profile_lines() {
 		backup="${profile}.choreo-old-cli.$(date +%Y%m%d%H%M%S).bak"
 		cp -p "$profile" "$backup"
 		staged="${profile}.choreo-install.$$"
+		# The two comments go only beside a line that goes, so a block the
+		# person commented out keeps its markers.
 		awk -v dir="export CHOREO_DIR=${root}" -v path="export PATH=${root}/bin:\$PATH" \
 			-v completion="${OLD_COMPLETION_LINE}" '
-			$0 == dir || $0 == path || $0 == completion { next }
-			$0 == "# choreo cli" || $0 == "# choreo cli end" { next }
-			{ print }' "$profile" >"$staged"
+			function ours(line) { return line == dir || line == path || line == completion }
+			{ line[NR] = $0 }
+			END {
+				for (n = 1; n <= NR; n++) {
+					if (ours(line[n])) continue
+					if (line[n] == "# choreo cli" && n < NR && ours(line[n + 1])) continue
+					if (line[n] == "# choreo cli end" && n > 1 && ours(line[n - 1])) continue
+					print line[n]
+				}
+			}' "$profile" >"$staged"
 		mv "$staged" "$profile"
 		printf 'Removed the earlier Choreo CLI'"'"'s lines from %s (a copy is at %s).\n' "$profile" "$backup"
 	done

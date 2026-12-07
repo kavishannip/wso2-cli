@@ -25,7 +25,7 @@ no shell that exists can launch it.
 # From the repository root.
 make build-module NAMESPACE=intg
 make test-module NAMESPACE=intg
-make install-module NAMESPACE=intg   # then ./bin/ws intg status
+make install-module NAMESPACE=intg   # then ./bin/choreo intg status
 ```
 
 The workspace composes this module with the SDK from source, so a change to the

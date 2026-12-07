@@ -10,8 +10,8 @@ export CHOREO_HOME=$(mktemp -d)
 make install-module NAMESPACE=<namespace>
 ```
 
-This builds `./bin/ws` locally. The command tables below use `choreo`, the default
-name of a released CLI; use `./bin/ws` when checking a local module.
+This builds `./bin/choreo` locally. The command tables below use `choreo`, the default
+name of a released CLI; use `./bin/choreo` when checking a local module.
 
 The shell prints an error code in parentheses. Find it below. For field
 details, see the [module manifest](../reference/module-manifest.md) and

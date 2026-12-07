@@ -243,3 +243,33 @@ func TestInstallScriptLeavesAStateRootThisCliWrote(t *testing.T) {
 		t.Errorf(".auth was removed from a state root that is not the earlier CLI's: %v", err)
 	}
 }
+
+// A person who commented the earlier installer's lines out keeps them as they
+// are: only lines that match exactly go, and the comments around a block only
+// with it.
+func TestInstallScriptLeavesACommentedOutEarlierBlockAlone(t *testing.T) {
+	install := newInstallHarness(t)
+	plantOldChoreoCli(t, install)
+	profile := "# existing profile\n" +
+		"# choreo cli\n" +
+		"# export CHOREO_DIR=" + install.stateRoot + "\n" +
+		"# export PATH=" + install.stateRoot + "/bin:$PATH\n" +
+		"# [ -f $CHOREO_DIR/bin/choreo-completion ] && source $CHOREO_DIR/bin/choreo-completion\n" +
+		"# choreo cli end\n"
+	if err := os.WriteFile(install.profilePath, []byte(profile), 0o644); err != nil {
+		t.Fatalf("writing the profile returned %v", err)
+	}
+	answerWith(t, install, "y")
+
+	stdout, stderr, err := install.run()
+	if err != nil {
+		t.Fatalf("install.sh failed: %v\nstdout:\n%s\nstderr:\n%s", err, stdout, stderr)
+	}
+	got := install.readProfile(t)
+	if !strings.HasPrefix(got, profile) {
+		t.Errorf("the commented-out block changed:\n%s", got)
+	}
+	if backups, _ := filepath.Glob(install.profilePath + ".choreo-old-cli.*"); len(backups) != 0 {
+		t.Errorf("a backup was written though no line was removed: %v", backups)
+	}
+}

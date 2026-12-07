@@ -36,7 +36,7 @@ Write decisions in issues as prose. The third column locates their implementatio
 
 Tickets are titled `feat(<ns>): <what a user can now do>`.
 
-1. **Tracer bullet** (unblocked): scaffold, `status`, and one read-only `list` command calling the product API with brokered access, installed and run under `./bin/ws`. This proves namespace, manifest, audience and scope declaration, client and test seam together.
+1. **Tracer bullet** (unblocked): scaffold, `status`, and one read-only `list` command calling the product API with brokered access, installed and run under `./bin/choreo`. This proves namespace, manifest, audience and scope declaration, client and test seam together.
 2. **One ticket per command group** (blocked by 1): each adds its `list`/`create`/… verbs with their tests. Groups that don't share code run in parallel.
 3. **Cross-cutting behaviour** such as pagination or provider checks: its own ticket if more than one group needs it; it blocks those groups.
 4. **Release** (blocked by all): `make gate-module`, then a prerelease tag. Label `ready-for-human`, because pushing a tag publishes.

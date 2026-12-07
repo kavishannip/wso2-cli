@@ -67,7 +67,11 @@ func TestInstallScriptInstallsTheShellAndWiresThePath(t *testing.T) {
 
 	// The point of installing a binary is being able to run it. A file with the
 	// right name that cannot execute would satisfy every assertion above.
-	reported, runErr := exec.Command(binary, "version").CombinedOutput()
+	// Run with a state root of its own: with the developer's environment it
+	// would write its run log into their real ~/.choreo.
+	run := exec.Command(binary, "version")
+	run.Env = shellEnvironment(t.TempDir())
+	reported, runErr := run.CombinedOutput()
 	if runErr != nil {
 		t.Fatalf("the installed binary did not run: %v\noutput:\n%s", runErr, reported)
 	}
@@ -154,7 +158,9 @@ func TestInstallScriptInstallsAPinnedVersion(t *testing.T) {
 		t.Fatalf("install.sh failed for a pinned version: %v\nstdout:\n%s\nstderr:\n%s", err, stdout, stderr)
 	}
 
-	reported, runErr := exec.Command(filepath.Join(install.stateRoot, "bin", "choreo"), "version").CombinedOutput()
+	run := exec.Command(filepath.Join(install.stateRoot, "bin", "choreo"), "version")
+	run.Env = shellEnvironment(t.TempDir())
+	reported, runErr := run.CombinedOutput()
 	if runErr != nil {
 		t.Fatalf("the installed binary did not run: %v", runErr)
 	}
