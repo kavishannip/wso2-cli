@@ -209,7 +209,7 @@ func commands() *cobratree.Tree {
 		"The environment to deploy to; wso2 intg environment list shows the ids.")
 	integrationDeployCommand.Flags().StringVar(&deployFlags.build, "build", "",
 		"A succeeded build whose image to deploy; wso2 intg integration build list shows the names. "+
-			"Defaults to the integration's current image.")
+			"Required once a build has succeeded; until then the integration's current image is deployed.")
 	integrationDeployCommand.Flags().StringVar(&deployFlags.project, "project", "", integrationProjectUsage)
 	markRequired(integrationDeployCommand, "env")
 	deployFlags.bind(integrationDeployCommand, "the new release is running")
@@ -291,6 +291,41 @@ func commands() *cobratree.Tree {
 	deploymentCommand.AddCommand(deploymentListCommand, deploymentShowCommand)
 	integrationCommand.AddCommand(deploymentCommand)
 
+	linkCommand := newCommand("link", "Work with the links that fill an integration's configurables with its project's other endpoints.",
+		"wso2 intg integration link list <integration>",
+		"wso2 intg integration link create <integration> --configurable <key> --endpoint <integration>/<endpoint>")
+	linkListCommand := newCommand("list <integration>",
+		"List the endpoints an integration can be linked to, and its configurables linked to them.",
+		"wso2 intg integration link list <integration>")
+	cobratree.ResultFields(linkListCommand, "count", "rows", "editable", "needsDeploy", NextField)
+	linkListFlags := &projectFlag{}
+	linkListFlags.bind(linkListCommand,
+		"The project the integration is in. Defaults to the context's project, or the one the integration listing reports.")
+	cobratree.WithTimeout(linkListCommand, linkDeadline)
+	linkCreateCommand := newCommand("create <integration>",
+		"Create a link that fills a configurable with another integration's endpoint in the same project.",
+		"wso2 intg integration link create <integration> --configurable <key> --endpoint <integration>/<endpoint>")
+	cobratree.ResultFields(linkCreateCommand, "integration", "configurable", "endpoint", "applied", NextField)
+	linkCreateFlagsValue := &linkCreateFlags{}
+	linkCreateFlagsValue.bind(linkCreateCommand,
+		"The configurable to fill with the endpoint's address, by its dotted key, such as wso2.products_mcp.productsApiUrl.")
+	linkCreateCommand.Flags().StringVar(&linkCreateFlagsValue.endpoint, "endpoint", "",
+		"The endpoint to link to, as <integration>/<endpoint>; the endpoint part may be left out when the "+
+			"integration has only one.")
+	markRequired(linkCreateCommand, "configurable", "endpoint")
+	cobratree.WithTimeout(linkCreateCommand, linkDeadline)
+	linkDeleteCommand := newCommand("delete <integration>",
+		"Remove the link that fills a configurable of an integration with another integration's endpoint.",
+		"wso2 intg integration link delete <integration> --configurable <key>")
+	cobratree.ResultFields(linkDeleteCommand, "integration", "configurable", "endpoint", "applied", NextField)
+	linkDeleteFlagsValue := &linkDeleteFlags{}
+	linkDeleteFlagsValue.linkFlags.bind(linkDeleteCommand, "The configurable to unlink, by its dotted key.")
+	linkDeleteFlagsValue.removalFlags.bind(linkDeleteCommand)
+	markRequired(linkDeleteCommand, "configurable")
+	cobratree.WithTimeout(linkDeleteCommand, linkDeadline)
+	linkCommand.AddCommand(linkListCommand, linkCreateCommand, linkDeleteCommand)
+	integrationCommand.AddCommand(linkCommand)
+
 	return cobratree.New(root).
 		Handle(statusCommand, status).
 		Handle(projectListCommand, projectList(projectListCommand)).
@@ -312,7 +347,10 @@ func commands() *cobratree.Tree {
 		Handle(environmentListCommand, environmentList(environmentListCommand)).
 		Handle(deploymentListCommand, deploymentList(deploymentListCommand, deploymentListFlags)).
 		Handle(deploymentShowCommand, deploymentShow(deploymentShowCommand, showDeploymentFlags)).
-		Handle(integrationLogsCommand, integrationLogs(integrationLogsCommand, integrationLogsFlagsValue))
+		Handle(integrationLogsCommand, integrationLogs(integrationLogsCommand, integrationLogsFlagsValue)).
+		Handle(linkListCommand, linkList(linkListCommand, linkListFlags)).
+		Handle(linkCreateCommand, linkCreate(linkCreateCommand, linkCreateFlagsValue)).
+		Handle(linkDeleteCommand, linkDelete(linkDeleteCommand, linkDeleteFlagsValue))
 }
 
 // projectFields and buildFields are the members of the results more than one

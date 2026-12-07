@@ -125,11 +125,14 @@ before anything is called.
 | `wso2 intg environment list` | Lists the organization's environments: ID, display name, whether it is production, and data plane. Every command that takes an environment accepts its ID or its display name, and refuses an unknown one naming the IDs. |
 | `wso2 intg integration deployment list <integration> [--project <project>]` | Lists what an integration runs in every environment: status, release, build, commit and when it was deployed, or `not deployed`. |
 | `wso2 intg integration deployment show <integration> --env <environment> [--project <project>]` | Shows what an integration runs in one environment, with its schedule when it is an automation. |
-| `wso2 intg integration deploy <integration> --env <environment> [--build <build>] [--project <project>]` | Deploys the integration's current image, or a succeeded build's, to the environment where the project's deployment pipeline starts; other environments are refused with `intg.not_pipeline_entry`, naming the deploy and the promotion to run instead. A build that did not succeed or has no image is refused with `intg.build_not_deployable`, because the API would silently deploy the current image instead. The deploy names the project the integration was resolved in. |
+| `wso2 intg integration deploy <integration> --env <environment> [--build <build>] [--project <project>]` | Deploys a succeeded build's image to the environment where the project's deployment pipeline starts; other environments are refused with `intg.not_pipeline_entry`, naming the deploy and the promotion to run instead. A build that did not succeed or has no image is refused with `intg.build_not_deployable`, because the API would silently deploy the current image instead. `--build` may be left out only until a build succeeds, and then the current image is deployed; after that the platform refuses a deploy that names no build, so as not to release a build nobody chose, and the module refuses it first with `intg.build_required`, naming the newest succeeded build. The deploy names the project the integration was resolved in. |
 | `wso2 intg integration promote <integration> --from <environment> --to <environment> [--project <project>]` | Promotes the release running in one environment to another along the project's pipeline, looking up the release and the pipeline itself. Nothing deployed in `--from` is `intg.not_deployed`; a hop the pipeline refuses is `intg.promotion_refused`. |
 | `wso2 intg integration stop <integration> --env <environment> [--project <project>]` | Stops the integration in one environment, keeping its deployment. |
 | `wso2 intg integration redeploy <integration> --env <environment> [--project <project>]` | Restarts the release deployed in one environment, or starts it again after a stop. |
 | `wso2 intg integration logs <integration> --env <environment> [--since <duration>] [--tail <n>] [--project <project>]` | Shows what an integration logs in one environment: the newest 100 lines of the last hour unless `--since` and `--tail` say otherwise, oldest first. `--tail 0` shows every line in the window, up to 1000. It is the observability proxy's log query, scoped to the integration, its project and the environment, the same query build logs uses for a build. |
+| `wso2 intg integration link list <integration> [--project <project>]` | Lists the endpoints of the project's other integrations that the integration can be linked to, one row each, with the configurable linked to it and the environments it cannot be linked in, with the platform's reason. A link whose endpoint is no longer offered keeps its row. `editable` is `no` when the integration's links come from the `workload.yaml` of its source; `needsDeploy` names the environment whose release does not yet run with them. Another project's endpoints are left out: they are reached through the gateway, which a link is not. |
+| `wso2 intg integration link create <integration> --configurable <key> --endpoint <integration>[/<endpoint>] [--project <project>]` | Fills a string configurable, named by its dotted key such as `wso2.products_mcp.productsApiUrl`, with the address of another integration's endpoint in the same project, in every environment. The endpoint part may be left out when the target has one endpoint; several are `intg.endpoint_ambiguous`, naming them, and none `intg.endpoint_not_found`. An endpoint that cannot be linked where the project's pipeline starts is `intg.endpoint_not_ready`, with the platform's reason. It writes and stops: `applied` is `now`, `next-deploy`, `first-deploy` or `unchanged`, and `next` names the deploy when one is needed, with the newest succeeded build as its `--build`. A configurable already linked elsewhere is switched without asking. |
+| `wso2 intg integration link delete <integration> --configurable <key> [--yes] [--project <project>]` | Removes the link that fills a configurable from an endpoint, asking first unless `--yes` is given, as `project delete` does. A configurable no endpoint fills is `intg.link_not_found`, refused before asking, because the platform's unlink would also clear a resource link. |
 
 `integration build run`, `integration deploy`, `integration promote` and
 `integration redeploy` take `--wait`, which
@@ -145,8 +148,10 @@ first.
   same moment, are `intg.build_ambiguous`, naming both. A build that does not
   succeed is `intg.build_failed`, naming its logs.
 - `integration deploy --wait` and `integration promote --wait` follow the target
-  environment until the new release is `ACTIVE`. One that ends `ERROR` or
-  `SUSPENDED` is `intg.deployment_failed`, naming the integration's logs.
+  environment until the new release is `ACTIVE`. One that stays `ERROR` or
+  `SUSPENDED` for 90 seconds is `intg.deployment_failed`, naming the
+  integration's logs: the platform retries a rollout whose first apply failed,
+  so a release can read `ERROR` and then go on to `ACTIVE`.
   Without `--wait`, their result's `status` is `requested`.
 - `integration redeploy --wait` follows the environment until its release is
   `ACTIVE` again. A stopped release reads `SUSPENDED` until it starts, so only
@@ -165,6 +170,19 @@ are `intg.not_authorized`, and a 403 on promote `intg.promotion_refused`, both
 exit class 77; 402 is `intg.plan_limit`; 404 is `intg.not_found`; other
 refusals are `intg.call_failed`; no answer at all is
 `intg.deployment_unreachable`.
+
+The link commands add two refusals of their own. A Micro Integrator
+integration is `intg.link_not_supported`: only an integration built with
+`wso2-integrator` can be linked to an endpoint. An integration whose links come
+from the `workload.yaml` of its source is `intg.link_source_defined`, naming the
+rebuild to run after editing that file.
+
+The link route reloads the integration's links and build on every call, which
+on WSO2 Cloud can take about 30 seconds, as long as the gateway waits. The link
+commands allow each call two minutes and declare a five-minute deadline to the
+shell. A write answered with a 5xx, or not answered, is checked against the
+links read afterwards: it is reported done when they show the state asked for,
+since the route can finish after the gateway gives up.
 
 ## What this module must not do
 

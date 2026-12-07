@@ -1,0 +1,173 @@
+// Copyright (c) 2026, WSO2 LLC. (https://www.wso2.com).
+//
+// WSO2 LLC. licenses this file to you under the Apache License,
+// Version 2.0 (the "License"); you may not use this file except
+// in compliance with the License.
+// You may obtain a copy of the License at
+//
+// http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing,
+// software distributed under the License is distributed on an
+// "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+// KIND, either express or implied.  See the License for the
+// specific language governing permissions and limitations
+// under the License.
+
+// Command wso2-module-am is the WSO2 CLI product module for WSO2 Agent
+// Management.
+//
+// It is built against the public SDK alone and imports no shell package, which
+// is what lets it be released, installed, and updated on its own schedule.
+//
+// The shell owns rendering. A handler returns semantic fields in presentation
+// order and never prints: the same handler answers a table run and a JSON run,
+// and the field order here is the order both follow. See
+// docs/adr/0003-shell-owned-output.md.
+package main
+
+import (
+	"context"
+	"fmt"
+	"os"
+	"strings"
+
+	"github.com/spf13/cobra"
+
+	"github.com/wso2/wso2-cli/sdk/cobratree"
+	"github.com/wso2/wso2-cli/sdk/module"
+	"github.com/wso2/wso2-cli/sdk/result"
+)
+
+// Namespace is the product namespace this module owns. It is the first word of
+// every command the module answers.
+const Namespace = "am"
+
+// StatusSchema identifies the semantic shape of this module's status result.
+// The shell renders it without interpreting it, so a consumer of JSON output
+// can rely on the name to know what the fields mean.
+const StatusSchema = "am.status/v1"
+
+// NextField is the field name the shell renders as a trailing next-step line.
+// Every result this module returns ends with it, so a user is never left
+// wondering what to run.
+const NextField = "next"
+
+// AgentManagementAudience is the logical name of the Agent Management API this
+// module asks the shell for access to. It is the same against every
+// deployment: a context maps it to whatever the deployment binds tokens to,
+// which on WSO2 Cloud is the shared resource server urn:wso2:cloud.
+const AgentManagementAudience = "agent-management"
+
+// moduleVersion is this module's own release version. A release injects it:
+//
+//	go build -ldflags "-X main.moduleVersion=0.1.0"
+//
+// It moves independently of the shell, protocol, and SDK versions.
+var moduleVersion = "0.0.0-dev"
+
+func main() {
+	// Standard output carries protocol frames only. Anything this process wants
+	// to say goes to standard error, where the shell captures it as bounded
+	// diagnostics. See docs/adr/0002-module-transport.md.
+	//
+	// The tree is served, not its commands: Serve declares the tree to the
+	// shell as well, which is what lets the shell answer --help, name a
+	// mistyped command, and parse this module's flags before it is launched.
+	if err := commands().Serve(context.Background(), moduleOptions()); err != nil {
+		fmt.Fprintf(os.Stderr, "wso2-module-am: %v\n", err)
+		os.Exit(1)
+	}
+}
+
+// moduleOptions describe this module to the SDK.
+//
+// The audience here and in module.json must stay equal: the shell intersects a
+// runtime request with what the module declared at installation. AuthScopes
+// are the WSO2 Cloud permissions the commands ask for, which module.json also
+// states as the product's scopes.
+func moduleOptions() module.Options {
+	return module.Options{
+		Namespace:     Namespace,
+		Version:       moduleVersion,
+		AuthAudiences: []string{AgentManagementAudience},
+		AuthScopes:    declaredScopes,
+	}
+}
+
+// commands builds this module's command tree and binds each command to its
+// handler.
+//
+// Positional arguments are counted in the handler, never through
+// cobra.Command.Args: the SDK parses flags but does not run Args validators,
+// so one set here would never be consulted.
+func commands() *cobratree.Tree {
+	root := newCommand(Namespace, "Manage agents on WSO2 Agent Management.", "wso2 am status")
+	statusCommand := newCommand("status", "Report whether Agent Management answers, and what to run first.",
+		"wso2 am status")
+	cobratree.ResultFields(statusCommand, "endpoint", "organization", "project", "observer", "reachable",
+		NextField)
+	root.AddCommand(statusCommand)
+
+	// Projects are the shell's (ws project, ADR 0028), so this module has no
+	// project group: a command that acts within one takes --project, which
+	// defaults to the context's.
+	return cobratree.New(root).Handle(statusCommand, status)
+}
+
+// newCommand declares one command with its help examples, one runnable line
+// each, which the shell shows on the command's help page and names in the
+// recovery when a required flag is missing.
+func newCommand(use, short string, examples ...string) *cobra.Command {
+	return &cobra.Command{Use: use, Short: short, Example: strings.Join(examples, "\n")}
+}
+
+// organizationOf is the organization status reports: the context's when it
+// names one. A WSO2 Cloud context names none, and Agent Manager acts in the
+// organization the token was issued for, which ws whoami shows.
+func organizationOf(request module.Request) string {
+	if request.Context.OrganizationID != "" {
+		return request.Context.OrganizationID
+	}
+	return "the signed-in one"
+}
+
+// status answers "wso2 am status".
+//
+// Without a recorded product it answers from the context alone, so it says
+// how to record one. With one, it reads a single project, the cheapest call
+// that proves the API answers and this context's access is accepted.
+func status(ctx context.Context, request module.Request) (result.Result, error) {
+	observer := "not recorded"
+	if request.Context.GatewayEndpoint != "" {
+		observer = request.Context.GatewayEndpoint
+	}
+	report := func(endpoint, reachable, next string) result.Result {
+		return result.New(StatusSchema).
+			With("endpoint", "Endpoint", endpoint).
+			With("organization", "Organization", organizationOf(request)).
+			With("project", "Project", orDash(request.Context.Project)).
+			With("observer", "Observer", observer).
+			With("reachable", "Reachable", reachable).
+			With(NextField, "Next", next)
+	}
+	if request.Context.Endpoint == "" {
+		return report("-", "not checked", recordProductRecovery), nil
+	}
+	client, err := clientFor(ctx, request)
+	if err != nil {
+		return result.Result{}, err
+	}
+	// The answer itself is not read: that the API answered this context's
+	// token for the organization is what status reports.
+	if err := client.Get(ctx, orgPath(request)+"/projects?limit=1", nil); err != nil {
+		return result.Result{}, callFailed(err, "list the projects", request.Context.Endpoint,
+			recordProductRecovery)
+	}
+	next := "Run wso2 project use <project> to select the project the am commands act within."
+	if request.Context.Project != "" {
+		next = "Agent Management answers for the " + request.Context.Project + " project. Run wso2 project " +
+			"current to see it."
+	}
+	return report(request.Context.Endpoint, "yes", next), nil
+}

@@ -47,12 +47,16 @@ type stubRoute struct {
 // method, path, body and token each call reached it with.
 type platformStub struct {
 	*httptest.Server
-	prefix    string
-	method    string
-	path      string
-	query     string
-	paths     []string
-	body      []byte
+	prefix string
+	method string
+	path   string
+	query  string
+	paths  []string
+	body   []byte
+	// write is the last call that was not a read, and written its body, for
+	// a command that reads again after it writes.
+	write     string
+	written   []byte
 	presented string
 	calls     int
 }
@@ -78,6 +82,9 @@ func newStubAt(t *testing.T, prefix string, routes map[string]stubRoute) *platfo
 		stub.method, stub.path, stub.query = r.Method, r.URL.EscapedPath(), r.URL.RawQuery
 		stub.paths = append(stub.paths, r.Method+" "+r.URL.EscapedPath())
 		stub.body, _ = io.ReadAll(r.Body)
+		if r.Method != http.MethodGet {
+			stub.write, stub.written = r.Method+" "+r.URL.EscapedPath()+"?"+r.URL.RawQuery, stub.body
+		}
 		stub.presented = r.Header.Get("Authorization")
 		relative := strings.TrimPrefix(r.URL.EscapedPath(), prefix)
 		route, found := routes[r.Method+" "+relative+"?"+r.URL.RawQuery]
