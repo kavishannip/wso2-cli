@@ -121,6 +121,17 @@ before anything is called.
 | `wso2 intg integration redeploy <integration> --env <environment>` | Restarts the release deployed in one environment, or starts it again after a stop. |
 | `wso2 intg integration logs <integration> --env <environment> [--since <duration>] [--tail <n>] [--project <project>]` | Shows what an integration logs in one environment: the newest 100 lines of the last hour unless `--since` and `--tail` say otherwise, oldest first. `--tail 0` shows every line in the window, up to 1000. It is the observability proxy's log query, scoped to the integration, its project and the environment, the same query build logs uses for a build. |
 
+`integration create`, `integration show`, `integration deploy` and
+`integration deployment show` return `consoleUrl`, the integration's overview
+page in the Integration Platform console:
+`<console>/organizations/<org>/projects/<project>/components/<integration>/overview`.
+The console and the organization's handle come from the context
+(`ConsoleEndpoint` and `OrganizationHandle`, recorded at a WSO2 Cloud login);
+the field is absent when either is unknown. `deployment show` takes no
+project, so it finds the integration's project in the listing, the context's
+project first, and leaves the link out when no listing has it. No list result
+carries a link.
+
 `integration build run`, `integration deploy`, `integration promote` and
 `integration redeploy` take `--wait`, which
 follows what the command started until it ends, and `--wait-timeout`, 15
