@@ -115,7 +115,7 @@ func Update(stateRoot string, change func(Document) (Document, error)) error {
 // identifies what is wrong with the document, and it is also what ties this
 // refusal to the diagnostic printed just above it.
 // UnreadableForUpdate is the same refusal, exported for a command that must
-// make it before deciding a write is a no-op: wso2 config unset consults the
+// make it before deciding a write is a no-op: choreo config unset consults the
 // document to skip writing when the key is already unset, and a document Load
 // had to diagnose cannot answer that question — reporting "already unset"
 // against it would claim knowledge of a file nobody could read, while the
@@ -126,7 +126,7 @@ func UnreadableForUpdate(cause problem.Problem) error {
 
 func unreadableForUpdate(cause problem.Problem) error {
 	return preferenceProblem("preferences.document_unreadable_for_update",
-		fmt.Sprintf("the existing WSO2 CLI preferences document could not be read cleanly (%s), "+
+		fmt.Sprintf("the existing Choreo CLI preferences document could not be read cleanly (%s), "+
 			"so it cannot be safely changed without risking the fields already in it", cause.Code),
 		"Correct the preferences document, or remove it to start a fresh one, then retry.")
 }
@@ -173,14 +173,14 @@ func withWritableDocument(stateRoot string, fn func() error) error {
 	})
 	if errors.Is(err, lockfile.ErrBusy) {
 		return preferenceProblem("preferences.document_busy",
-			"another WSO2 CLI invocation is updating the preferences document",
+			"another Choreo CLI invocation is updating the preferences document",
 			"Retry the command.")
 	}
 	var lockErr lockfile.Error
 	if errors.As(err, &lockErr) {
 		return preferenceProblem("preferences.document_unwritable",
 			"the shell could not take the preferences document update lock",
-			"Check that the WSO2 CLI state directory is writable, then retry the command.")
+			"Check that the Choreo CLI state directory is writable, then retry the command.")
 	}
 	return err
 }
@@ -203,7 +203,7 @@ func refuseFrozenDocument(stateRoot string) error {
 		return nil
 	case err != nil:
 		return preferenceProblem("preferences.document_unreadable",
-			"the WSO2 CLI preferences document cannot be read",
+			"the Choreo CLI preferences document cannot be read",
 			"Check that the preferences document is readable, or remove it to write a fresh one.")
 	}
 	var probe struct {
@@ -216,7 +216,7 @@ func refuseFrozenDocument(stateRoot string) error {
 		return nil
 	}
 	return preferenceProblem("preferences.document_frozen",
-		fmt.Sprintf("the WSO2 CLI preferences document at %s is schema version %d, which this shell does not write",
+		fmt.Sprintf("the Choreo CLI preferences document at %s is schema version %d, which this shell does not write",
 			path, probe.SchemaVersion),
 		fmt.Sprintf("This shell writes schema version %d. Move the file aside to write a fresh one.", SchemaVersion))
 }
@@ -224,10 +224,10 @@ func refuseFrozenDocument(stateRoot string) error {
 // documentUnwritable reports that the shell could not write the document,
 // for a filesystem reason rather than because the document was wrong.
 func documentUnwritable(cause error) error {
-	message := "the WSO2 CLI preferences document could not be written"
+	message := "the Choreo CLI preferences document could not be written"
 	if cause != nil {
 		message += ": " + cause.Error()
 	}
 	return preferenceProblem("preferences.document_unwritable", message,
-		"Check that the WSO2 CLI state directory is writable, then retry the command.")
+		"Check that the Choreo CLI state directory is writable, then retry the command.")
 }

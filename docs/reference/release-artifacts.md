@@ -24,7 +24,7 @@ channels package.
 ## Archive names
 
 ```text
-wso2-cli-<tag>-<os>-<arch>.<extension>
+choreo-cli-<tag>-<os>-<arch>.<extension>
 ```
 
 | Component     | Values                                          |
@@ -84,7 +84,7 @@ every pull request would break in a tag rather than in the change that broke it.
 
 Each archive contains, at its root and in no subdirectory:
 
-- the shell binary, named at build time by `CLI_NAME` and `ws` by default
+- the shell binary, named at build time by `CLI_NAME` and `choreo` by default
   (`ws.exe` on Windows)
 - `LICENSE`
 - `NOTICE`
@@ -115,7 +115,7 @@ To authenticate a downloaded shell archive and checksum file, use the GitHub
 CLI (replace `<tag>` with the release tag):
 
 ```sh
-gh attestation verify "wso2-cli-<tag>-linux-amd64.tar.gz" \
+gh attestation verify "choreo-cli-<tag>-linux-amd64.tar.gz" \
   --repo wso2/wso2-cli \
   --signer-workflow wso2/wso2-cli/.github/workflows/release.yml \
   --source-ref "refs/tags/<tag>"
@@ -160,7 +160,7 @@ The `example` module is local only and is excluded from this workflow and the
 public catalog; use the [local setup guide](../guides/setup-example-module.md).
 
 ```text
-wso2-module-<namespace>-v<version>-<os>-<arch>.<extension>
+choreo-module-<namespace>-v<version>-<os>-<arch>.<extension>
 ```
 
 The target list is the eight above, and a test holds it equal to the list the
@@ -171,7 +171,7 @@ release publishes a zip, because the shell extracts a module archive as a
 gzipped tarball and refuses anything else.
 
 Each archive carries, at its root and in no subdirectory, the module
-executable named `wso2-module-<namespace>`, with `.exe` on Windows, beside
+executable named `choreo-module-<namespace>`, with `.exe` on Windows, beside
 `LICENSE` and `NOTICE`. That name is a convention rather than a catalog field:
 the shell extracts a module archive expecting exactly it and refuses an
 archive that does not carry it rather than searching for something executable.
@@ -265,7 +265,7 @@ Before anything is built or uploaded, the release decides whether the module
 can run on a shell that exists at all:
 
 ```sh
-go run ./cmd/wso2-module-release -tag apim/v4.5.0 -gate-only
+go run ./cmd/choreo-module-release -tag apim/v4.5.0 -gate-only
 ```
 
 A module is admitted when at least one module-contract protocol version it
@@ -309,7 +309,7 @@ version; the install scripts reach it only through their prerelease channel.
 ## Download URLs
 
 ```text
-https://github.com/wso2/wso2-cli/releases/download/<tag>/wso2-cli-<tag>-<os>-<arch>.<extension>
+https://github.com/wso2/wso2-cli/releases/download/<tag>/choreo-cli-<tag>-<os>-<arch>.<extension>
 https://github.com/wso2/wso2-cli/releases/download/<tag>/checksums.txt
 ```
 

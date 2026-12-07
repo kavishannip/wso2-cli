@@ -54,9 +54,9 @@ func (b *Broker) resolveSource(request Request) (source, error) {
 	switch kind := b.Selection.Identity.Auth.Kind; kind {
 	case "":
 		return nil, denial("auth.context_not_selected",
-			fmt.Sprintf("the %q module needs access, and no WSO2 CLI context is selected", b.namespace()),
-			"Run wso2 context use <name> to select a configured context, or wso2 context apply -f "+
-				"<file> to set one up. wso2 context list shows what is configured.")
+			fmt.Sprintf("the %q module needs access, and no Choreo CLI context is selected", b.namespace()),
+			"Run choreo context use <name> to select a configured context, or choreo context apply -f "+
+				"<file> to set one up. choreo context list shows what is configured.")
 	case contexts.MethodDevelopmentCredential:
 		return b.developmentSource()
 	case contexts.KindOAuthBrowser, contexts.KindOAuthDevice, contexts.KindClientCredentials:
@@ -193,7 +193,7 @@ func (b *Broker) checkProduct(request Request) error {
 		return denial("auth.product_not_configured",
 			fmt.Sprintf("the %q context does not configure the %q product",
 				b.Selection.Context.Name, b.namespace()),
-			fmt.Sprintf("Run wso2 context product add %s --url <url> --context %s to record it, or "+
+			fmt.Sprintf("Run choreo context product add %s --url <url> --context %s to record it, or "+
 				"select a context that reaches it.", b.namespace(), b.Selection.Context.Name))
 	}
 	if request.Record == contexts.GatewayRecord {
@@ -219,8 +219,8 @@ func (b *Broker) checkProduct(request Request) error {
 		return denial("auth.product_not_configured",
 			fmt.Sprintf("the %q product's jwt-bearer grant names no resource for its assertion "+
 				"session, which this deployment binds access by", b.namespace()),
-			fmt.Sprintf("Set products.%s.grant.resource in the context (wso2 context edit), then "+
-				"run wso2 login --only %s.", b.namespace(), b.namespace()))
+			fmt.Sprintf("Set products.%s.grant.resource in the context (choreo context edit), then "+
+				"run choreo login --only %s.", b.namespace(), b.namespace()))
 	}
 	if len(product.Scopes) > 0 {
 		for _, scope := range request.Scopes {
@@ -240,7 +240,7 @@ func (b *Broker) checkProduct(request Request) error {
 // authorizes, log in again so the authorization asks for it.
 func (b *Broker) unrecordedScopeRecovery(scope string) string {
 	product := b.Selection.Identity.Products[b.Namespace]
-	record := fmt.Sprintf("Run wso2 context product add %s --url %s --scopes %s --replace --context %s",
+	record := fmt.Sprintf("Run choreo context product add %s --url %s --scopes %s --replace --context %s",
 		b.namespace(), product.Endpoint, strings.Join(append(slices.Clone(product.Scopes), scope), ","),
 		b.Selection.Context.Name)
 	access, _ := b.Selection.Identity.Access(b.Namespace)
@@ -291,7 +291,7 @@ func (b *Broker) checkGateway(request Request, product contexts.Product) error {
 		return denial("auth.product_not_configured",
 			fmt.Sprintf("the %q context records no gateway for its %q product",
 				b.Selection.Context.Name, b.namespace()),
-			fmt.Sprintf("Run wso2 context product add %s --url <url> --gateway <gateway-url> "+
+			fmt.Sprintf("Run choreo context product add %s --url <url> --gateway <gateway-url> "+
 				"--gateway-audience <api resource identifier> --gateway-scopes <list> --replace, then retry "+
 				"the command.", b.namespace()))
 	}
@@ -300,7 +300,7 @@ func (b *Broker) checkGateway(request Request, product contexts.Product) error {
 			fmt.Sprintf("the %q context registers no audience for its "+
 				"%q product's gateway, so the shell cannot prove what a token it issues is bound to",
 				b.Selection.Context.Name, b.namespace()),
-			fmt.Sprintf("Record the API's resource identifier with wso2 context product add %s --url <url> "+
+			fmt.Sprintf("Record the API's resource identifier with choreo context product add %s --url <url> "+
 				"--gateway <gateway-url> --gateway-audience <api resource identifier> --replace.", b.namespace()))
 	}
 	if b.Selection.Identity.Auth.Kind == contexts.KindClientCredentials &&
@@ -316,7 +316,7 @@ func (b *Broker) checkGateway(request Request, product contexts.Product) error {
 			return denial("auth.product_not_configured",
 				fmt.Sprintf("the %q module asked for the %q permission, which this context's %q "+
 					"gateway record does not carry", b.namespace(), scope, b.namespace()),
-				fmt.Sprintf("Record the permission with wso2 context product add %s --url <url> --gateway "+
+				fmt.Sprintf("Record the permission with choreo context product add %s --url <url> --gateway "+
 					"<gateway-url> --gateway-audience <api resource identifier> --gateway-scopes <list> "+
 					"--replace, then retry the command.", b.namespace()))
 		}
@@ -347,7 +347,7 @@ func (b *Broker) checkHomeTenant() error {
 			"the organization you are targeting and log in to it.")
 }
 
-// checkLoggedInOrganization refuses a WSO2 Cloud context whose login session
+// checkLoggedInOrganization refuses a Choreo Cloud context whose login session
 // was issued in another organization than the one it records, as after the
 // organization is edited by hand: the context's sessions would act in an
 // organization nobody named. A context with no login session, or whose token
@@ -364,7 +364,7 @@ func (b *Broker) checkLoggedInOrganization(organization string) error {
 	return denial("auth.organization_mismatch",
 		fmt.Sprintf("the %q context names the %q organization, and its login was issued in %q",
 			b.Selection.Context.Name, organization, issued.Label()),
-		fmt.Sprintf("Run wso2 org use %s to log in to the organization the context names.", organization))
+		fmt.Sprintf("Run choreo org use %s to log in to the organization the context names.", organization))
 }
 
 // developmentSource admits the architecture proof's fixture credential.
@@ -377,7 +377,7 @@ func (b *Broker) developmentSource() (source, error) {
 		return nil, denial("auth.namespace_not_brokered",
 			fmt.Sprintf("the %q module asked for access, and this shell brokers access for the "+
 				"non-production %q proof only", b.namespace(), ProofNamespace),
-			"Install a module the WSO2 CLI can authenticate, or run the command without it.")
+			"Install a module the Choreo CLI can authenticate, or run the command without it.")
 	}
 	if b.Selection.Context.Organization == "" {
 		return nil, denial("auth.organization_not_selected",

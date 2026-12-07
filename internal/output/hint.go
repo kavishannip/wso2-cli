@@ -32,13 +32,13 @@ const (
 	warningStyle = "\x1b[1;33m"
 )
 
-// Hint marks the wso2 commands inside a next step or a recovery, so a command
+// Hint marks the choreo commands inside a next step or a recovery, so a command
 // stands apart from the sentence around it: bold and colored where w renders
 // color, wrapped in backticks everywhere else.
 //
 // The text stays prose on the wire — modules and shell commands write it as a
 // sentence, and JSON carries it verbatim — so finding the command is the
-// renderer's job. A span starts at "wso2" and keeps every word that reads as a
+// renderer's job. A span starts at "choreo" and keeps every word that reads as a
 // command word, flag, or placeholder; it ends at the first ordinary English
 // word or at punctuation, which is why the words that end one are listed.
 // Getting a boundary wrong only mis-highlights a word; the text is unchanged.
@@ -62,7 +62,7 @@ func Subtle(w io.Writer, text string) string {
 	return subtleStyle + text + resetStyle
 }
 
-// Commands reports the wso2 commands a next step names, in the order they
+// Commands reports the choreo commands a next step names, in the order they
 // appear and renamed after the shell the writer is named for, with the prose
 // around each one dropped and its trailing punctuation removed. It is what a
 // JSON reader is handed as the next step: lines to run, not a sentence to

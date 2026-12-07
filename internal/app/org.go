@@ -35,18 +35,18 @@ import (
 
 // The way back from each subcommand's usage refusals.
 const (
-	orgListUsage    = "Run wso2 org list."
-	orgUseUsage     = "Run wso2 org use <organization>, or on WSO2 Cloud wso2 org use with no argument to choose one in the browser."
-	orgCurrentUsage = "Run wso2 org current [--output table|json]."
+	orgListUsage    = "Run choreo org list."
+	orgUseUsage     = "Run choreo org use <organization>, or on Choreo Cloud choreo org use with no argument to choose one in the browser."
+	orgCurrentUsage = "Run choreo org current [--output table|json]."
 )
 
 // orgRecovery is what every refusal from the org command itself, rather than
 // one of its subcommands, points a user at.
-const orgRecovery = "Run wso2 org current to show the organization the selected context runs " +
-	"within, or wso2 org use <organization> to change it."
+const orgRecovery = "Run choreo org current to show the organization the selected context runs " +
+	"within, or choreo org use <organization> to change it."
 
 // noContextRecovery is the route out of a machine with no context to act on.
-// Worded exactly as wso2 context current and wso2 whoami word the same state,
+// Worded exactly as choreo context current and choreo whoami word the same state,
 // because it is the same fact and the shell must not invent a second sentence
 // for it.
 const noContextRecovery = contextSetupHint
@@ -54,9 +54,9 @@ const noContextRecovery = contextSetupHint
 // organizationUnitID is the shape of a ThunderID organization unit id.
 var organizationUnitID = regexp.MustCompile(`^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$`)
 
-// orgCommand builds the wso2 org tree.
+// orgCommand builds the choreo org tree.
 //
-// wso2 org list is refused by name (ADR 0024): nothing lists the organizations
+// choreo org list is refused by name (ADR 0024): nothing lists the organizations
 // a user belongs to, so the command exists only to say so and to point at
 // the sign-in, where an organization is chosen.
 func (s Shell) orgCommand() *cobra.Command {
@@ -67,21 +67,21 @@ func (s Shell) orgCommand() *cobra.Command {
 		DisableFlagsInUseLine: true,
 		// A RunE is declared here because Cobra validates a non-leaf command's
 		// arguments only when the command is Runnable: leave it nil and
-		// wso2 org bogus prints help and exits 0, reporting a typo as success.
+		// choreo org bogus prints help and exits 0, reporting a typo as success.
 		//
 		// The arm below refuses an unrecognised subcommand with this family's
-		// own message. A bare wso2 org is the other arm, and is deliberately
+		// own message. A bare choreo org is the other arm, and is deliberately
 		// not a refusal. See helpForBareFamily.
 		RunE: func(command *cobra.Command, args []string) error {
 			if len(args) == 0 {
 				return helpForBareFamily(command)
 			}
 			return problem.New(problem.CategoryUsage, "shell.unknown_command",
-				fmt.Sprintf("%q is not a wso2 org subcommand", args[0])).
+				fmt.Sprintf("%q is not a choreo org subcommand", args[0])).
 				WithRecovery(orgRecovery)
 		},
 	}
-	// The family always acts on the selected context, exactly as wso2 context
+	// The family always acts on the selected context, exactly as choreo context
 	// does: naming one with --context would be a second answer to a question the
 	// family does not ask, since org use writes the selected context's
 	// Organization field, not some other one's.
@@ -100,8 +100,8 @@ func (s Shell) orgListCommand() *cobra.Command {
 		RunE: func(*cobra.Command, []string) error {
 			return problem.New(problem.CategoryUsage, "shell.organization_list_unavailable",
 				"the organizations this user belongs to cannot be listed: no endpoint lists them yet").
-				WithRecovery("Run wso2 org use with no argument to choose an organization in the browser, " +
-					"wso2 org current to show the one in use, or wso2 org use <organization-id> to switch " +
+				WithRecovery("Run choreo org use with no argument to choose an organization in the browser, " +
+					"choreo org current to show the one in use, or choreo org use <organization-id> to switch " +
 					"to one by id.")
 		},
 	}
@@ -123,7 +123,7 @@ func (s Shell) orgUseCommand() *cobra.Command {
 		Use:   "use [<organization>]",
 		Short: "Set the organization the selected context runs within.",
 		Long: "Set the organization the selected context runs within.\n\n" +
-			"On WSO2 Cloud, switching signs in again in the browser. With no argument the sign-in shows " +
+			"On Choreo Cloud, switching signs in again in the browser. With no argument the sign-in shows " +
 			"the organization picker and the context records the organization chosen there; an " +
 			"organization id signs in to that organization directly.",
 		Args: atMostOneArgument(orgUseUsage),
@@ -177,7 +177,7 @@ func (s Shell) orgCurrent(command *cobra.Command) error {
 	}
 	switch {
 	case !report.Configured:
-		// Worded exactly as wso2 context current words the same state
+		// Worded exactly as choreo context current words the same state
 		// (context.go's contextCurrent): a machine nobody has configured yet
 		// has done nothing wrong, and the two commands must not invent two
 		// sentences for the one fact.
@@ -187,7 +187,7 @@ func (s Shell) orgCurrent(command *cobra.Command) error {
 	case report.Organization == "":
 		_, err = fmt.Fprintf(s.Streams.Out,
 			output.Hint(s.Streams.Out, "The %q context is selected and names no organization.\n\n"+
-				"Run wso2 org use <organization> to set one.\n"), report.Context)
+				"Run choreo org use <organization> to set one.\n"), report.Context)
 	default:
 		err = renderContext(s.Streams.Out, mode, report)
 	}
@@ -201,7 +201,7 @@ func (s Shell) orgCurrent(command *cobra.Command) error {
 // Selecting the context is done inside the Update closure that writes the
 // change: document.Select is what every other command resolves the selected
 // context through, and resolving it under the same lock is what makes the
-// read and the write agree on which context that is. A WSO2 Cloud context is
+// read and the write agree on which context that is. A Choreo Cloud context is
 // recognised by an earlier lookup, since switching it signs in before
 // anything is written; its write selects again under the lock
 // (recordOrganization).
@@ -292,15 +292,15 @@ func (s Shell) orgUse(command *cobra.Command, organization string) error {
 	// likely to meet the authentication failure it predicts, so it is the last
 	// caller that should be the one never told.
 	_, err = fmt.Fprintf(s.Streams.Err,
-		"\nA session already signed in under the %q context no longer matches: WSO2 CLI binds a "+
+		"\nA session already signed in under the %q context no longer matches: Choreo CLI binds a "+
 			"signed-in session to the organization a context names, and this changed it. If the next "+
-			"command fails to authenticate, run wso2 login again.\n", edited)
+			"command fails to authenticate, run choreo login again.\n", edited)
 	return err
 }
 
-// noContextToEdit refuses wso2 org use on a machine with no context to select
+// noContextToEdit refuses choreo org use on a machine with no context to select
 // an organization on. It is a usage refusal, not a state to report, because
-// unlike wso2 org current this command was asked to write something, and there
+// unlike choreo org current this command was asked to write something, and there
 // is nothing to write it to.
 func noContextToEdit() error {
 	return problem.New(problem.CategoryUsage, "shell.no_context_configured",
@@ -313,7 +313,7 @@ func noContextToEdit() error {
 // through output.Report because a caller must read Configured as a boolean,
 // and neither rendering publishes a schema discriminator (#85).
 type (
-	// orgCurrentReport is what wso2 org current reports.
+	// orgCurrentReport is what choreo org current reports.
 	orgCurrentReport struct {
 		// Configured says whether any context exists to report on. See the
 		// identical field on contextCurrent (context.go) for why this is a
@@ -323,7 +323,7 @@ type (
 		reportedOrganization
 	}
 
-	// orgSelection is what wso2 org use reports.
+	// orgSelection is what choreo org use reports.
 	orgSelection struct {
 		Context      string `json:"context"`
 		Organization string `json:"organization"`
@@ -367,7 +367,7 @@ func refuseOrganizationSwitch(identity contexts.Account, organization string) er
 			"the context logs in to. Organization switch is for a multi-tenant provider such as Asgardeo.")
 }
 
-// orgChoose is wso2 org use with no argument: on WSO2 Cloud, a sign-in that
+// orgChoose is choreo org use with no argument: on Choreo Cloud, a sign-in that
 // lets the person choose the organization; elsewhere, the refusal for a
 // missing organization.
 func (s Shell) orgChoose(command *cobra.Command, args []string) error {
@@ -390,7 +390,7 @@ func (s Shell) orgChoose(command *cobra.Command, args []string) error {
 	return s.orgUseCloud(mode, root, selected, "")
 }
 
-// orgUseCloud switches a WSO2 Cloud context to another organization. A
+// orgUseCloud switches a Choreo Cloud context to another organization. A
 // ThunderID token is issued in one organization, chosen in the browser at
 // sign-in, so switching is signing in again at that organization's own
 // endpoints. The sessions of the previous organization are ended, every
@@ -430,12 +430,12 @@ func (s Shell) orgUseCloud(mode output.Mode, root string, selected contexts.Sele
 		return problem.New(problem.CategoryUsage, "shell.invalid_argument",
 			fmt.Sprintf("%q is not an organization id, and not the handle or name of the organization the %q "+
 				"context is logged in to", organization, name)).
-			WithRecovery("Run wso2 org use <organization-id>; wso2 whoami -o json shows the id of the " +
+			WithRecovery("Run choreo org use <organization-id>; choreo whoami -o json shows the id of the " +
 				"organization a login was issued in.")
 	}
 	byDeviceCode := selected.Context.Login.Kind == contexts.KindOAuthDevice
 	if control := s.nonInteractiveControl(false); control != "" {
-		again := "wso2 org use"
+		again := "choreo org use"
 		if organization != "" {
 			again += " " + organization
 		}
@@ -450,7 +450,7 @@ func (s Shell) orgUseCloud(mode output.Mode, root string, selected contexts.Sele
 				"which %s asked not to open", name, control)).
 			WithRecovery(fmt.Sprintf("Run %s where a browser can open.", again))
 	}
-	// The products a login of the context installs and records, as wso2
+	// The products a login of the context installs and records, as choreo
 	// login does, so the switch authorizes the same ones.
 	if err := s.prepareCloudLogin(loginFlags{contextName: name}); err != nil {
 		return err
@@ -493,7 +493,7 @@ func (s Shell) orgUseCloud(mode output.Mode, root string, selected contexts.Sele
 		cancel()
 		if printed := withoutTokenHint(target); err == nil && printed != "" {
 			if _, err := fmt.Fprintf(s.Streams.Err, "If it does not ask, open this URL there first to sign "+
-				"out of WSO2 Cloud:\n%s\n", printed); err != nil {
+				"out of Choreo Cloud:\n%s\n", printed); err != nil {
 				return err
 			}
 		}
@@ -551,7 +551,7 @@ func (s Shell) recordOrganization(root, name, organization string, clearProject 
 		if still, err := document.Select(""); err != nil || still.Context.Name != name {
 			return document, problem.New(problem.CategoryUsage, "contexts.document_busy",
 				"the selected context changed while the organization was being set").
-				WithRecovery("Run the same wso2 org use again.")
+				WithRecovery("Run the same choreo org use again.")
 		}
 		for i := range document.Contexts {
 			if document.Contexts[i].Name == name {
@@ -577,7 +577,7 @@ func (s Shell) reportClearedProject(name, project string) {
 		return
 	}
 	_, _ = fmt.Fprintf(s.Streams.Err, "Cleared the %q context's project %q: a project belongs to one "+
-		"organization. Run wso2 project use <project> to select one in this organization.\n", name, project)
+		"organization. Run choreo project use <project> to select one in this organization.\n", name, project)
 }
 
 // orgUseUnfinished says, on a switch whose login failed, where the context
@@ -592,11 +592,11 @@ func orgUseUnfinished(err error, name, previous string, cleanup error) error {
 	if previous == "" {
 		recorded = "still names no organization"
 	}
-	note := fmt.Sprintf("The %q context %s; its login and product sessions have ended, and wso2 login "+
+	note := fmt.Sprintf("The %q context %s; its login and product sessions have ended, and choreo login "+
 		"restores them.", name, recorded)
 	if cleanup != nil {
-		note = fmt.Sprintf("The %q context %s; some of its sessions may not have ended, so run wso2 logout "+
-			"--context %s, then wso2 login --context %s.", name, recorded, name, name)
+		note = fmt.Sprintf("The %q context %s; some of its sessions may not have ended, so run choreo logout "+
+			"--context %s, then choreo login --context %s.", name, recorded, name, name)
 	}
 	if reported.Recovery != "" {
 		note = reported.Recovery + " " + note

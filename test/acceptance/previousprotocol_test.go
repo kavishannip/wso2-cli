@@ -45,9 +45,9 @@ import (
 // build one at, because building it from this checkout is exactly what the
 // gate exists to avoid.
 const (
-	previousModuleVariable   = "WSO2_PREVIOUS_PROTOCOL_MODULE"
-	previousSDKVariable      = "WSO2_PREVIOUS_PROTOCOL_SDK"
-	previousProtocolVariable = "WSO2_PREVIOUS_PROTOCOL_VERSION"
+	previousModuleVariable   = "CHOREO_PREVIOUS_PROTOCOL_MODULE"
+	previousSDKVariable      = "CHOREO_PREVIOUS_PROTOCOL_SDK"
+	previousProtocolVariable = "CHOREO_PREVIOUS_PROTOCOL_VERSION"
 )
 
 // TestAModuleBuiltAgainstThePreviousProtocolSDKRunsUnderThisShell is the
@@ -105,15 +105,15 @@ func TestAModuleBuiltAgainstThePreviousProtocolSDKRunsUnderThisShell(t *testing.
 	stdout, stderr, err := deployment.try(shell, "example", "call")
 
 	if err != nil {
-		t.Fatalf("%s: wso2 example status failed: %v\nstdout:\n%s\nstderr:\n%s",
+		t.Fatalf("%s: choreo example status failed: %v\nstdout:\n%s\nstderr:\n%s",
 			subject, err, stdout, stderr)
 	}
 	if !strings.Contains(stdout, "operational") {
-		t.Fatalf("%s: wso2 example status did not report the service:\n%s",
+		t.Fatalf("%s: choreo example status did not report the service:\n%s",
 			subject, stdout)
 	}
 	if stderr != "" {
-		t.Errorf("%s: wso2 example status wrote diagnostics:\n%s", subject, stderr)
+		t.Errorf("%s: choreo example status wrote diagnostics:\n%s", subject, stderr)
 	}
 }
 

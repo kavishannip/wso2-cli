@@ -75,7 +75,7 @@ type Request struct {
 	Namespace string
 	// Version is the version to build and install as. Empty is DefaultVersion.
 	Version string
-	// StateRoot is the WSO2 state root to install into. It is passed rather
+	// StateRoot is the Choreo state root to install into. It is passed rather
 	// than resolved here so a caller can install into an isolated root.
 	StateRoot string
 	// Shell is the identity of the shell that will launch the module. The
@@ -140,7 +140,7 @@ type PrebuiltRequest struct {
 	Version string
 	// Archive is the archive Pack produced for Shell.Platform.
 	Archive []byte
-	// StateRoot is the WSO2 state root to install into.
+	// StateRoot is the Choreo state root to install into.
 	StateRoot string
 	// Shell is the identity of the shell that will launch the module.
 	Shell modules.ShellIdentity
@@ -301,9 +301,9 @@ func launchable(declaration catalog.Declaration, shell modules.ShellIdentity) er
 	}
 	return fmt.Errorf("devorigin: the %s module declares that it runs under a shell matching %q, "+
 		"and the shell this install is for is %s, so it would install and then refuse to launch. "+
-		"Nothing was built or installed. Either name the released wso2 that will launch it with -shell-version, "+
+		"Nothing was built or installed. Either name the released choreo that will launch it with -shell-version, "+
 		"or widen the shell range in %s/%s, or build the shell with a version injected: "+
-		"go build -ldflags \"-X github.com/wso2/wso2-cli/internal/version.shellVersion=1.0.0\" ./cmd/wso2",
+		"go build -ldflags \"-X github.com/wso2/wso2-cli/internal/version.shellVersion=1.0.0\" ./cmd/choreo",
 		declaration.Namespace, supported.String(), shell.Version,
 		declaration.Directory, catalog.DeclarationFileName)
 }

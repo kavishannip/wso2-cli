@@ -42,9 +42,9 @@ var (
 		light:  "#1E7A3C",
 		dark:   "#4FB871",
 		title:  "You are signed in",
-		body:   "The WSO2 CLI can now run commands for you.",
+		body:   "The Choreo CLI can now run commands for you.",
 		// %s is the product, already escaped and set in bold.
-		productBody: "The WSO2 CLI can now run %s product commands for you.",
+		productBody: "The Choreo CLI can now run %s product commands for you.",
 		hint:        "You can close this tab and return to the terminal.",
 	}
 	pageRefused = callbackPage{
@@ -54,7 +54,7 @@ var (
 		dark:   "#E08A80",
 		title:  "Login failed",
 		body:   "The identity provider refused this login.",
-		hint:   "Run <code>wso2 login</code> again in the terminal.",
+		hint:   "Run <code>choreo login</code> again in the terminal.",
 	}
 	pageStrayTab = callbackPage{
 		status: http.StatusBadRequest,
@@ -113,7 +113,7 @@ const callbackDocument = `<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>WSO2 CLI</title>
+<title>Choreo CLI</title>
 <style>
 :root {
   color-scheme: light dark;
@@ -165,7 +165,7 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fo
 </head>
 <body>
 <main>
-<p class="brand"><a href="https://wso2.github.io/wso2-cli/">WSO2 CLI</a></p>
+<p class="brand"><a href="https://wso2.github.io/wso2-cli/">Choreo CLI</a></p>
 <div class="head">
 <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">%s</svg>
 <h1>%s</h1>

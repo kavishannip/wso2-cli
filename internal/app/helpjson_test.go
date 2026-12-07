@@ -33,7 +33,7 @@ import (
 	"github.com/wso2/wso2-cli/sdk/commandtree"
 )
 
-// helpJSON is the shape wso2 help --output json renders, decoded loosely so a
+// helpJSON is the shape choreo help --output json renders, decoded loosely so a
 // test reads what it asserts on and nothing else.
 type helpJSON struct {
 	Name     string            `json:"name"`
@@ -94,7 +94,7 @@ func findPath(commands []helpJSONCommand, path ...string) (helpJSONCommand, bool
 	return helpJSONCommand{}, false
 }
 
-// TestHelpJSONRendersTheWholeTreeInOneDocument proves wso2 help --output json
+// TestHelpJSONRendersTheWholeTreeInOneDocument proves choreo help --output json
 // is one JSON document carrying the shell's commands and flags and every
 // product the release or this machine knows: an installed one with the tree
 // its receipt declares, a published one marked not installed. The fixture's
@@ -111,8 +111,8 @@ func TestHelpJSONRendersTheWholeTreeInOneDocument(t *testing.T) {
 		t.Fatalf("exit code = %d, want %d; stderr: %s", code, exit.OK, errOut)
 	}
 	document := decodeHelp(t, out.String())
-	if document.Name != "wso2" {
-		t.Errorf("name = %q, want wso2", document.Name)
+	if document.Name != "choreo" {
+		t.Errorf("name = %q, want choreo", document.Name)
 	}
 	if _, ok := findPath(document.Commands, "context", "create"); !ok {
 		t.Errorf("the shell's commands do not reach context create: %v", document.Commands)
@@ -214,7 +214,7 @@ func TestHelpJSONForALeafCarriesItsFlagsWithTypeDefaultAndRequired(t *testing.T)
 	if strings.Join(command.Path, " ") != "widget api create" || !command.Runnable {
 		t.Errorf("command = %+v", command)
 	}
-	if len(command.Examples) != 1 || command.Examples[0] != "wso2 widget api create -f <file> --project <id>" {
+	if len(command.Examples) != 1 || command.Examples[0] != "choreo widget api create -f <file> --project <id>" {
 		t.Errorf("examples = %v", command.Examples)
 	}
 	if strings.Join(command.ResultFields, ",") != "id,displayName,next" {
@@ -226,7 +226,7 @@ func TestHelpJSONForALeafCarriesItsFlagsWithTypeDefaultAndRequired(t *testing.T)
 	}
 	for name, want := range map[string]helpJSONFlag{
 		"file":    {Name: "file", Shorthand: "f", Type: "string", Required: true, Description: "The API document."},
-		"project": {Name: "project", Type: "string", Required: true, Description: "The project to create it in; wso2 widget project list shows the ids."},
+		"project": {Name: "project", Type: "string", Required: true, Description: "The project to create it in; choreo widget project list shows the ids."},
 		"dry-run": {Name: "dry-run", Type: "bool", Required: false, Description: "Show what would be created."},
 		"region":  {Name: "region", Type: "string", Default: "us-east", Required: false, Description: "The region."},
 	} {
@@ -269,7 +269,7 @@ func TestHelpJSONIsRenderedForAShellCommandAndForTheHelpFlagForm(t *testing.T) {
 		t.Fatalf("the --help form does not carry the group and its three leaves: %+v", document)
 	}
 	if group, ok := findPath(document.Products[0].Commands, "widget", "project"); !ok ||
-		strings.Join(group.Examples, "|") != "wso2 widget project list|wso2 widget project create <name>" {
+		strings.Join(group.Examples, "|") != "choreo widget project list|choreo widget project create <name>" {
 		t.Errorf("the group's examples = %+v", group)
 	}
 }
@@ -284,7 +284,7 @@ func TestHelpTableFormIsUnchangedAndABadModeIsRefused(t *testing.T) {
 	if code := shell.Run([]string{"help", "widget"}); code != exit.OK {
 		t.Fatalf("exit code = %d, want %d; stderr: %s", code, exit.OK, errOut)
 	}
-	if !strings.HasPrefix(out.String(), "Work with the widget product.\n\nUsage:\n  wso2 widget <command> [flags]\n") {
+	if !strings.HasPrefix(out.String(), "Work with the widget product.\n\nUsage:\n  choreo widget <command> [flags]\n") {
 		t.Errorf("the table page changed:\n%s", out)
 	}
 	if code := shell.Run([]string{"help", "--output", "yaml"}); code != exit.Usage {
@@ -300,7 +300,7 @@ func TestHelpTableFormIsUnchangedAndABadModeIsRefused(t *testing.T) {
 // line, carries none.
 func TestHelpJSONForAProductCarriesItsNextStep(t *testing.T) {
 	shell, out, errOut := newShell(t)
-	t.Setenv("WSO2_CONTEXT", "")
+	t.Setenv("CHOREO_CONTEXT", "")
 	installFixture(t, shell, fixture.Module{Namespace: "widget", Version: "0.1.0", CommandTree: guidedTree()})
 
 	for _, line := range [][]string{{"help", "widget", "-o", "json"}, {"widget", "--help", "-o", "json"}} {
@@ -314,7 +314,7 @@ func TestHelpJSONForAProductCarriesItsNextStep(t *testing.T) {
 		if err := json.Unmarshal(out.Bytes(), &document); err != nil {
 			t.Fatalf("not JSON: %v\n%s", err, out)
 		}
-		if strings.Join(document.Next, "|") != "wso2 context product add widget --url <url>" {
+		if strings.Join(document.Next, "|") != "choreo context product add widget --url <url>" {
 			t.Errorf("%v: next = %q", line, document.Next)
 		}
 	}
@@ -336,7 +336,7 @@ func TestHelpJSONCarriesAProductsRootExampleWhole(t *testing.T) {
 	keyring.MockInit()
 	shell, out, errOut := newLoginShell(t)
 	tree := guidedTree()
-	tree.Commands[0].Example = "  wso2 widget project list --sort in"
+	tree.Commands[0].Example = "  choreo widget project list --sort in"
 	installFixture(t, shell, fixture.Module{Namespace: "reference", Version: "0.1.0", CommandTree: tree})
 	installLogin(t, shell, browserDoc("https://issuer.example.test"))
 	store := session.Store{StateRoot: shell.StateRoot}
@@ -353,14 +353,14 @@ func TestHelpJSONCarriesAProductsRootExampleWhole(t *testing.T) {
 	if err := json.Unmarshal(out.Bytes(), &document); err != nil {
 		t.Fatalf("not JSON: %v\n%s", err, out)
 	}
-	if strings.Join(document.Next, "|") != "wso2 widget project list --sort in" {
+	if strings.Join(document.Next, "|") != "choreo widget project list --sort in" {
 		t.Errorf("next = %q, want the root example whole", document.Next)
 	}
 }
 
 func TestASavedJSONPreferenceRendersAProductsHelpAsJSON(t *testing.T) {
 	shell, out, errOut := newShell(t)
-	t.Setenv("WSO2_CONTEXT", "")
+	t.Setenv("CHOREO_CONTEXT", "")
 	installFixture(t, shell, fixture.Module{Namespace: "widget", Version: "0.1.0", CommandTree: guidedTree()})
 	if code := shell.Run([]string{"config", "set", "output", "json"}); code != exit.OK {
 		t.Fatalf("config set output json: exit %d: %s", code, errOut)

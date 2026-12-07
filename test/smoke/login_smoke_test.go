@@ -40,7 +40,7 @@ import (
 )
 
 // TestLoginSmoke drives the whole slice against a deployment that really
-// exists: `wso2 login` through a browser a human answers, the refresh token
+// exists: `choreo login` through a browser a human answers, the refresh token
 // into the operating system's secure store, and two brokered acquisitions on
 // top of the session that login established.
 //
@@ -66,8 +66,8 @@ func TestLoginSmoke(t *testing.T) {
 	config := requireDeployment(t)
 
 	// A developer's own environment must not decide what this run proves.
-	t.Setenv("WSO2_CONTEXT", "")
-	t.Setenv("WSO2_NO_INPUT", "")
+	t.Setenv("CHOREO_CONTEXT", "")
+	t.Setenv("CHOREO_NO_INPUT", "")
 
 	stateRoot := filepath.Join(t.TempDir(), "state")
 	if err := fixture.WriteV2(stateRoot, config.Document()); err != nil {
@@ -89,7 +89,7 @@ func TestLoginSmoke(t *testing.T) {
 
 	t.Logf("signing in against %s as client %s", config.Issuer, config.ClientID)
 	if code := shell.Run([]string{"login"}); code != exit.OK {
-		t.Fatalf("wso2 login exited %d\n%s", code, captured)
+		t.Fatalf("choreo login exited %d\n%s", code, captured)
 	}
 
 	// The session is read back through the shell's own store, which reads the

@@ -1,6 +1,6 @@
-# WSO2 CLI
+# Choreo CLI
 
-The WSO2 CLI provides a common command-line entry point for WSO2 products. This
+The Choreo CLI provides a common command-line entry point for WSO2 products. This
 repository is the project home for its source code, SDK, and documentation.
 
 > [!IMPORTANT]
@@ -23,7 +23,7 @@ iwr https://wso2.github.io/wso2-cli/install.ps1 -useb | iex
 ```
 
 Both scripts download a published release, verify it against the SHA-256 checksum
-file published beside it, and install the binary under your WSO2 state root.
+file published beside it, and install the binary under your Choreo state root.
 Neither needs administrator rights, and both are plain text at the URLs above if
 you would rather read one before running it.
 
@@ -37,7 +37,7 @@ The [install and use guide](docs/guides/install.md) walks through the first
 commands. [Installer details](docs/reference/installer.md) covers manual
 installation, pinned versions, completion, and removal options.
 
-Stock releases install the command as `ws`. The installer prints the command
+Stock releases install the command as `choreo`. The installer prints the command
 name if a release uses a different one.
 
 ### Tab completion
@@ -46,17 +46,17 @@ The installers set up tab completion for your shell. To set it up yourself, for
 the shell `$SHELL` names or the one you give:
 
 ```sh
-ws completion install [bash|zsh|fish|powershell]
+choreo completion install [bash|zsh|fish|powershell]
 ```
 
 Or add the line for your shell to its profile by hand:
 
 | Shell | Line | Where |
 | --- | --- | --- |
-| zsh | `source <(ws completion zsh)` | `~/.zshrc`, after `autoload -Uz compinit && compinit` |
-| bash | `eval "$(ws completion bash)"` | `~/.bashrc` (needs the `bash-completion` package) |
-| fish | `ws completion fish \| source` | `~/.config/fish/completions/ws.fish` |
-| PowerShell | `ws completion powershell \| Out-String \| Invoke-Expression` | `$PROFILE` |
+| zsh | `source <(choreo completion zsh)` | `~/.zshrc`, after `autoload -Uz compinit && compinit` |
+| bash | `eval "$(choreo completion bash)"` | `~/.bashrc` (needs the `bash-completion` package) |
+| fish | `choreo completion fish \| source` | `~/.config/fish/completions/choreo.fish` |
+| PowerShell | `choreo completion powershell \| Out-String \| Invoke-Expression` | `$PROFILE` |
 
 ## Documentation
 

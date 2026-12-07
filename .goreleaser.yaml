@@ -1,4 +1,4 @@
-# Release configuration for the wso2 shell.
+# Release configuration for the choreo shell.
 #
 # One tagged commit produces every artifact a user can install, plus the
 # checksum file the install scripts verify against. The artifact naming
@@ -17,13 +17,13 @@ builds:
   # The shell is the only binary this repository releases. Modules are acquired
   # by the shell at runtime and are versioned independently, so they are not
   # artifacts of a shell release.
-  - id: wso2
-    main: ./cmd/wso2
+  - id: choreo
+    main: ./cmd/choreo
     # The command users run. It is chosen at build time: every message is
-    # written with "wso2" and renamed as it is rendered, and the install
+    # written with "choreo" and renamed as it is rendered, and the install
     # scripts install whichever binary the archive holds. make exports the
     # same CLI_NAME, so a snapshot and a release agree.
-    binary: '{{ envOrDefault "CLI_NAME" "ws" }}'
+    binary: '{{ envOrDefault "CLI_NAME" "choreo" }}'
     env:
       - CGO_ENABLED=0
     flags:
@@ -33,11 +33,11 @@ builds:
       # The shell version carries no leading "v": the version package prefixes
       # one for display, and its semantic-version parse reads the bare form.
       - -X github.com/wso2/wso2-cli/internal/version.shellVersion={{ .Version }}
-      - -X github.com/wso2/wso2-cli/internal/output.commandName={{ envOrDefault "CLI_NAME" "ws" }}
+      - -X github.com/wso2/wso2-cli/internal/output.commandName={{ envOrDefault "CLI_NAME" "choreo" }}
       # The published catalog index, base64-encoded, which the help page names
       # products from (ADR 0015). The release workflow fetches it; a build
       # without it, such as make release-snapshot, knows of no released product.
-      - -X github.com/wso2/wso2-cli/internal/catalog.releasedIndex={{ index .Env "WSO2_RELEASED_CATALOG" }}
+      - -X github.com/wso2/wso2-cli/internal/catalog.releasedIndex={{ index .Env "CHOREO_RELEASED_CATALOG" }}
     goos:
       - linux
       - darwin
@@ -63,13 +63,13 @@ builds:
         goarch: "386"
 
 archives:
-  # wso2-cli-v0.1.0-darwin-arm64.zip, wso2-cli-v0.1.0-linux-amd64.tar.gz, and
+  # choreo-cli-v0.1.0-darwin-arm64.zip, choreo-cli-v0.1.0-linux-amd64.tar.gz, and
   # so on. The tag appears verbatim so that a script that resolved a tag can
   # build this name without transforming it.
-  - id: wso2
+  - id: choreo
     ids:
-      - wso2
-    name_template: "{{ .ProjectName }}-{{ .Tag }}-{{ .Os }}-{{ .Arch }}"
+      - choreo
+    name_template: "choreo-cli-{{ .Tag }}-{{ .Os }}-{{ .Arch }}"
     formats:
       - tar.gz
     format_overrides:

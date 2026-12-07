@@ -43,10 +43,10 @@ import (
 // between that deadline and the broker's grant deadline.
 var revokeDeadline = 20 * time.Second
 
-// logoutSchema is the result shape wso2 logout reports.
+// logoutSchema is the result shape choreo logout reports.
 const logoutSchema = "shell.logout/v1"
 
-// logoutFlags are the flags wso2 logout owns.
+// logoutFlags are the flags choreo logout owns.
 type logoutFlags struct {
 	contextName string
 	mode        output.Mode
@@ -55,7 +55,7 @@ type logoutFlags struct {
 	keepBrowser bool
 }
 
-// The browser-session outcomes wso2 logout reports.
+// The browser-session outcomes choreo logout reports.
 const (
 	// browserSessionOpened: each provider's end-session page was opened.
 	browserSessionOpened = "sign-out opened"
@@ -178,12 +178,12 @@ func (s Shell) logout(flags logoutFlags) error {
 // endBrowserSessions opens each provider's end-session page, so the next
 // login prompts for credentials again. It is what makes logout mean what its
 // name says: revoking the shell's refresh tokens leaves the providers' own
-// browser sessions in place, and a later wso2 login is then answered from
+// browser sessions in place, and a later choreo login is then answered from
 // the cookie without anyone typing a password.
 //
 // It is best effort, like revocation (ADR 0010): the page is opened and its
 // outcome is not observable from here. Nothing opens under --keep-browser-
-// session, under --no-input or WSO2_NO_INPUT, or when nothing was stored.
+// session, under --no-input or CHOREO_NO_INPUT, or when nothing was stored.
 // printOnly prints each page instead of opening it, for a device-code context:
 // the browser session is on whichever device approved the code, not here.
 // Printing asks nothing of anyone, so it happens under --no-input too, and
@@ -308,7 +308,7 @@ type sessionEndOutcome struct {
 // The whole of it runs inside the store's own per-reference lock: the refresh
 // token has to be read before it can be revoked and before the entry can go,
 // and releasing the lock in between would leave a window where a concurrent
-// wso2 login writes a fresh session that this then deletes — ending a session
+// choreo login writes a fresh session that this then deletes — ending a session
 // the user had just established. logout calls this once per session it ends,
 // so each session's read, revoke, and delete stay under its own lock rather
 // than one lock shared across every session of the identity.
@@ -509,5 +509,5 @@ func logoutNotes(ended logoutOutcome) []string {
 	return notes
 }
 
-// logoutUsageRecovery is the way back from every wso2 logout usage refusal.
-const logoutUsageRecovery = "Run wso2 logout [--context <name>] [--keep-browser-session] [--output table|json]."
+// logoutUsageRecovery is the way back from every choreo logout usage refusal.
+const logoutUsageRecovery = "Run choreo logout [--context <name>] [--keep-browser-session] [--output table|json]."

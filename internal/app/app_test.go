@@ -42,12 +42,12 @@ func TestBuiltInCommandsTakePrecedenceOverAReceiptNamespace(t *testing.T) {
 			}
 			switch namespace {
 			case "version":
-				if !strings.Contains(out.String(), "WSO2 CLI") {
-					t.Fatalf("wso2 version did not run the built-in command:\n%s", out)
+				if !strings.Contains(out.String(), "Choreo CLI") {
+					t.Fatalf("choreo version did not run the built-in command:\n%s", out)
 				}
 			case "help":
-				if !strings.Contains(out.String(), "Usage: wso2") {
-					t.Fatalf("wso2 help did not run the built-in command:\n%s", out)
+				if !strings.Contains(out.String(), "Usage: choreo") {
+					t.Fatalf("choreo help did not run the built-in command:\n%s", out)
 				}
 			}
 		})
@@ -87,7 +87,7 @@ func TestDispatchRejectsATamperedModuleBeforeAnyInvocation(t *testing.T) {
 	shell, _, errOut := newShell(t)
 	installFixture(t, shell, fixture.Module{Namespace: "reference", Version: "0.1.0"})
 	if err := fixture.TamperExecutable(storeRoot(shell), "reference", "0.1.0",
-		"wso2-module-reference", []byte("tampered")); err != nil {
+		"choreo-module-reference", []byte("tampered")); err != nil {
 		t.Fatalf("TamperExecutable returned %v", err)
 	}
 
@@ -143,7 +143,7 @@ func TestNoArgumentsShowsHelpOnStandardOutput(t *testing.T) {
 	if code := shell.Run(nil); code != exit.OK {
 		t.Fatalf("exit code = %d, want %d; stderr: %s", code, exit.OK, errOut)
 	}
-	if !strings.Contains(out.String(), "Usage: wso2 <command>") {
+	if !strings.Contains(out.String(), "Usage: choreo <command>") {
 		t.Fatalf("stdout does not show usage:\n%s", out)
 	}
 }

@@ -22,7 +22,7 @@ import (
 	"github.com/wso2/wso2-cli/internal/auth/oauthflow"
 )
 
-// TestOpenIsSuppressedByTheEnvironment proves WSO2_NO_BROWSER stops the shell
+// TestOpenIsSuppressedByTheEnvironment proves CHOREO_NO_BROWSER stops the shell
 // from launching anything.
 //
 // "Did not launch a browser" is observed by emptying PATH: with no opener

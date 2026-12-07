@@ -61,7 +61,7 @@ func TestAHandlerActsOnlyOnceTheShellConfirmed(t *testing.T) {
 func TestAHandlerReturnsTheShellsRefusalUnchanged(t *testing.T) {
 	// The refusal is shell policy, so what the handler returns is exactly
 	// what it was sent: the shell recognizes its own refusal and reports it.
-	refusal := testkit.NonInteractive("wso2 probe delete")
+	refusal := testkit.NonInteractive("choreo probe delete")
 	var deleted bool
 	outcome := testkit.Run(t.Context(), probeOptions(),
 		[]module.Command{confirmingCommand("Delete the thing?", &deleted)},

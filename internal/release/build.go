@@ -51,7 +51,7 @@ func Build(moduleDir, namespace, version string, platform modules.Platform) ([]b
 	// A private directory rather than a predictable name under os.TempDir():
 	// two runs on one machine would otherwise build over each other, and a
 	// pre-existing file or symlink at that path would be followed.
-	workDir, err := os.MkdirTemp("", "wso2-module-build-")
+	workDir, err := os.MkdirTemp("", "choreo-module-build-")
 	if err != nil {
 		return nil, fmt.Errorf("release: creating a build directory for %s failed: %w", platform, err)
 	}

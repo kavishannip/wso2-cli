@@ -32,7 +32,7 @@ import (
 	"github.com/wso2/wso2-cli/internal/exit"
 )
 
-// fakePlatform is WSO2 Cloud's platform service, holding projects by id in
+// fakePlatform is Choreo Cloud's platform service, holding projects by id in
 // the order it lists them.
 type fakePlatform struct {
 	mutex    sync.Mutex
@@ -117,7 +117,7 @@ func (p *fakePlatform) serve(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// newSignedInProjects is a signed-in WSO2 Cloud context whose platform
+// newSignedInProjects is a signed-in Choreo Cloud context whose platform
 // service is platform.
 func newSignedInProjects(t *testing.T, names ...string) (*cloudLogin, *fakePlatform) {
 	t.Helper()
@@ -187,7 +187,7 @@ func TestProjectListPagesThroughEveryProjectWithoutABrowser(t *testing.T) {
 	if !slices.Equal(marked, []string{"payments"}) {
 		t.Errorf("marked %v, want the selected project alone", marked)
 	}
-	if len(listed.Next) == 0 || listed.Next[0] != "wso2 project use retail" {
+	if len(listed.Next) == 0 || listed.Next[0] != "choreo project use retail" {
 		t.Errorf("next = %v, want the use command", listed.Next)
 	}
 	if login.opened != 0 {
@@ -220,7 +220,7 @@ func TestProjectUseRefusesAnUnknownProjectAsNotFound(t *testing.T) {
 
 	login.runFailing(t, exit.NotFound, "project", "use", "nope", "-o", "json")
 
-	if !strings.Contains(login.out.String(), `"wso2 project list"`) {
+	if !strings.Contains(login.out.String(), `"choreo project list"`) {
 		t.Errorf("the refusal does not name the list in next:\n%s", login.out)
 	}
 	if got := cloudContext(t, login.shell).Project; got != "" {
@@ -277,7 +277,7 @@ func TestProjectCreateRefusesAReservedID(t *testing.T) {
 func TestProjectDeleteAsksThenClearsTheSelectedProject(t *testing.T) {
 	login, platform := newSignedInProjects(t, "retail", "Retail")
 	setProject(t, login.shell, "retail")
-	t.Setenv("WSO2_NO_INPUT", "1")
+	t.Setenv("CHOREO_NO_INPUT", "1")
 
 	login.runFailing(t, exit.Usage, "project", "delete", "retail")
 	if !strings.Contains(login.errOut.String(), "shell.non_interactive") || len(platform.deleted) != 0 {

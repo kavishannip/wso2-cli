@@ -71,7 +71,7 @@ jobs:
       - name: Decide whether this module may publish
         run: |
           set -euo pipefail
-          go run ./cmd/wso2-module-release -tag "${GITHUB_REF_NAME}" -gate-only \
+          go run ./cmd/choreo-module-release -tag "${GITHUB_REF_NAME}" -gate-only \
             ${WINDOW:+-shell-protocols "${WINDOW}"}
         env:
           WINDOW: ${{ steps.shell.outputs.protocols }}
@@ -116,7 +116,7 @@ jobs:
       - name: Build the module for every supported platform
         run: |
           set -euo pipefail
-          go run ./cmd/wso2-module-release -tag "${GITHUB_REF_NAME}" -out dist \
+          go run ./cmd/choreo-module-release -tag "${GITHUB_REF_NAME}" -out dist \
             ${WINDOW:+-shell-protocols "${WINDOW}"}
         env:
           WINDOW: ${{ steps.shell.outputs.protocols }}

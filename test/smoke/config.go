@@ -47,49 +47,49 @@ const (
 	// IssuerVar names the OpenID provider, as its discovery document is
 	// published: https://api.asgardeo.io/t/{org}/oauth2/token for Asgardeo,
 	// https://localhost:9443/oauth2/token for a local Identity Server 7.x.
-	IssuerVar = "WSO2_SMOKE_ISSUER"
+	IssuerVar = "CHOREO_SMOKE_ISSUER"
 	// ClientIDVar names the public client registered against that issuer with
 	// the four loopback callbacks and PKCE made mandatory.
-	ClientIDVar = "WSO2_SMOKE_CLIENT_ID"
+	ClientIDVar = "CHOREO_SMOKE_CLIENT_ID"
 	// AudienceVar names the value this deployment stamps into an access
 	// token's aud claim, which is what brokered access must be bound to. It is
 	// the client ID on Asgardeo, the API resource identifier on Identity
 	// Server, and the resource server's URI on Thunder.
 	//
 	// It is deliberately not what the module asks by; see ModuleAudience.
-	AudienceVar = "WSO2_SMOKE_AUDIENCE"
+	AudienceVar = "CHOREO_SMOKE_AUDIENCE"
 	// ScopeVar lists the permissions the registered application may consent
 	// to, separated by whitespace or commas. The narrowing experiment needs at
 	// least two.
-	ScopeVar = "WSO2_SMOKE_SCOPE"
+	ScopeVar = "CHOREO_SMOKE_SCOPE"
 	// TenantVar names the organization the identity calls home. It is optional:
 	// left unset, the smoke context names no organization and the broker's
 	// home-tenant check has nothing to disagree with.
-	TenantVar = "WSO2_SMOKE_TENANT"
+	TenantVar = "CHOREO_SMOKE_TENANT"
 	// EndpointVar overrides the product endpoint recorded on the identity. It
 	// is optional and defaults to the issuer's own origin; nothing in this
 	// slice calls it, so it exists only to keep the document honest.
-	EndpointVar = "WSO2_SMOKE_ENDPOINT"
+	EndpointVar = "CHOREO_SMOKE_ENDPOINT"
 	// IdentityTypeVar is "cloud" for Asgardeo or "onprem" for an Identity
 	// Server or Thunder deployment. It is optional and defaults to cloud.
-	IdentityTypeVar = "WSO2_SMOKE_IDENTITY_TYPE"
+	IdentityTypeVar = "CHOREO_SMOKE_IDENTITY_TYPE"
 	// ProviderVar names the identity provider behind the issuer, which decides
 	// how the shell derives a module's access from the login. It is optional:
 	// left unset, the run describes a deployment that binds audiences from the
 	// application's registration, which is Asgardeo and Identity Server.
-	ProviderVar = "WSO2_SMOKE_PROVIDER"
+	ProviderVar = "CHOREO_SMOKE_PROVIDER"
 	// UnregisteredPortVar is the loopback port the any-port experiment binds:
 	// one deliberately outside the registered 10425-10428 range.
-	UnregisteredPortVar = "WSO2_SMOKE_UNREGISTERED_PORT"
+	UnregisteredPortVar = "CHOREO_SMOKE_UNREGISTERED_PORT"
 	// DeadlineVar bounds how long an experiment waits for a human at the
 	// browser. It does not reach the smoke run: that one signs in through
-	// `wso2 login`, which carries the shell's own five-minute deadline and
+	// `choreo login`, which carries the shell's own five-minute deadline and
 	// exposes no way to change it.
-	DeadlineVar = "WSO2_SMOKE_DEADLINE"
+	DeadlineVar = "CHOREO_SMOKE_DEADLINE"
 	// EmpiricalVar opts into the experiments. They are separated from the smoke
 	// run because one of them deliberately provokes a rejection, and a reader
 	// who did not ask for that should not have to interpret it.
-	EmpiricalVar = "WSO2_EMPIRICAL"
+	EmpiricalVar = "CHOREO_EMPIRICAL"
 )
 
 // The shape of the document a live run installs.
@@ -127,10 +127,10 @@ const (
 	// beside the name. The run reads the variable from the process environment,
 	// exactly as the shell reads the variable a context names, so the secret
 	// lives in the shell that exported it and nowhere else.
-	SecretVariable = "WSO2_SMOKE_CLIENT_SECRET"
+	SecretVariable = "CHOREO_SMOKE_CLIENT_SECRET"
 	// CIClientIDVar names the confidential client the non-interactive run
 	// presents. It is a name, not a credential.
-	CIClientIDVar = "WSO2_SMOKE_CI_CLIENT_ID"
+	CIClientIDVar = "CHOREO_SMOKE_CI_CLIENT_ID"
 	// CIIdentityName is the non-interactive identity's name.
 	CIIdentityName = "smoke-ci-identity"
 	// CIContextName is the non-interactive context's name.

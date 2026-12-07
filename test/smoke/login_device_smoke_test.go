@@ -66,8 +66,8 @@ func TestDeviceLoginSmoke(t *testing.T) {
 	config.Kind = contexts.KindOAuthDevice
 
 	// A developer's own environment must not decide what this run proves.
-	t.Setenv("WSO2_CONTEXT", "")
-	t.Setenv("WSO2_NO_INPUT", "")
+	t.Setenv("CHOREO_CONTEXT", "")
+	t.Setenv("CHOREO_NO_INPUT", "")
 
 	stateRoot := filepath.Join(t.TempDir(), "state")
 	if err := fixture.WriteV2(stateRoot, config.Document()); err != nil {
@@ -90,7 +90,7 @@ func TestDeviceLoginSmoke(t *testing.T) {
 	t.Logf("starting a device login against %s as client %s", config.Issuer, config.ClientID)
 	t.Log("approve it on any other device — a phone is fine; nothing has to reach this machine")
 	if code := shell.Run([]string{"login"}); code != exit.OK {
-		t.Fatalf("wso2 login exited %d\n%s", code, captured)
+		t.Fatalf("choreo login exited %d\n%s", code, captured)
 	}
 
 	stored, err := session.Store{StateRoot: stateRoot}.Load(smoke.CredentialRef)

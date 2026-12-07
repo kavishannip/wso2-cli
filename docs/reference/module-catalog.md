@@ -11,7 +11,7 @@ curation step and no reviewed metadata, so nothing can be forgotten and the
 catalog cannot disagree with what shipped.
 
 The generator is `internal/catalog` and the command that runs it is
-`cmd/wso2-catalog`.
+`cmd/choreo-catalog`.
 
 ## Module tags
 
@@ -43,7 +43,7 @@ The `example` module is a local demonstration module. Public catalog input
 excludes its declaration and tags, along with historical demonstration-module
 tags. Install it from the checkout using the
 [local setup guide](../guides/setup-example-module.md), rather than
-`ws product install`. The catalog examples below use the `apim` product,
+`choreo product install`. The catalog examples below use the `apim` product,
 whose module is developed on the `preview/product-modules` branch.
 
 A module declares the namespace it owns in a `module.json` beside its
@@ -76,9 +76,9 @@ under the current shell, which is what makes declaring the older half of the
 window mean something.
 
 `capabilities` are the access requests the module is permitted to make and, when
-it declares a product descriptor, what `ws context create --login-product`,
-`ws context product add` and `ws context apply` read to fill a context's
-product record in from a URL alone (ADR 0016 removed `ws <namespace>
+it declares a product descriptor, what `choreo context create --login-product`,
+`choreo context product add` and `choreo context apply` read to fill a context's
+product record in from a URL alone (ADR 0016 removed `choreo <namespace>
 connect`, which used to read it). The authentication broker intersects a
 runtime request with what the installed receipt records, so a catalog entry
 that carried none would leave a module installed from the catalog denied every
@@ -181,9 +181,9 @@ usable.
 ## Installing from the catalog
 
 ```sh
-ws product install apim
-ws product install apim@4.5.0
-ws product install apim --channel prerelease
+choreo product install apim
+choreo product install apim@4.5.0
+choreo product install apim --channel prerelease
 ```
 
 The shell reads `index.json` to find the namespace and where its history is
@@ -202,7 +202,7 @@ module on that channel. The numerically newest release is not assumed usable,
 and a module's version is never compared against the shell's.
 
 The archive is a gzipped tarball carrying the module executable at its root,
-named `wso2-module-<namespace>`, with `.exe` on Windows. The name is a
+named `choreo-module-<namespace>`, with `.exe` on Windows. The name is a
 convention rather than a catalog field, so an archive not following it is
 refused rather than searched.
 
@@ -244,13 +244,13 @@ inside the store, and the active-version pointer is written last, so a failed
 install leaves nothing to clean up.
 
 The origin the shell reads is `https://wso2.github.io/wso2-cli`. It can be
-overridden with `WSO2_CLI_CATALOG_ORIGIN`, which exists so the acceptance suite
+overridden with `CHOREO_CLI_CATALOG_ORIGIN`, which exists so the acceptance suite
 can drive the shell against a local origin serving a generated catalog.
 
 ## Discovering what can be installed
 
 ```sh
-ws product list
+choreo product list
 ```
 
 One request, the index, lists every namespace the catalog publishes beside what
@@ -258,26 +258,26 @@ is installed. A namespace that is not installed is a row naming the channel a
 plain install would follow — stable, or the only channel it publishes on, which
 the install command beneath the table then names with `--channel` — and the
 latest version on it. What exists is therefore discoverable from the shell
-rather than from this document. `ws product available`, which listed the
+rather than from this document. `choreo product available`, which listed the
 catalog on its own before ADR 0015 merged the two, is kept as a hidden,
-deprecated spelling of `ws product list`.
+deprecated spelling of `choreo product list`.
 
-`ws help` answers the same question offline. A shell release carries a copy of
+`choreo help` answers the same question offline. A shell release carries a copy of
 `index.json` taken when it was released, and its help page lists every product
 in that copy with a stable release by title, marking the ones this machine has
 not installed. A product released after the shell was is missing from that list
-until the next shell release; `ws product list` still finds it. A
+until the next shell release; `choreo product list` still finds it. A
 development build carries no copy and lists only what is installed.
 
 ## Update checks, channels, and pins
 
 ```sh
-ws product list
-ws product update apim
-ws product update --all
+choreo product list
+choreo product update apim
+choreo product update --all
 ```
 
-`ws product list` also reports which installed modules have an update
+`choreo product list` also reports which installed modules have an update
 available. It costs one request whatever is installed, because `index.json`
 already carries the latest version per channel and no version history is
 fetched: a check selects nothing, and selecting is what a history is for.
@@ -303,9 +303,9 @@ An install records what it was asked for, and an update reads it back. That is
 what makes a channel a property of the module rather than of the shell, so a
 user takes a prerelease of one product without taking prereleases of all of
 them, and what makes a pin survive an update run rather than being a one-off
-argument. A pinned module is passed over by `ws product update --all` rather
+argument. A pinned module is passed over by `choreo product update --all` rather
 than moved, so updating everything else cannot silently take a module off the
-version it is held at. Re-running `ws product install` is how a module's
+version it is held at. Re-running `choreo product install` is how a module's
 channel or pin is changed, because what is recorded is what the last install
 asked for.
 
@@ -345,8 +345,8 @@ values would suggest a trust chain that does not exist.
 ## Generation
 
 ```sh
-go run ./cmd/wso2-catalog-input -repo . -out releases.json
-go run ./cmd/wso2-catalog -input releases.json -out site -repo .
+go run ./cmd/choreo-catalog-input -repo . -out releases.json
+go run ./cmd/choreo-catalog -input releases.json -out site -repo .
 ```
 
 The input document names the module tags that exist and, for each one, what
@@ -381,7 +381,7 @@ the versions already released. The buildable modules are read from the
 checkout, because whether a namespace exists is a fact about this repository
 now.
 
-Nobody writes that document by hand. `cmd/wso2-catalog-input` assembles it:
+Nobody writes that document by hand. `cmd/choreo-catalog-input` assembles it:
 the module tags come from git, the compatibility and capabilities each tag
 declared come from the module declaration as it stood at that tag, and each
 artifact's URL and size are read back from the release that published it, with

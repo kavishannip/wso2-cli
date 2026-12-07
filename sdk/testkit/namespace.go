@@ -30,7 +30,7 @@ import (
 )
 
 // connectVerb is the one subcommand every product namespace answers to without
-// its module declaring it: the shell implements "wso2 <namespace> connect
+// its module declaring it: the shell implements "choreo <namespace> connect
 // <url>" itself, identically for every product, so no module's own command
 // tree ever carries it. It is named here once, for every module, rather than
 // copied into each module's own protection, which is what would let it drift
@@ -145,13 +145,13 @@ func ownCommandPatterns(tree commandtree.Tree) []commandCheck {
 
 	checks := make([]commandCheck, len(words))
 	for index, word := range words {
-		// One word between "wso2" and the command is the namespace a reader
-		// would type. Requiring exactly one is what tells "wso2 identity
+		// One word between "choreo" and the command is the namespace a reader
+		// would type. Requiring exactly one is what tells "choreo identity
 		// resource-servers" apart from a sentence that merely mentions
-		// resource-servers somewhere after the word wso2.
+		// resource-servers somewhere after the word choreo.
 		checks[index] = commandCheck{
 			word:    word,
-			pattern: regexp.MustCompile(`\bwso2\s+(\S+)\s+` + regexp.QuoteMeta(word) + `\b`),
+			pattern: regexp.MustCompile(`\bchoreo\s+(\S+)\s+` + regexp.QuoteMeta(word) + `\b`),
 		}
 	}
 	return checks

@@ -30,13 +30,13 @@ import (
 func TestDoctorReportsNoneNamingTheProductsWithoutASession(t *testing.T) {
 	keyring.MockInit()
 	shell, out, _ := newShell(t)
-	t.Setenv("WSO2_CONTEXT", "")
+	t.Setenv("CHOREO_CONTEXT", "")
 	installLogin(t, shell, thunderDoc("https://login.example", "https://apim.example"))
 	store := session.Store{StateRoot: shell.StateRoot}
 	if err := store.Save(credentialRef, session.Session{Issuer: "https://login.example", RefreshToken: "rt"}); err != nil {
 		t.Fatal(err)
 	}
-	// Being logged out of a product is the state wso2 logout leaves behind,
+	// Being logged out of a product is the state choreo logout leaves behind,
 	// so the check names the products without a session and still exits 0.
 	code := shell.Run([]string{"doctor", "--output", "json"})
 	if code != exit.OK {
@@ -44,7 +44,7 @@ func TestDoctorReportsNoneNamingTheProductsWithoutASession(t *testing.T) {
 	}
 	finding := decodeDoctorReport(t, out.Bytes()).findingFor(t, "session")
 	if finding.Status != "none" || !strings.Contains(finding.Detail, "apim") || !strings.Contains(finding.Detail, "iam") ||
-		!strings.Contains(finding.Recovery, "wso2 login --only") {
+		!strings.Contains(finding.Recovery, "choreo login --only") {
 		t.Fatalf("finding %+v", finding)
 	}
 }
@@ -52,7 +52,7 @@ func TestDoctorReportsNoneNamingTheProductsWithoutASession(t *testing.T) {
 func TestDoctorTreatsAClientCredentialsIdentityAsHealthyWithoutASession(t *testing.T) {
 	keyring.MockInit()
 	shell, out, errOut := newShell(t)
-	t.Setenv("WSO2_CONTEXT", "")
+	t.Setenv("CHOREO_CONTEXT", "")
 	installLogin(t, shell, identityDoc(contexts.KindClientCredentials)("https://login.example"))
 	if code := shell.Run([]string{"doctor", "--output", "json"}); code != exit.OK {
 		t.Fatalf("exit %d: %s", code, errOut)

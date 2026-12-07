@@ -36,7 +36,7 @@ import (
 	"github.com/wso2/wso2-cli/internal/state"
 )
 
-// moduleCommandFrom runs one wso2 product subcommand against a catalog origin.
+// moduleCommandFrom runs one choreo product subcommand against a catalog origin.
 func moduleCommandFrom(shell, stateRoot, origin string, args ...string) (string, string, error) {
 	environment := shellEnvironment(stateRoot, catalog.OriginEnvVar+"="+origin)
 	return runShellWith(shell, environment, append([]string{"product"}, args...)...)
@@ -526,7 +526,7 @@ func TestAnUpdateRunReportsEveryRefusal(t *testing.T) {
 	requireProblem(t, stdout, stderr, err, 69, "modules.artifact_malformed")
 	// The refusal the run did not exit on names its own module, so a user is
 	// not left to infer that a second module failed too.
-	if !strings.Contains(stderr, "wso2-module-"+catalogOtherNamespace) {
+	if !strings.Contains(stderr, "choreo-module-"+catalogOtherNamespace) {
 		t.Errorf("the second refusal is not reported:\n%s", stderr)
 	}
 	for _, namespace := range []string{catalogNamespace, catalogOtherNamespace} {

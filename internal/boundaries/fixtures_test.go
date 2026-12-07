@@ -218,7 +218,7 @@ func packageDoc(t *testing.T, directory string) string {
 // shellBinaryPackages reports every package linked into the shell executable.
 func shellBinaryPackages(t *testing.T) []string {
 	t.Helper()
-	return listDeps(t, repoRoot(t), "./cmd/wso2")
+	return listDeps(t, repoRoot(t), "./cmd/choreo")
 }
 
 // listDeps reports the transitive package dependencies of a pattern, as the Go

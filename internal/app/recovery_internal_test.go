@@ -64,7 +64,7 @@ func TestAnOrgUseWhoseCleanupFailedSaysSessionsMayRemain(t *testing.T) {
 		want    string
 	}{
 		"ended":     {want: "its login and product sessions have ended"},
-		"not ended": {cleanup: cleanup, want: "wso2 logout --context cloud-dev"},
+		"not ended": {cleanup: cleanup, want: "choreo logout --context cloud-dev"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			extended := orgUseUnfinished(refusal, "cloud-dev", "", tc.cleanup)

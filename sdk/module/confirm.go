@@ -51,7 +51,7 @@ type Confirmer interface {
 	// nil when they answered yes, and a problem.Problem otherwise: the
 	// shell's shell.cancelled when they answered no or cancelled, or its
 	// shell.non_interactive when nothing could be asked because --no-input,
-	// WSO2_NO_INPUT or a standard input that is not a terminal forbade it,
+	// CHOREO_NO_INPUT or a standard input that is not a terminal forbade it,
 	// whose recovery names --yes. A handler returns that problem unchanged:
 	// the refusal is shell policy, and the shell renders it and chooses the
 	// exit class.

@@ -32,7 +32,7 @@ import (
 	"github.com/wso2/wso2-cli/internal/output"
 )
 
-// whoamiReport mirrors what wso2 whoami --output json publishes, so a test can
+// whoamiReport mirrors what choreo whoami --output json publishes, so a test can
 // decode it without depending on the command's own unexported type.
 type whoamiReport struct {
 	Configured    bool   `json:"configured"`
@@ -53,7 +53,7 @@ type whoamiReport struct {
 	} `json:"products,omitempty"`
 }
 
-// decodeWhoamiReport parses wso2 whoami --output json.
+// decodeWhoamiReport parses choreo whoami --output json.
 func decodeWhoamiReport(t *testing.T, rendered []byte) whoamiReport {
 	t.Helper()
 	var report whoamiReport
@@ -76,7 +76,7 @@ func whoamiSeededDocument() contexts.Document {
 
 // TestWhoamiOnAnUnconfiguredMachineReportsPlainly proves an unconfigured
 // machine is reported as a state, not refused: exit 0, nothing on stderr, and
-// the exact sentence wso2 context current already uses for the same fact.
+// the exact sentence choreo context current already uses for the same fact.
 func TestWhoamiOnAnUnconfiguredMachineReportsPlainly(t *testing.T) {
 	shell, out, errOut := newShell(t)
 
@@ -111,7 +111,7 @@ func TestWhoamiOnAnUnconfiguredMachineReportsPlainly(t *testing.T) {
 }
 
 // TestWhoamiWithNoSessionNamesLogin proves a selected context with nothing
-// stored under its credential reference is reported as a state naming wso2
+// stored under its credential reference is reported as a state naming choreo
 // login, in both renderings, and does not fail the command.
 func TestWhoamiWithNoSessionNamesLogin(t *testing.T) {
 	shell, out, errOut := newShell(t)
@@ -127,8 +127,8 @@ func TestWhoamiWithNoSessionNamesLogin(t *testing.T) {
 	if report.Session != "none" {
 		t.Errorf("session = %q, want \"none\"", report.Session)
 	}
-	if !strings.Contains(report.Recovery, "wso2 login") {
-		t.Errorf("recovery = %q, want it to name wso2 login", report.Recovery)
+	if !strings.Contains(report.Recovery, "choreo login") {
+		t.Errorf("recovery = %q, want it to name choreo login", report.Recovery)
 	}
 
 	tableShell, tableOut, tableErrOut := newShell(t)
@@ -136,8 +136,8 @@ func TestWhoamiWithNoSessionNamesLogin(t *testing.T) {
 	if code := tableShell.Run([]string{"whoami"}); code != exit.OK {
 		t.Fatalf("exit code = %d, want %d; stderr: %s", code, exit.OK, tableErrOut)
 	}
-	if !strings.Contains(tableOut.String(), "wso2 login") {
-		t.Errorf("the table rendering does not name wso2 login:\n%s", tableOut)
+	if !strings.Contains(tableOut.String(), "choreo login") {
+		t.Errorf("the table rendering does not name choreo login:\n%s", tableOut)
 	}
 }
 
@@ -210,7 +210,7 @@ func TestWhoamiReportsADisclosedFutureExpiry(t *testing.T) {
 }
 
 // TestWhoamiReportsAnExpiredSession proves a disclosed refresh-token expiry
-// that has passed is reported as expired, naming wso2 login, in both
+// that has passed is reported as expired, naming choreo login, in both
 // renderings.
 func TestWhoamiReportsAnExpiredSession(t *testing.T) {
 	keyring.MockInit()
@@ -235,8 +235,8 @@ func TestWhoamiReportsAnExpiredSession(t *testing.T) {
 	if report.SessionExpiry != past.Format(time.RFC3339) {
 		t.Errorf("sessionExpiry = %q, want %q", report.SessionExpiry, past.Format(time.RFC3339))
 	}
-	if !strings.Contains(report.Recovery, "wso2 login") {
-		t.Errorf("recovery = %q, want it to name wso2 login", report.Recovery)
+	if !strings.Contains(report.Recovery, "choreo login") {
+		t.Errorf("recovery = %q, want it to name choreo login", report.Recovery)
 	}
 
 	tableShell, tableOut, tableErrOut := newShell(t)
@@ -309,7 +309,7 @@ func TestWhoamiRendersAPreR6SessionAsUnknownAndNotStated(t *testing.T) {
 }
 
 // TestWhoamiReportsTheStoredDisplayName proves the human-readable name a login
-// resolved and stored reaches wso2 whoami, in both renderings, alongside the
+// resolved and stored reaches choreo whoami, in both renderings, alongside the
 // subject identifier rather than in place of it (#168): a deployment names a
 // person by the subject in its own logs and refusals, so whoami keeps
 // reporting it even once it also reports a name a person actually recognises.
@@ -458,7 +458,7 @@ func TestWhoamiRefusesAnUnknownContextAsNotFound(t *testing.T) {
 // TestWhoamiHonorsContextPrecedence pins whoami.go's duplicated copy of
 // selection()'s precedence (internal/app/invoke.go:152), mirroring
 // doctor_test.go's TestDoctorHonorsContextPrecedence: --context wins over
-// WSO2_CONTEXT, which wins over the document's default context. Two contexts
+// CHOREO_CONTEXT, which wins over the document's default context. Two contexts
 // with distinct identities, and a session stored for only one of them, turn
 // "which context got selected" into an observable fact: reporting "present"
 // is only possible when the context whoami actually resolved is the one the
@@ -492,25 +492,25 @@ func TestWhoamiHonorsContextPrecedence(t *testing.T) {
 		}
 	})
 
-	t.Run("WSO2_CONTEXT overrides the document default", func(t *testing.T) {
+	t.Run("CHOREO_CONTEXT overrides the document default", func(t *testing.T) {
 		shell, out, errOut := newShell(t)
 		seedBetaSession(t, shell)
-		t.Setenv("WSO2_CONTEXT", "beta")
+		t.Setenv("CHOREO_CONTEXT", "beta")
 
 		if code := shell.Run([]string{"whoami", "--output", "json"}); code != exit.OK {
 			t.Fatalf("exit code = %d, want %d; stderr: %s", code, exit.OK, errOut)
 		}
 		report := decodeWhoamiReport(t, out.Bytes())
 		if report.Context != "beta" || report.Session != "present" {
-			t.Errorf("report = %+v, want context beta with a present session: WSO2_CONTEXT=beta "+
+			t.Errorf("report = %+v, want context beta with a present session: CHOREO_CONTEXT=beta "+
 				"should have been reported on", report)
 		}
 	})
 
-	t.Run("--context overrides WSO2_CONTEXT", func(t *testing.T) {
+	t.Run("--context overrides CHOREO_CONTEXT", func(t *testing.T) {
 		shell, out, errOut := newShell(t)
 		seedBetaSession(t, shell)
-		t.Setenv("WSO2_CONTEXT", "beta")
+		t.Setenv("CHOREO_CONTEXT", "beta")
 
 		if code := shell.Run([]string{"whoami", "--context", "acme", "--output", "json"}); code != exit.OK {
 			t.Fatalf("exit code = %d, want %d; stderr: %s", code, exit.OK, errOut)
@@ -518,7 +518,7 @@ func TestWhoamiHonorsContextPrecedence(t *testing.T) {
 		report := decodeWhoamiReport(t, out.Bytes())
 		if report.Context != "acme" || report.Session != "none" {
 			t.Errorf("report = %+v, want context acme with no session: --context acme must win "+
-				"over WSO2_CONTEXT=beta", report)
+				"over CHOREO_CONTEXT=beta", report)
 		}
 	})
 }
@@ -628,7 +628,7 @@ func TestWhoamiOpensNoNetworkConnection(t *testing.T) {
 	http.DefaultTransport = failingTransport{t: t}
 	keyring.MockInit()
 
-	// No "unsupported flag" case: unlike wso2 context's subcommands, whoami's
+	// No "unsupported flag" case: unlike choreo context's subcommands, whoami's
 	// own declaration carries both contextFlag and outputFlag, so there
 	// is nothing to refuse here. --verbose is declared on the root and is
 	// honored by every command — so {"--verbose", "whoami"} is a supported
@@ -666,7 +666,7 @@ func TestWhoamiOpensNoNetworkConnection(t *testing.T) {
 
 // TestWhoamiDoesNotReportASessionFromAnotherIssuer proves a stored session
 // established against an issuer other than the one the identity now names is
-// reported as no session, with a recovery naming wso2 login, rather than as a
+// reported as no session, with a recovery naming choreo login, rather than as a
 // present session belonging to somebody else's deployment.
 func TestWhoamiDoesNotReportASessionFromAnotherIssuer(t *testing.T) {
 	keyring.MockInit()
@@ -691,7 +691,7 @@ func TestWhoamiDoesNotReportASessionFromAnotherIssuer(t *testing.T) {
 	if report.Subject != "" {
 		t.Errorf("subject = %q, want it withheld for a session from another issuer", report.Subject)
 	}
-	if !strings.Contains(report.Recovery, "wso2 login") {
-		t.Errorf("recovery = %q, want it to name wso2 login", report.Recovery)
+	if !strings.Contains(report.Recovery, "choreo login") {
+		t.Errorf("recovery = %q, want it to name choreo login", report.Recovery)
 	}
 }

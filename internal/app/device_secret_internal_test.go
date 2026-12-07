@@ -64,7 +64,7 @@ func newDeviceSecretLogin(t *testing.T, options fakeissuer.Options, provider str
 	edits ...func(*contexts.Login)) *deviceSecretLogin {
 	t.Helper()
 	keyring.MockInit()
-	for _, name := range []string{"WSO2_NO_INPUT", "WSO2_CONTEXT", CloudEnvVar} {
+	for _, name := range []string{"CHOREO_NO_INPUT", "CHOREO_CONTEXT", CloudEnvVar} {
 		t.Setenv(name, "")
 	}
 	options.RequireResource = provider == contexts.ProviderThunder
@@ -544,7 +544,7 @@ func TestAnExplicitExchangeAtAProviderWithoutSharedSignInIsRefusedAndKept(t *tes
 	}
 	refusal := login.errOut.String()
 	for _, want := range []string{"auth.device_secret_unavailable", login.issuer.URL, "does not offer",
-		"productSessions: browser", "wso2 context edit"} {
+		"productSessions: browser", "choreo context edit"} {
 		if !strings.Contains(refusal, want) {
 			t.Errorf("the refusal does not say %q:\n%s", want, refusal)
 		}
@@ -587,7 +587,7 @@ func TestARefusalForAContextThatIsNotSelectedNamesIt(t *testing.T) {
 	if code := login.shell.Run([]string{"login", "--context", "cloud"}); code != 77 {
 		t.Fatalf("login exit %d, want 77; stderr %s", code, login.errOut)
 	}
-	if !strings.Contains(login.errOut.String(), "wso2 logout --context cloud") {
+	if !strings.Contains(login.errOut.String(), "choreo logout --context cloud") {
 		t.Errorf("the recovery does not name the context:\n%s", login.errOut)
 	}
 
@@ -595,7 +595,7 @@ func TestARefusalForAContextThatIsNotSelectedNamesIt(t *testing.T) {
 	if code := login.shell.Run([]string{"login", "--context", "cloud", "--device"}); code != 64 {
 		t.Fatalf("login --device exit %d, want 64; stderr %s", code, login.errOut)
 	}
-	if !strings.Contains(login.errOut.String(), "without --device, run `wso2 login --context cloud`.") {
+	if !strings.Contains(login.errOut.String(), "without --device, run `choreo login --context cloud`.") {
 		t.Errorf("the --device refusal does not name the context:\n%s", login.errOut)
 	}
 }
@@ -603,13 +603,13 @@ func TestARefusalForAContextThatIsNotSelectedNamesIt(t *testing.T) {
 func TestARecoveryNamesTheContextWhenWSO2ContextWouldSelectAnother(t *testing.T) {
 	login := newDeviceSecretLogin(t, fakeissuer.Options{DeviceSSO: true, ReusedBrowserSession: true},
 		contexts.ProviderThunder)
-	t.Setenv("WSO2_CONTEXT", "elsewhere")
+	t.Setenv("CHOREO_CONTEXT", "elsewhere")
 
 	if code := login.shell.Run([]string{"login", "--context", "cloud"}); code != 77 {
 		t.Fatalf("login exit %d, want 77; stderr %s", code, login.errOut)
 	}
-	if !strings.Contains(login.errOut.String(), "wso2 logout --context cloud") {
-		t.Errorf("the recovery runs against what WSO2_CONTEXT selects:\n%s", login.errOut)
+	if !strings.Contains(login.errOut.String(), "choreo logout --context cloud") {
+		t.Errorf("the recovery runs against what CHOREO_CONTEXT selects:\n%s", login.errOut)
 	}
 }
 

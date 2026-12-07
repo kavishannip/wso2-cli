@@ -75,7 +75,7 @@ func TestDocumentOfNothingIsAnEmptyObject(t *testing.T) {
 func TestFailureDocumentCarriesTheProblem(t *testing.T) {
 	var w bytes.Buffer
 	failure := problem.New(problem.CategoryNotFound, "contexts.unknown_context", "no context named \"x\" is configured").
-		WithRecovery("Run wso2 context list to see the configured contexts.")
+		WithRecovery("Run choreo context list to see the configured contexts.")
 	if err := output.FailureDocument(&w, nil, failure, 66); err != nil {
 		t.Fatal(err)
 	}
@@ -97,7 +97,7 @@ func TestFailureDocumentCarriesTheProblem(t *testing.T) {
 		got.Message != `no context named "x" is configured` || got.Recovery == "" {
 		t.Errorf("error = %+v", got)
 	}
-	if len(got.Next) != 1 || got.Next[0] != "wso2 context list" {
+	if len(got.Next) != 1 || got.Next[0] != "choreo context list" {
 		t.Errorf("next = %+v", got.Next)
 	}
 }
@@ -153,7 +153,7 @@ func TestFailureDocumentKeepsProseAsTheMessage(t *testing.T) {
 
 func TestDocumentCarriesAProseNextLineAsCommands(t *testing.T) {
 	var w bytes.Buffer
-	printed := "Logged in.\n\nNext  `wso2 apim api list --project p-1`\n"
+	printed := "Logged in.\n\nNext  `choreo apim api list --project p-1`\n"
 	if err := output.Document(&w, []byte(printed)); err != nil {
 		t.Fatal(err)
 	}
@@ -164,7 +164,7 @@ func TestDocumentCarriesAProseNextLineAsCommands(t *testing.T) {
 	if err := json.Unmarshal(w.Bytes(), &document); err != nil {
 		t.Fatalf("not JSON: %v\n%s", err, w.String())
 	}
-	if len(document.Next) != 1 || document.Next[0] != "wso2 apim api list --project p-1" {
+	if len(document.Next) != 1 || document.Next[0] != "choreo apim api list --project p-1" {
 		t.Errorf("next = %q", document.Next)
 	}
 }

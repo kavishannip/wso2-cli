@@ -34,7 +34,7 @@ import (
 
 const (
 	sourceCredential = "canary-source-credential-2f8c"
-	credentialVar    = "WSO2_REFERENCE_DEV_CREDENTIAL"
+	credentialVar    = "CHOREO_REFERENCE_DEV_CREDENTIAL"
 	audience         = "reference-status"
 	readScope        = "reference:status:read"
 	organization     = "reference-org"
@@ -465,8 +465,8 @@ func TestAProductNamespaceTheIdentityDoesNotConfigureIsRefused(t *testing.T) {
 	// The command that records a product exists, so the recovery names it —
 	// with this context and namespace filled in — rather than sending the
 	// user to edit a file by hand.
-	if !strings.Contains(refusal.Problem.Recovery, "wso2 context product add api --url <url> --context reference-cloud") {
-		t.Errorf("the recovery %q does not name wso2 context product add for this context and namespace",
+	if !strings.Contains(refusal.Problem.Recovery, "choreo context product add api --url <url> --context reference-cloud") {
+		t.Errorf("the recovery %q does not name choreo context product add for this context and namespace",
 			refusal.Problem.Recovery)
 	}
 }

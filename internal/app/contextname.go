@@ -44,7 +44,7 @@ func nextFreeContextName(document contexts.Document) string {
 // that changes it now.
 func assignedNameNote(flag, name string) string {
 	return fmt.Sprintf("The name %q was assigned. Pass %s <name> to choose one, or run "+
-		"wso2 context rename %s <name>.", name, flag, name)
+		"choreo context rename %s <name>.", name, flag, name)
 }
 
 // askContextName is the name a new context is given, and whether the user

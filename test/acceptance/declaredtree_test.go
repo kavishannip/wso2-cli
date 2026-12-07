@@ -111,7 +111,7 @@ func TestTheOutputFlagIsReadWhereverItIsWrittenOnAProductLine(t *testing.T) {
 
 			var reported map[string]any
 			if err := json.Unmarshal([]byte(stdout), &reported); err != nil {
-				t.Fatalf("wso2 %s did not render json: %v\n%s",
+				t.Fatalf("choreo %s did not render json: %v\n%s",
 					strings.Join(args, " "), err, stdout)
 			}
 			if reported["command"] != "status" {
@@ -144,7 +144,7 @@ func TestAProductFlagTheCommandDoesNotDeclareIsRefused(t *testing.T) {
 	if !strings.Contains(stderr, "--sinces") {
 		t.Errorf("the refusal does not name the flag:\n%s", stderr)
 	}
-	if !strings.Contains(stderr, "wso2 example status --help") {
+	if !strings.Contains(stderr, "choreo example status --help") {
 		t.Errorf("the refusal does not say how to see what the command takes:\n%s", stderr)
 	}
 }
@@ -165,7 +165,7 @@ func TestAMistypedProductCommandIsSuggested(t *testing.T) {
 	if !errors.As(err, &exitError) || exitError.ExitCode() != 64 {
 		t.Fatalf("exit status = %v, want 64\nstdout:\n%s\nstderr:\n%s", err, stdout, stderr)
 	}
-	if !strings.Contains(stderr, "Did you mean `wso2 example status`?") {
+	if !strings.Contains(stderr, "Did you mean `choreo example status`?") {
 		t.Errorf("no suggestion was offered:\n%s", stderr)
 	}
 }
@@ -183,7 +183,7 @@ func TestANestedProductCommandRoutesToTheModule(t *testing.T) {
 
 	var reported map[string]any
 	if err := json.Unmarshal([]byte(stdout), &reported); err != nil {
-		t.Fatalf("wso2 example apps list did not render json: %v\n%s", err, stdout)
+		t.Fatalf("choreo example apps list did not render json: %v\n%s", err, stdout)
 	}
 	if reported["command"] != "apps list" {
 		t.Errorf("the module answered for %q", reported["command"])
@@ -211,7 +211,7 @@ func TestHelpForAProductCommandIsAnsweredFromTheDeclaration(t *testing.T) {
 	}
 	for _, wanted := range []string{
 		"Report what the shell forwarded.",
-		"wso2 example status",
+		"choreo example status",
 		"--since",
 		"How far back to look.",
 		"-a, --all",

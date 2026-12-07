@@ -10,7 +10,7 @@ from urllib.parse import unquote, urlsplit
 LINK = re.compile(r"(?<!!)\[[^\]]+\]\(([^)]+)\)|!\[[^\]]*\]\(([^)]+)\)")
 FENCE = re.compile(r"^ {0,3}(?:(`{3,})([^`]*)|(~{3,})(.*))$")
 PLACEHOLDER = re.compile(r"<[^>\n]+>")
-OLD_COMMAND = re.compile(r"^\s*(?:\$\s*)?wso2(?:\s|$)")
+OLD_COMMAND = re.compile(r"^\s*(?:\$\s*)?(?:wso2|ws)(?:\s|$)")
 
 
 def check_file(page: Path, root: Path, check_format: bool = False) -> list[str]:
@@ -45,7 +45,7 @@ def check_file(page: Path, root: Path, check_format: bool = False) -> list[str]:
                     if page == root / "README.md" or (root / "docs" / "guides") in page.parents or (root / "docs" / "reference") in page.parents:
                         for offset, command in enumerate(body, fence_start + 1):
                             if OLD_COMMAND.match(command):
-                                errors.append(f"{page}:{offset}: use the released command name ws")
+                                errors.append(f"{page}:{offset}: use the released command name choreo")
                     # Placeholders denote values, not shell redirections.
                     syntax = PLACEHOLDER.sub("example", "\n".join(body))
                     result = subprocess.run(["bash", "-n"], input=syntax, text=True, capture_output=True)

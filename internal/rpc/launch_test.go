@@ -45,7 +45,7 @@ var (
 func buildFakeModule(t *testing.T) string {
 	t.Helper()
 	fakeModuleOnce.Do(func() {
-		directory, err := os.MkdirTemp("", "wso2-fake-module-build")
+		directory, err := os.MkdirTemp("", "choreo-fake-module-build")
 		if err != nil {
 			fakeModuleErr = err
 			return
@@ -96,7 +96,7 @@ type script struct {
 func install(t *testing.T, scripted script) Launcher {
 	t.Helper()
 	directory := t.TempDir()
-	executable := filepath.Join(directory, "wso2-module-reference")
+	executable := filepath.Join(directory, "choreo-module-reference")
 	if runtime.GOOS == "windows" {
 		executable += ".exe"
 	}
@@ -190,7 +190,7 @@ func TestALaunchedModuleReturnsItsResult(t *testing.T) {
 func TestAModuleInheritsNoneOfTheShellsEnvironment(t *testing.T) {
 	// The shell decides what a module may see. Inheriting the environment
 	// would hand every module every secret the user's shell happens to hold.
-	t.Setenv("WSO2_TEST_CANARY", "canary-value")
+	t.Setenv("CHOREO_TEST_CANARY", "canary-value")
 	launcher := install(t, script{stdout: conformingExchange(t), dumpEnv: true})
 
 	outcome, err := launcher.Invoke(t.Context(), statusInvocation())

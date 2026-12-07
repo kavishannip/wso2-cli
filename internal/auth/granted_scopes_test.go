@@ -63,7 +63,7 @@ func TestARequestForAScopeTheSignInWasNotGrantedNamesItAndAnAdministrator(t *tes
 	if !strings.Contains(reported.Recovery, "administrator") || !strings.Contains(reported.Recovery, writeScope) {
 		t.Errorf("recovery = %q, want an administrator to grant %s", reported.Recovery, writeScope)
 	}
-	if strings.HasPrefix(reported.Recovery, "Run wso2 login") {
+	if strings.HasPrefix(reported.Recovery, "Run choreo login") {
 		t.Errorf("recovery = %q leads with signing in again, which cannot add the scope", reported.Recovery)
 	}
 }
@@ -99,7 +99,7 @@ func TestARequestForAScopeTheContextNeverAskedForSaysToSignInAgainAfterRecording
 	if reported.Code != "auth.product_not_configured" || !strings.Contains(reported.Message, writeScope) {
 		t.Fatalf("refusal = %+v, want auth.product_not_configured naming %s", reported, writeScope)
 	}
-	if !strings.Contains(reported.Recovery, "wso2 login") || !strings.Contains(reported.Recovery, writeScope) {
+	if !strings.Contains(reported.Recovery, "choreo login") || !strings.Contains(reported.Recovery, writeScope) {
 		t.Errorf("recovery = %q, want signing in again once the scope is recorded", reported.Recovery)
 	}
 	if !strings.Contains(reported.Recovery, "--replace --context "+broker.Selection.Context.Name) {

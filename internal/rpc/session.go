@@ -165,7 +165,7 @@ func (s Session) checkRequiredCapabilities(hello *contractv1.Hello) error {
 			return trustProblem("rpc.unsupported_capability",
 				fmt.Sprintf("the %q module requires the %q protocol capability, which this shell does not provide",
 					s.namespace(), capability),
-				"Update the WSO2 CLI, or install a module version that this shell supports.")
+				"Update the Choreo CLI, or install a module version that this shell supports.")
 		}
 	}
 	return nil

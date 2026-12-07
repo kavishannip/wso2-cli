@@ -279,7 +279,7 @@ func TestLoginOnlyAnExchangedProductAuthorizesNothing(t *testing.T) {
 		Grant: &contexts.Grant{Kind: contexts.GrantExchange}}
 	installLogin(t, shell, document)
 	shell.OpenBrowser = func(string) error {
-		t.Fatal("wso2 login --only api opened a browser for an exchanged product")
+		t.Fatal("choreo login --only api opened a browser for an exchanged product")
 		return nil
 	}
 	if code := shell.Run([]string{"login", "--only", "api"}); code != exit.OK {

@@ -47,7 +47,7 @@ func testSession() Session {
 				Namespace:     testNamespace,
 				ModuleVersion: testVersion,
 			},
-			ExecutablePath:  "/managed/store/wso2-module-reference",
+			ExecutablePath:  "/managed/store/choreo-module-reference",
 			ProtocolVersion: 1,
 		},
 		Shell:        ShellIdentity{Version: "0.0.0-dev", Platform: "test/arch"},

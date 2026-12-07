@@ -1,11 +1,11 @@
-# WSO2 CLI product requirements
+# Choreo CLI product requirements
 
 **Status:** Working draft  
 **Related:** [Architecture](architecture.md), [decision records](adr/)
 
 ## 1. Summary
 
-WSO2 provides one command, `ws`, as the common shell for WSO2 product
+WSO2 provides one command, `choreo`, as the common shell for WSO2 product
 CLIs. Product teams will continue to own their product-specific commands and
 release them independently as WSO2-published modules.
 
@@ -39,34 +39,34 @@ Users should be able to install one CLI and use a predictable command model
 across WSO2 products:
 
 ```text
-ws <product> <resource> <action> [flags]
+choreo <product> <resource> <action> [flags]
 ```
 
 For example:
 
 ```shell
-ws apim api list
-ws iam app list
-ws intg component deploy --file integration.yaml
-ws am project list
+choreo apim api list
+choreo iam app list
+choreo intg component deploy --file integration.yaml
+choreo am project list
 ```
 
 Root commands manage capabilities shared across products:
 
 ```shell
-ws login
-ws whoami
-ws context list
-ws product list
-ws version
-ws doctor
+choreo login
+choreo whoami
+choreo context list
+choreo product list
+choreo version
+choreo doctor
 ```
 
 ## 4. Goals
 
 ### 4.1 Consistent user experience
 
-- Provide one discoverable `ws` entry point.
+- Provide one discoverable `choreo` entry point.
 - Use consistent command, flag, help, output, error, and exit-code conventions.
 - Support both interactive use and deterministic non-interactive automation.
 - Present product commands through stable top-level product namespaces.
@@ -150,7 +150,7 @@ Requirements are classified as:
 ### 7.1 Root command and namespaces
 
 - **P0:** One installed root command. Its name is set at build time (release
-  default `ws`); this document writes it as `ws`.
+  default `choreo`); this document writes it as `choreo`.
 - **P0:** Built-in root commands always take precedence over module namespaces.
 - **P0:** Each module owns exactly one registered top-level product namespace.
 - **P0:** Namespaces are assigned in this repository and published through the
@@ -183,14 +183,14 @@ The product namespaces are `iam`, `apim`, `am`, and `intg`
   requested narrowing is unavailable, the shell refuses rather than silently
   issuing broader or incorrectly targeted access.
 - **P0:** An interactive OIDC context logs in with browser Authorization Code
-  with PKCE by default. `ws context create --device` makes it log in with
+  with PKCE by default. `choreo context create --device` makes it log in with
   device authorization instead, available only where the backend advertises
   the grant.
 - **P0:** Device authorization remains an interactive developer login mode; it
   is not a CI authentication method.
 - **P0:** An on-premises context explicitly identifies its product URLs and authentication method. Login uses only mechanisms supported by
   that deployment.
-- **P0:** The CLI does not assume that an on-premises deployment has WSO2 Cloud
+- **P0:** The CLI does not assume that an on-premises deployment has Choreo Cloud
   SSO, WSO2 Identity Server, or any other shared login service.
 - **P0:** CI authentication is non-interactive and uses client credentials, a
   personal access token where the product issues one, or a future
@@ -268,7 +268,7 @@ separate account record.
 - **P0:** No two contexts share a credential reference, so changing, logging
   out of, or deleting one context never touches another's sessions.
 - **P0:** Several organizations reached through one login are one context,
-  switched with `ws org use`. Two targets that must be selectable by name are
+  switched with `choreo org use`. Two targets that must be selectable by name are
   two contexts, each logging in on its own.
 - **P0:** A context lists several products only where its login can reach
   them. A product that needs separate authentication belongs to another
@@ -278,11 +278,11 @@ separate account record.
 - **P0:** The context document is complete: product-descriptor defaults are
   written into it when a context is created or applied, and nothing is derived
   at command time.
-- **P0:** A platform team can share a short input file; `ws context apply`
+- **P0:** A platform team can share a short input file; `choreo context apply`
   turns it into complete records. An input file never names a credential
   reference or a selection.
 - **P0:** Users can select a default context or override it for one command.
-  Selection is deterministic: `--context`, then `WSO2_CONTEXT`, then the
+  Selection is deterministic: `--context`, then `CHOREO_CONTEXT`, then the
   selected context, then none.
 - **P0:** Selecting a context never authenticates.
 - **P0:** Creating, applying, or editing a context grants no access by itself.
@@ -353,23 +353,23 @@ separate account record.
 Command surface:
 
 ```shell
-ws product list
-ws product install iam
-ws product install iam@0.2.0   # installs and pins
-ws product update iam
-ws product update --all
-ws product remove iam
+choreo product list
+choreo product install iam
+choreo product install iam@0.2.0   # installs and pins
+choreo product update iam
+choreo product update --all
+choreo product remove iam
 ```
 
 ### 7.7 Versions
 
 The product must distinguish:
 
-1. the root `ws` CLI version;
+1. the root `choreo` CLI version;
 2. the module protocol version;
 3. each independently released product-module version.
 
-`ws version` must work without network access and report the root version,
+`choreo version` must work without network access and report the root version,
 protocol version, platform, and installed-module versions. Module inventory is
 read from receipts, whose integrity the shell checks, rather than by running
 every module executable.
@@ -471,7 +471,7 @@ tracked in [GitHub issues](https://github.com/wso2/wso2-cli/issues).
 - Artifacts are integrity-checked, not signed; process separation is not
   treated as a sandbox.
 - Product namespaces are `iam`, `apim`, `am`, and `intg`; the
-  shell's module commands are `ws product`, and one `ws product list`
+  shell's module commands are `choreo product`, and one `choreo product list`
   reports installed versions and available updates
   ([ADR 0015](adr/0015-one-word-per-concept-in-the-command-surface.md)).
 - A context owns its login and sessions

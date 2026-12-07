@@ -458,7 +458,7 @@ func TestNoModuleWritesToStandardOutputOutsideTheProtocol(t *testing.T) {
 // confirmation gate in front of an irreversible os.RemoveAll (internal/app's
 // mayPrompt, #112 fix round 1 finding F3) trusts any Shell.Reader that is not
 // the process's own os.Stdin, on the theory that only a test ever wires it to
-// anything else. That theory holds today because cmd/wso2/main.go is the only
+// anything else. That theory holds today because cmd/choreo/main.go is the only
 // non-test assignment, but nothing enforced that before this test: a future
 // command wiring Reader to a pipe would silently void the terminal refusal in
 // front of that deletion, and every other test in this repository would still
@@ -481,7 +481,7 @@ func TestNoModuleWritesToStandardOutputOutsideTheProtocol(t *testing.T) {
 // for a look at the change, rather than passing it silently.
 func TestShellReaderIsAssignedOnlyInCmdWso2(t *testing.T) {
 	root := repoRoot(t)
-	allowed := filepath.Join("cmd", "wso2", "main.go")
+	allowed := filepath.Join("cmd", "choreo", "main.go")
 
 	for _, assignment := range shellReaderAssignments(t, root, allowed) {
 		t.Errorf("%s; Shell.Reader must be assigned only in %s, where it is set "+
@@ -585,8 +585,8 @@ func TestTheSourceWalkStopsAtANestedCheckout(t *testing.T) {
 	// The same offending file three times: in a nested clone, in a nested
 	// linked worktree, and in a plain directory of this tree. Only the last is
 	// this checkout's own source, so only the last may be reported.
-	writeShellReaderFixture(t, filepath.Join(root, "clone", "cmd", "wso2"))
-	writeShellReaderFixture(t, filepath.Join(root, "worktree", "cmd", "wso2"))
+	writeShellReaderFixture(t, filepath.Join(root, "clone", "cmd", "choreo"))
+	writeShellReaderFixture(t, filepath.Join(root, "worktree", "cmd", "choreo"))
 	writeShellReaderFixture(t, filepath.Join(root, "internal", "app"))
 
 	if err := os.MkdirAll(filepath.Join(root, "clone", ".git"), 0o755); err != nil {
@@ -597,7 +597,7 @@ func TestTheSourceWalkStopsAtANestedCheckout(t *testing.T) {
 		t.Fatalf("cannot create the nested worktree's .git file: %v", err)
 	}
 
-	assignments := shellReaderAssignments(t, root, filepath.Join("cmd", "wso2", "main.go"))
+	assignments := shellReaderAssignments(t, root, filepath.Join("cmd", "choreo", "main.go"))
 
 	want := []string{filepath.Join("internal", "app", "wire.go") + ":5 sets a Reader field in a composite literal"}
 	if !slices.Equal(assignments, want) {
@@ -840,7 +840,7 @@ var protectedIdentityTerms = []string{
 // import path names a directory. Renaming any of those would break something
 // while fixing nothing a user reads.
 //
-// The first pass over this repository renamed every "wso2 identity <verb>" and
+// The first pass over this repository renamed every "choreo identity <verb>" and
 // missed the prose around them, which is the mistake this test exists to catch
 // next time.
 func TestNoUserVisibleStringCallsAnAccountAnIdentity(t *testing.T) {

@@ -40,7 +40,7 @@ const (
 	canaryCredential = "canary-source-credential-2f8c-do-not-disclose"
 	// credentialVariable is the environment variable the context names. Only
 	// the shell ever reads it.
-	credentialVariable    = "WSO2_REFERENCE_DEV_CREDENTIAL"
+	credentialVariable    = "CHOREO_REFERENCE_DEV_CREDENTIAL"
 	referenceContextName  = "example-local"
 	referenceOrganization = "example-org"
 	referenceAudience     = "example-status"
@@ -61,7 +61,7 @@ const (
 const (
 	oauthIdentityName   = "example-machine"
 	oauthClientID       = "wso2cli-example"
-	oauthSecretVariable = "WSO2_REFERENCE_CLIENT_SECRET"
+	oauthSecretVariable = "CHOREO_REFERENCE_CLIENT_SECRET"
 	// oauthClientSecret is a second canary. The issuer holds the client to it,
 	// so a run that succeeds could only have read it from the variable, and no
 	// surface the shell writes may contain it.
@@ -163,7 +163,7 @@ func deployAs(t *testing.T, install installation) deployment {
 		calls:     service.calls,
 		// The identity names the OAuth secret, which the shell withholds
 		// from the module by name. The development canary is not this
-		// identity's credential, and a WSO2_REFERENCE_ variable the shell
+		// identity's credential, and a CHOREO_REFERENCE_ variable the shell
 		// reads nothing from is the module's own by design, so it is not
 		// planted here where it would be handed over as such.
 		environment: withoutVariable(shellEnvironment(stateRoot, oauthSecretVariable+"="+oauthClientSecret),
@@ -230,7 +230,7 @@ func (d deployment) run(t *testing.T, shell string, args ...string) (string, str
 	t.Helper()
 	stdout, stderr, err := runShellWith(shell, d.environment, args...)
 	if err != nil {
-		t.Fatalf("wso2 %s failed: %v\nstdout:\n%s\nstderr:\n%s",
+		t.Fatalf("choreo %s failed: %v\nstdout:\n%s\nstderr:\n%s",
 			strings.Join(args, " "), err, stdout, stderr)
 	}
 	return stdout, stderr
@@ -361,7 +361,7 @@ func TestAMissingCredentialIsDeniedWithSafeRecoveryGuidance(t *testing.T) {
 	// reasons this kind has no counterpart for.
 	shell := buildShell(t)
 	deployed := deploy(t, statusservice.Options{})
-	installReferenceContext(t, deployed.stateRoot, deployed.service.URL, "WSO2_REFERENCE_ABSENT_CREDENTIAL")
+	installReferenceContext(t, deployed.stateRoot, deployed.service.URL, "CHOREO_REFERENCE_ABSENT_CREDENTIAL")
 
 	stdout, stderr, err := tryShell(shell, deployed.stateRoot, "example", "call")
 
@@ -371,7 +371,7 @@ func TestAMissingCredentialIsDeniedWithSafeRecoveryGuidance(t *testing.T) {
 	if !strings.Contains(stderr, "auth.credential_unavailable") {
 		t.Errorf("stderr does not name the broker denial:\n%s", stderr)
 	}
-	if !strings.Contains(stderr, "WSO2_REFERENCE_ABSENT_CREDENTIAL") {
+	if !strings.Contains(stderr, "CHOREO_REFERENCE_ABSENT_CREDENTIAL") {
 		t.Errorf("stderr does not tell the user what to set:\n%s", stderr)
 	}
 	if deployed.calls.Load() != 0 {
@@ -577,7 +577,7 @@ func TestTheModuleEnvironmentCarriesNoAmbientCredential(t *testing.T) {
 	// module is launched with nothing at all, so there is no ambient value for
 	// it to find. Both kinds, because the ambient leak this test rules out
 	// could as easily be the OAuth client secret as the development
-	// credential — both sit under the module's own WSO2_REFERENCE_ prefix,
+	// credential — both sit under the module's own CHOREO_REFERENCE_ prefix,
 	// which is exactly why the shell withholds them by name.
 	for _, kind := range bothCredentialKinds {
 		t.Run(kind.String(), func(t *testing.T) {
@@ -598,11 +598,11 @@ func TestTheModuleEnvironmentCarriesNoAmbientCredential(t *testing.T) {
 					continue
 				}
 				name, _, _ := strings.Cut(reported, "=")
-				// A module is handed its own WSO2_<NAMESPACE>_ variables and
+				// A module is handed its own CHOREO_<NAMESPACE>_ variables and
 				// nothing else of the shell's; the two the shell reads its
 				// credential from sit under that prefix and are withheld.
-				ownPrefix := strings.HasPrefix(name, "WSO2_REFERENCE_")
-				if (strings.HasPrefix(name, "WSO2_") && !ownPrefix) || name == state.RootEnvVar ||
+				ownPrefix := strings.HasPrefix(name, "CHOREO_REFERENCE_")
+				if (strings.HasPrefix(name, "CHOREO_") && !ownPrefix) || name == state.RootEnvVar ||
 					name == credentialVariable || name == oauthSecretVariable {
 					t.Errorf("the module was launched with the shell's %q", name)
 				}

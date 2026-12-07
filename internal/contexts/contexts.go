@@ -105,7 +105,7 @@ type Document struct {
 	// SchemaVersion identifies the document format.
 	SchemaVersion int `json:"schemaVersion"`
 	// DefaultContext is the name of the context commands run against. Empty
-	// when nothing is selected, which is legal: wso2 context apply adds
+	// when nothing is selected, which is legal: choreo context apply adds
 	// contexts without selecting one unless asked to.
 	DefaultContext string `json:"defaultContext,omitempty"`
 	// Contexts are the configured contexts.
@@ -142,7 +142,7 @@ type Context struct {
 	// Products are the product services reachable from this context, keyed by
 	// product namespace.
 	Products map[string]Product `json:"products,omitempty"`
-	// CloudEnvironment names the WSO2 Cloud environment a Cloud context was
+	// CloudEnvironment names the Choreo Cloud environment a Cloud context was
 	// written for, such as dev. Every login of the context reads that
 	// environment's file to record the Cloud products it has installed.
 	CloudEnvironment string `json:"cloudEnvironment,omitempty"`
@@ -290,7 +290,7 @@ func FromAccount(name string, account Account) Context {
 // compatibility read. A synthetic context is readable but never written back.
 func (c Context) Synthetic() bool { return c.synthetic }
 
-// WSO2Cloud reports whether the context signs in to WSO2 Cloud, whose
+// WSO2Cloud reports whether the context signs in to Choreo Cloud, whose
 // identity provider is ThunderID. There a token exchange carries no
 // permission scopes, so a product descriptor's grant is set aside and each
 // product is authorized on its own at the login issuer (ADR 0022). Its
@@ -319,7 +319,7 @@ func Load(stateRoot string) (Document, error) {
 		return Document{}, nil
 	case err != nil:
 		return Document{}, contextProblem("contexts.document_unreadable",
-			fmt.Sprintf("the WSO2 CLI context document at %s cannot be read", Path(stateRoot)),
+			fmt.Sprintf("the Choreo CLI context document at %s cannot be read", Path(stateRoot)),
 			"Check that the file is readable, or remove it to run without a context.")
 	}
 	return Decode(data)
@@ -346,7 +346,7 @@ func Decode(data []byte) (Document, error) {
 	default:
 		return Document{}, contextProblem("contexts.schema_unsupported",
 			fmt.Sprintf("context document schema version %d is not supported by this shell", version),
-			"Update the WSO2 CLI, or run the WSO2 CLI version that manages this document.")
+			"Update the Choreo CLI, or run the Choreo CLI version that manages this document.")
 	}
 }
 
@@ -400,7 +400,7 @@ func decodeCurrent(data []byte) (Document, error) {
 // is none: an empty one on a login, which decodes the same as none, and any on
 // a product grant, whose issuer has no declared identifier and where the
 // member would otherwise be ignored. Both would leave the person believing
-// they had declared something. It is exported for wso2 context apply, which
+// they had declared something. It is exported for choreo context apply, which
 // refuses an input file with the same words before its strict decode would
 // report the grant's member as merely unknown; each reader wraps it in its
 // own problem.
@@ -609,16 +609,16 @@ func (d Document) Migrated() (Migration, bool) {
 func unknownContext(name string) problem.Problem {
 	return notFoundProblem("contexts.unknown_context",
 		fmt.Sprintf("no context named %q is configured", name),
-		"Run wso2 context list to see the configured contexts, then wso2 context use <name> "+
+		"Run choreo context list to see the configured contexts, then choreo context use <name> "+
 			"to select one.")
 }
 
 // noContextSelected refuses a selection on a document that has contexts and
-// selects none of them, which wso2 context apply leaves behind by design.
+// selects none of them, which choreo context apply leaves behind by design.
 func noContextSelected() problem.Problem {
 	return contextProblem("contexts.no_context_selected",
 		"no context is selected",
-		"Run wso2 context list to see the configured contexts, then wso2 context use <name> "+
+		"Run choreo context list to see the configured contexts, then choreo context use <name> "+
 			"to select one, or pass --context <name>.")
 }
 
@@ -629,8 +629,8 @@ func noContextSelected() problem.Problem {
 func noContextConfigured(name string) problem.Problem {
 	return notFoundProblem("contexts.unknown_context",
 		fmt.Sprintf("no context named %q is configured, and no contexts exist", name),
-		"Run wso2 context create <name> --login-product <product> --url <url>, "+
-			"wso2 context apply -f <file>, or wso2 login --url <issuer> --client-id <id> to create one.")
+		"Run choreo context create <name> --login-product <product> --url <url>, "+
+			"choreo context apply -f <file>, or choreo login --url <issuer> --client-id <id> to create one.")
 }
 
 // validate proves the document is internally consistent before any command
@@ -639,7 +639,7 @@ func (d Document) validate() error {
 	if d.SchemaVersion != SchemaVersion {
 		return contextProblem("contexts.schema_unsupported",
 			fmt.Sprintf("context document schema version %d is not supported by this shell", d.SchemaVersion),
-			"Update the WSO2 CLI, or run the WSO2 CLI version that manages this document.")
+			"Update the Choreo CLI, or run the Choreo CLI version that manages this document.")
 	}
 	seen := make(map[string]struct{}, len(d.Contexts))
 	refs := make(map[string]string, len(d.Contexts))
@@ -663,7 +663,7 @@ func (d Document) validate() error {
 				return contextProblem("contexts.document_malformed",
 					fmt.Sprintf("the contexts %q and %q declare the same credential reference, and each "+
 						"context owns its own sessions", owner, candidate.Name),
-					"Give one of them another credentialRef, then run wso2 login for it. Sessions are "+
+					"Give one of them another credentialRef, then run choreo login for it. Sessions are "+
 						"never shared between contexts.")
 			}
 			refs[ref] = candidate.Name
@@ -700,7 +700,7 @@ func (c Context) validate() error {
 		return contextProblem("contexts.document_malformed",
 			fmt.Sprintf("the context %q reaches a direct product and does not name its login product", c.Name),
 			"Set login.product to the product the context logs in through, or re-apply the context "+
-				"with wso2 context apply -f <file>.")
+				"with choreo context apply -f <file>.")
 	}
 	return nil
 }
@@ -714,7 +714,7 @@ func (c Context) validate() error {
 // carries specific advice of its own, which several do. See
 // CarriesDefaultDocumentRecovery.
 const DefaultDocumentRecovery = "Correct the context document (the cli/contexts.yaml file under " +
-	"the WSO2 CLI state directory; wso2 context edit opens it), or remove it to run without a context."
+	"the Choreo CLI state directory; choreo context edit opens it), or remove it to run without a context."
 
 // CarriesDefaultDocumentRecovery reports whether err offers only the generic
 // document recovery above, rather than advice specific to what was wrong.
@@ -725,7 +725,7 @@ func CarriesDefaultDocumentRecovery(err error) bool {
 
 func malformed(detail string) problem.Problem {
 	return contextProblem("contexts.document_malformed",
-		"the WSO2 CLI context document "+detail,
+		"the Choreo CLI context document "+detail,
 		DefaultDocumentRecovery)
 }
 

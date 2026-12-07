@@ -79,7 +79,7 @@ type Context struct {
 	// this field; build no link then.
 	ConsoleEndpoint string
 	// OrganizationHandle is the handle that names the organization in a
-	// console's addresses (on WSO2 Cloud, the login session's ouHandle).
+	// console's addresses (on Choreo Cloud, the login session's ouHandle).
 	// Empty when unknown, or from a shell older than this field.
 	OrganizationHandle string
 }
@@ -89,7 +89,7 @@ type Request struct {
 	// InvocationID identifies this shell invocation. A module may include it
 	// in its own diagnostics.
 	InvocationID string
-	// Command is the command path within the namespace. "wso2 reference
+	// Command is the command path within the namespace. "choreo reference
 	// status" arrives as []string{"status"}.
 	Command []string
 	// Arguments are the remaining user arguments. The shell does not parse
@@ -110,7 +110,7 @@ type Request struct {
 	Prompt Confirmer
 	// Log is the module's diagnostic log. It writes to standard error, through
 	// the shell's redaction, only when the shell asked for diagnostics
-	// (--verbose or WSO2_DEBUG), and discards otherwise, so a handler logs
+	// (--verbose or CHOREO_DEBUG), and discards otherwise, so a handler logs
 	// unconditionally. The handler's context carries it too, for
 	// diag.FromContext and httplog.Transport. It is never nil in a Request the
 	// SDK builds; an older shell never asks, and this one stays silent.
@@ -288,7 +288,7 @@ func runCommand(
 		failure := problem.New(problem.CategoryUsage, descriptor.Namespace+".unknown_command",
 			fmt.Sprintf("the %q module does not implement %q", descriptor.Namespace,
 				strings.TrimSpace(descriptor.Namespace+" "+strings.Join(path, " ")))).
-			WithRecovery(fmt.Sprintf("Run wso2 %s --help to see the available commands.",
+			WithRecovery(fmt.Sprintf("Run choreo %s --help to see the available commands.",
 				descriptor.Namespace))
 		return result.Result{}, &failure
 	}

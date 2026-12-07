@@ -332,7 +332,7 @@ func TestWithLockSurvivesKilledHolder(t *testing.T) {
 
 // lockHelperEnv carries the state root into the helper subprocess and is what
 // makes TestHelperHoldsSessionLock do anything at all.
-const lockHelperEnv = "WSO2_CLI_TEST_LOCK_HELPER_ROOT"
+const lockHelperEnv = "CHOREO_CLI_TEST_LOCK_HELPER_ROOT"
 
 // TestHelperHoldsSessionLock is not a test: it is the subprocess body for
 // TestWithLockSurvivesKilledHolder. It takes the lock, signals that it holds
@@ -562,7 +562,7 @@ func TestAnInlineAccessTokenStillLoads(t *testing.T) {
 }
 
 // TestTwoStateRootsNeverShareASession proves a session is served only to the
-// state root that stored it: two WSO2_HOMEs whose context documents both name
+// state root that stored it: two CHOREO_HOMEs whose context documents both name
 // an identity "thunder" hold two sessions, not one.
 func TestTwoStateRootsNeverShareASession(t *testing.T) {
 	keyring.MockInit()

@@ -167,7 +167,7 @@ func (s Shell) rootCommand() *cobra.Command {
 	// Flag parsing stops at the first argument that is not a flag. Everything
 	// after it may be a product namespace and the module's own flags, and those
 	// must reach the module verbatim rather than being parsed here. Without
-	// this, "wso2 --context prod api list --env stage" fails on --env, which is
+	// this, "choreo --context prod api list --env stage" fails on --env, which is
 	// the module's flag and none of the shell's business.
 	root.Flags().SetInterspersed(false)
 
@@ -232,7 +232,7 @@ func (s Shell) applyShellFlags(command *cobra.Command, args []string) error {
 	// invocation. It moved to dispatch, before this and the product-namespace
 	// path fork apart (fix round 1, F1): this hook is Cobra's own
 	// PersistentPreRunE, which a product namespace never triggers at all, so
-	// the diagnostic silently never fired for the ordinary case of a wso2
+	// the diagnostic silently never fired for the ordinary case of a choreo
 	// <namespace> command. See dispatch's comment in app.go.
 	if err := refuseShellFlagsWrittenEarly(command); err != nil {
 		return err
@@ -275,7 +275,7 @@ func (s Shell) applyShellFlags(command *cobra.Command, args []string) error {
 }
 
 // diagnosticsAsked decides whether diagnostics are on: a --verbose written on
-// the line, else WSO2_DEBUG. The flag wins because it is what the person
+// the line, else CHOREO_DEBUG. The flag wins because it is what the person
 // running the command can see and drop.
 func diagnosticsAsked(written, verbose bool) bool {
 	if written {
@@ -288,7 +288,7 @@ func diagnosticsAsked(written, verbose bool) bool {
 // unusable value before any command runs.
 //
 // The --output flag wins when given. Otherwise the "output" preference
-// (wso2 config set output table|json) wins over the built-in default,
+// (choreo config set output table|json) wins over the built-in default,
 // output.ModeTable — configuration is always the new, lowest layer above a
 // built-in default, never something that overrides a more specific source.
 func (s Shell) shellOutputMode(command *cobra.Command) (output.Mode, error) {
@@ -369,7 +369,7 @@ func (s Shell) preferredMode() output.Mode {
 // parser, which every built-in command inherits --verbose through wherever it
 // is written, and the product-namespace path's productVerbose, which parses
 // its own arguments by hand because a module's flags must reach it unparsed.
-// Either door also opens for WSO2_DEBUG when no --verbose was written.
+// Either door also opens for CHOREO_DEBUG when no --verbose was written.
 func (s Shell) enableDiagnostics(command *cobra.Command, mode output.Mode) {
 	if s.log.Enabled() {
 		return
@@ -405,7 +405,7 @@ func (s Shell) productVerbose(args []string) (remaining []string, asked bool, er
 // like --verbose, because a boolean the module never declared cannot be
 // stepped over by the command router, which assumes an unknown flag takes a
 // value; the shell owns it wherever it is written, and the module is told
-// through WSO2_NO_INPUT instead.
+// through CHOREO_NO_INPUT instead.
 func takeNoInput(args []string) (remaining []string, asked bool, err error) {
 	remaining, asked, _, err = takeBoolFlag(args, noInputFlag)
 	return remaining, asked, err
@@ -474,7 +474,7 @@ const noInputFlag = "no-input"
 // diagnosticMode reports the rendering the diagnostics must follow.
 //
 // The arguments are read before the parsed flag because the commands that reach
-// here have disabled Cobra's flag parsing: for "wso2 logout --output json" the
+// here have disabled Cobra's flag parsing: for "choreo logout --output json" the
 // root's flag is still at its default while the command's own parser renders
 // JSON, and diagnostics interleaved with a machine-readable result have to be
 // machine-readable too. An unusable value is left in place rather than refused
@@ -519,8 +519,8 @@ func argumentOutputMode(args []string) (output.Mode, bool) {
 // name.
 //
 // A shell flag is accepted on either side of a command name, and the root
-// parses the ones written before it into its own flag set. So "wso2 --output
-// json whoami" and "wso2 whoami --output json" have to reach the same value
+// parses the ones written before it into its own flag set. So "choreo --output
+// json whoami" and "choreo whoami --output json" have to reach the same value
 // from two different flag sets. The command's own wins when it was given, and
 // the root's stands in when it was not.
 //
@@ -547,8 +547,8 @@ func shellFlag(command *cobra.Command, name string) *pflag.Flag {
 //
 // Cobra parses a flag written before the command name into the root's flag set,
 // so the command's own parser never sees it and cannot refuse it. Without this,
-// "wso2 --context prod version" would be accepted and silently ignored, while
-// "wso2 version --context prod" is refused — the same request answered two ways
+// "choreo --context prod version" would be accepted and silently ignored, while
+// "choreo version --context prod" is refused — the same request answered two ways
 // depending on where it was written.
 func refuseShellFlagsWrittenEarly(command *cobra.Command) error {
 	if command == command.Root() {
@@ -583,7 +583,7 @@ func declareOutputFlag(flags *pflag.FlagSet) {
 //
 // The root honors both flags, so unlike the built-ins there is nothing to
 // refuse here: what this does is carry a flag written before the namespace
-// ("wso2 --output json api list") through to the parser that reads one written
+// ("choreo --output json api list") through to the parser that reads one written
 // after it.
 func forwardToNamespace(command *cobra.Command, args []string) []string {
 	forwarded := make([]string, 0, len(args)+4)
@@ -725,7 +725,7 @@ func (s Shell) loginCommand() *cobra.Command {
 		RunE: func(command *cobra.Command, args []string) error {
 			// login logs in to a named context, so it declares --context.
 			// Its report is prose, carried as a message under --output json;
-			// a caller that wants the outcome as data reads wso2 whoami.
+			// a caller that wants the outcome as data reads choreo whoami.
 			if flag := shellFlag(command, contextFlag); flag != nil {
 				flags.contextName = flag.Value.String()
 			}
@@ -817,14 +817,14 @@ func usageProblem(err error) error {
 		code = "shell.unknown_flag"
 	}
 	return problem.New(problem.CategoryUsage, code, message).
-		WithRecovery("Run wso2 help to see the shell commands and the flags they accept.")
+		WithRecovery("Run choreo help to see the shell commands and the flags they accept.")
 }
 
 // usageProblemWithRecovery classifies a flag-parsing failure exactly as
 // usageProblem does, but points the recovery at the command that failed
-// rather than at the generic "wso2 help".
+// rather than at the generic "choreo help".
 //
-// A command whose own flag set is worth naming in the recovery — wso2 module
+// A command whose own flag set is worth naming in the recovery — choreo module
 // update's --yes, --dry-run, and --no-input, for instance, which a mistyped
 // flag most needs reminding of — sets this as its own FlagErrorFunc instead
 // of inheriting the root's. It is still reached only from a flag-error hook,
@@ -892,7 +892,7 @@ func suggestionFor(root *cobra.Command, name string, installed []installedProduc
 	}
 	quoted := make([]string, 0, len(candidates))
 	for _, candidate := range candidates {
-		quoted = append(quoted, "wso2 "+candidate)
+		quoted = append(quoted, "choreo "+candidate)
 	}
 	return fmt.Sprintf("Did you mean %s?", strings.Join(quoted, " or "))
 }

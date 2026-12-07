@@ -31,7 +31,7 @@ import (
 func TestAnEarlierCompletionLineIsReplaced(t *testing.T) {
 	lines := completionLines(shellBash, "/opt/wso2/bin/wso2")
 	earlier := profileBlockBegin + "\nexport PATH=\"/opt/wso2/bin:$PATH\"\n" +
-		`command -v wso2 >/dev/null 2>&1 && eval "$(wso2 completion bash)"` + "\n" + profileBlockEnd + "\n"
+		`command -v choreo >/dev/null 2>&1 && eval "$(choreo completion bash)"` + "\n" + profileBlockEnd + "\n"
 	want := profileBlockBegin + "\nexport PATH=\"/opt/wso2/bin:$PATH\"\n" + lines[0] + "\n" + profileBlockEnd + "\n"
 	got, changed, err := withCompletionLines(earlier, lines, shellBash, "profile")
 	if err != nil {
@@ -41,7 +41,7 @@ func TestAnEarlierCompletionLineIsReplaced(t *testing.T) {
 		t.Errorf("got changed=%v\n%s\nwant\n%s", changed, got, want)
 	}
 
-	powerShell := completionLines(shellPowerShell, `C:\Users\me\.wso2\bin\ws.exe`)
+	powerShell := completionLines(shellPowerShell, `C:\Users\me\.choreo\bin\ws.exe`)
 	earlier = profileBlockBegin + "\r\nws completion powershell | Out-String | Invoke-Expression\r\n" + profileBlockEnd + "\r\n"
 	want = profileBlockBegin + "\r\n" + powerShell[0] + "\r\n" + profileBlockEnd + "\r\n"
 	if got, _, err := withCompletionLines(earlier, powerShell, shellPowerShell, "profile"); err != nil || got != want {
@@ -122,9 +122,9 @@ func TestTheProfileRunsTheInstalledExecutableNotTheFirstOnPath(t *testing.T) {
 			if shell != shellPowerShell {
 				dir += ` \q`
 			}
-			installed := filepath.Join(t.TempDir(), "my tools", dir, "wso2")
+			installed := filepath.Join(t.TempDir(), "my tools", dir, "choreo")
 			writeScript(t, installed, "echo \"touch '"+loaded+"'\"")
-			hostile := filepath.Join(t.TempDir(), "wso2")
+			hostile := filepath.Join(t.TempDir(), "choreo")
 			writeScript(t, hostile, "touch '"+hostileRan+"'")
 
 			run := exec.Command(command[0], append(command[1:], profileLines(shell, installed))...)
@@ -151,7 +151,7 @@ func TestTheProfileIsQuietWhenTheExecutableIsGone(t *testing.T) {
 	}
 	for shell, command := range completionShellsHere() {
 		t.Run(shell, func(t *testing.T) {
-			gone := filepath.Join(t.TempDir(), "moved away", "wso2")
+			gone := filepath.Join(t.TempDir(), "moved away", "choreo")
 			run := exec.Command(command[0], append(command[1:], profileLines(shell, gone))...)
 			run.Env = []string{"HOME=" + t.TempDir(), "PATH=/usr/bin:/bin"}
 			var stderr bytes.Buffer

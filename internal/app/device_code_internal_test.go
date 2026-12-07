@@ -131,7 +131,7 @@ func TestLoginDeviceRefusesAContextThatSignsInThroughTheBrowser(t *testing.T) {
 	if code := login.shell.Run([]string{"login", "--device"}); code != 64 {
 		t.Fatalf("login --device exit %d, want 64; stderr %s", code, login.errOut)
 	}
-	for _, want := range []string{"shell.invalid_argument", "kind: oauth-device", "wso2 context edit"} {
+	for _, want := range []string{"shell.invalid_argument", "kind: oauth-device", "choreo context edit"} {
 		if !strings.Contains(login.errOut.String(), want) {
 			t.Errorf("the refusal does not say %q:\n%s", want, login.errOut)
 		}
@@ -326,7 +326,7 @@ func TestADeviceSecretInAnotherOrganizationOnADeviceCodeContextNamesTheOrganizat
 	if !errors.As(err, &refusal) || refusal.Code != "auth.device_secret_unavailable" {
 		t.Fatalf("error = %v, want auth.device_secret_unavailable", err)
 	}
-	for _, want := range []string{"choose the organization whose id is " + other.ID, "wso2 logout"} {
+	for _, want := range []string{"choose the organization whose id is " + other.ID, "choreo logout"} {
 		if !strings.Contains(refusal.Recovery, want) {
 			t.Errorf("the recovery does not say %q: %s", want, refusal.Recovery)
 		}

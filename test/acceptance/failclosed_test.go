@@ -137,7 +137,7 @@ func TestAReceiptPathThatEscapesItsVersionDirectoryIsRejectedBeforeLaunch(t *tes
 	// The executable is installed where it belongs; only the receipt points
 	// elsewhere, which is the redirection the shell must refuse.
 	installLaunchCanary(t, stateRoot, fixture.Module{
-		ExecutablePathOverride: "../../../escape/wso2-module-example",
+		ExecutablePathOverride: "../../../escape/choreo-module-example",
 	})
 
 	run := tryFailingShell(t, shell, stateRoot, "example", "call")
@@ -239,14 +239,14 @@ func TestASameNamedExecutableOnPathOrInTheWorkingDirectoryIsIgnored(t *testing.T
 	workingDir := t.TempDir()
 	impostor := []byte("#!/bin/sh\ntouch '" + marker + "'\nexit 0\n")
 	for _, directory := range []string{pathDir, workingDir} {
-		if err := os.WriteFile(filepath.Join(directory, "wso2-module-example"), impostor, 0o755); err != nil {
+		if err := os.WriteFile(filepath.Join(directory, "choreo-module-example"), impostor, 0o755); err != nil {
 			t.Fatalf("writing the shadowing executable: %v", err)
 		}
 	}
 
 	stdout, stderr, err := runShadowed(shell, stateRoot, pathDir, workingDir)
 	if err != nil {
-		t.Fatalf("wso2 example status failed: %v\nstdout:\n%s\nstderr:\n%s", err, stdout, stderr)
+		t.Fatalf("choreo example status failed: %v\nstdout:\n%s\nstderr:\n%s", err, stdout, stderr)
 	}
 	if !strings.Contains(stdout, "operational") {
 		t.Errorf("the installed module did not answer:\n%s", stdout)
@@ -256,7 +256,7 @@ func TestASameNamedExecutableOnPathOrInTheWorkingDirectoryIsIgnored(t *testing.T
 	// With the installed executable gone the shell has nothing to launch. An
 	// implementation that fell back to PATH or the working directory would
 	// succeed here, which is why the missing installation is the sharper proof.
-	if err := os.Remove(markerPath(stateRoot, "wso2-module-example")); err != nil {
+	if err := os.Remove(markerPath(stateRoot, "choreo-module-example")); err != nil {
 		t.Fatalf("removing the installed executable: %v", err)
 	}
 

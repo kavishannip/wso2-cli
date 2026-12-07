@@ -73,8 +73,8 @@ func TestInstallScriptInstallsTheShellAndWiresThePath(t *testing.T) {
 	if !strings.Contains(strings.ToLower(userPath), strings.ToLower(binDir)) {
 		t.Errorf("user PATH does not contain %s:\n%s", binDir, userPath)
 	}
-	if got := install.userEnvironment(t, "WSO2_HOME"); got != install.stateRoot {
-		t.Errorf("user WSO2_HOME is %q, want %q", got, install.stateRoot)
+	if got := install.userEnvironment(t, "CHOREO_HOME"); got != install.stateRoot {
+		t.Errorf("user CHOREO_HOME is %q, want %q", got, install.stateRoot)
 	}
 	if !strings.Contains(stdout, binDir) {
 		t.Errorf("output does not name the directory it added to PATH (%s):\n%s", binDir, stdout)
@@ -183,7 +183,7 @@ func TestInstallScriptResolvesAPrereleaseOnlyWhenAsked(t *testing.T) {
 	t.Run("the opt-in resolves the newest prerelease", func(t *testing.T) {
 		install := newInstallHarness(t)
 		defer install.restoreUserEnvironment(t)
-		install.environment = append(install.environment, "WSO2_CLI_PRERELEASE=true")
+		install.environment = append(install.environment, "CHOREO_CLI_PRERELEASE=true")
 
 		if _, stderr, err := install.run(); err != nil {
 			t.Fatalf("install.ps1 failed: %v\nstderr:\n%s", err, stderr)
@@ -215,7 +215,7 @@ func TestInstallScriptLeavesTheEnvironmentAloneWhenAsked(t *testing.T) {
 	install := newInstallHarness(t)
 	defer install.restoreUserEnvironment(t)
 	before := install.userEnvironment(t, "Path")
-	install.environment = append(install.environment, "WSO2_CLI_NO_PROFILE=1")
+	install.environment = append(install.environment, "CHOREO_CLI_NO_PROFILE=1")
 
 	stdout, stderr, err := install.run()
 	if err != nil {
@@ -245,14 +245,14 @@ func TestInstallScriptHonoursTheStateRootVariable(t *testing.T) {
 	defer install.restoreUserEnvironment(t)
 	elsewhere := filepath.Join(t.TempDir(), "elsewhere")
 	install.stateRoot = elsewhere
-	install.environment = append(install.environment, "WSO2_HOME="+elsewhere)
+	install.environment = append(install.environment, "CHOREO_HOME="+elsewhere)
 
 	if _, stderr, err := install.run(); err != nil {
 		t.Fatalf("install.ps1 failed: %v\nstderr:\n%s", err, stderr)
 	}
 
 	if _, statErr := os.Stat(install.installedBinary()); statErr != nil {
-		t.Errorf("the binary was not installed under WSO2_HOME: %v", statErr)
+		t.Errorf("the binary was not installed under CHOREO_HOME: %v", statErr)
 	}
 }
 
@@ -358,7 +358,7 @@ func TestInstallScriptSetsUpTabCompletion(t *testing.T) {
 	}
 	profile := install.readPowerShellProfile(t)
 	if !strings.Contains(profile, installBlockMarker) || !strings.Contains(profile, install.powerShellCompletionLine()) {
-		t.Errorf("the profile does not load completion inside the wso2 block:\n%s", profile)
+		t.Errorf("the profile does not load completion inside the choreo block:\n%s", profile)
 	}
 
 	if _, stderr, err := install.run(); err != nil {
@@ -396,7 +396,7 @@ func (i *installHarness) run(args ...string) (string, string, error) {
 // outside the test redirected, and nothing inherited that could let it out.
 //
 // It is built from scratch rather than from the process environment, so an
-// ambient WSO2_ variable cannot reach a run. The Windows API needs SystemRoot and
+// ambient CHOREO_ variable cannot reach a run. The Windows API needs SystemRoot and
 // a temp directory to function at all, and PowerShell itself is found on PATH.
 func (i *installHarness) scriptEnvironment() []string {
 	i.t.Helper()
@@ -405,8 +405,8 @@ func (i *installHarness) scriptEnvironment() []string {
 	// reads these values first still records what was there originally.
 	if i.platform.savedUserEnvironment == nil {
 		i.platform.savedUserEnvironment = map[string]string{
-			"Path":      i.userEnvironment(i.t, "Path"),
-			"WSO2_HOME": i.userEnvironment(i.t, "WSO2_HOME"),
+			"Path":        i.userEnvironment(i.t, "Path"),
+			"CHOREO_HOME": i.userEnvironment(i.t, "CHOREO_HOME"),
 		}
 	}
 
@@ -415,9 +415,9 @@ func (i *installHarness) scriptEnvironment() []string {
 		"HOME=" + i.home,
 		// PowerShell finds $PROFILE through the shell folder API rather than
 		// USERPROFILE, so without this a run would edit the runner's real one.
-		"WSO2_CLI_POWERSHELL_PROFILE=" + i.powerShellProfile(),
-		"WSO2_CLI_RELEASE_BASE_URL=" + i.server.URL + "/releases",
-		"WSO2_CLI_RELEASE_API_URL=" + i.server.URL + "/releases",
+		"CHOREO_CLI_POWERSHELL_PROFILE=" + i.powerShellProfile(),
+		"CHOREO_CLI_RELEASE_BASE_URL=" + i.server.URL + "/releases",
+		"CHOREO_CLI_RELEASE_API_URL=" + i.server.URL + "/releases",
 	}
 	for _, name := range []string{"PATH", "SystemRoot", "windir", "TMP", "TEMP", "ProgramFiles",
 		"ProgramData", "LOCALAPPDATA", "APPDATA", "COMSPEC", "PATHEXT", "PSModulePath"} {

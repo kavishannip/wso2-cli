@@ -36,7 +36,7 @@ import (
 //
 // When nothing may prompt it asks nothing and changes nothing, except that a
 // --context naming no context is refused here with the flags that would create
-// it — a login is the command that creates one, so pointing at wso2 context
+// it — a login is the command that creates one, so pointing at choreo context
 // list would be advice about the wrong problem. A login with neither --context
 // nor a prompt keeps logging in to the selected context, so scripts that
 // relied on that keep working.
@@ -63,9 +63,9 @@ func (s Shell) resolveLoginTarget(flags loginFlags) (loginFlags, error) {
 		}
 		return s.askNewLoginTarget(flags)
 	}
-	// WSO2_CONTEXT is a selection the user made, just not on this command
+	// CHOREO_CONTEXT is a selection the user made, just not on this command
 	// line, so it is honoured the way the selection that follows honours it.
-	if os.Getenv("WSO2_CONTEXT") != "" {
+	if os.Getenv("CHOREO_CONTEXT") != "" {
 		return flags, nil
 	}
 	if os.Getenv(CloudEnvVar) != "" {
@@ -143,6 +143,6 @@ var errNoLoginNeeded = errors.New("the new context needs no login")
 func missingLoginContext(name string) problem.Problem {
 	return problem.New(problem.CategoryUsage, "shell.missing_required_flag",
 		fmt.Sprintf("no context named %q exists, and creating it takes --url and --client-id", name)).
-		WithRecovery(fmt.Sprintf("Run wso2 login --context %s --url <issuer> --client-id <id> "+
-			"to create it, or name an existing context (wso2 context list).", name))
+		WithRecovery(fmt.Sprintf("Run choreo login --context %s --url <issuer> --client-id <id> "+
+			"to create it, or name an existing context (choreo context list).", name))
 }

@@ -15,7 +15,7 @@
 # specific language governing permissions and limitations
 # under the License.
 
-# Installs the wso2 shell on macOS, Linux, and WSL.
+# Installs the choreo shell on macOS, Linux, and WSL.
 #
 #	curl -fsSL <install url> | bash            # newest stable release
 #	curl -fsSL <install url> | bash -s v0.1.0  # a pinned release
@@ -31,21 +31,21 @@
 #
 # Variables it reads:
 #
-#	WSO2_HOME                  State root to install into. Default ~/.wso2.
-#	WSO2_CLI_PRERELEASE=true   Resolve the newest prerelease, not the newest
+#	CHOREO_HOME                  State root to install into. Default ~/.choreo.
+#	CHOREO_CLI_PRERELEASE=true   Resolve the newest prerelease, not the newest
 #	                           stable release.
-#	WSO2_CLI_NO_PROFILE=1      Install without editing any shell profile or
+#	CHOREO_CLI_NO_PROFILE=1      Install without editing any shell profile or
 #	                           setting up tab completion.
-#	WSO2_CLI_RELEASE_BASE_URL  Where releases are downloaded from. Overridden by
-#	WSO2_CLI_RELEASE_API_URL   the tests; users have no reason to set either.
+#	CHOREO_CLI_RELEASE_BASE_URL  Where releases are downloaded from. Overridden by
+#	CHOREO_CLI_RELEASE_API_URL   the tests; users have no reason to set either.
 
 set -euo pipefail
 
-RELEASE_BASE_URL="${WSO2_CLI_RELEASE_BASE_URL:-https://github.com/wso2/wso2-cli/releases}"
-RELEASE_API_URL="${WSO2_CLI_RELEASE_API_URL:-https://api.github.com/repos/wso2/wso2-cli/releases}"
+RELEASE_BASE_URL="${CHOREO_CLI_RELEASE_BASE_URL:-https://github.com/wso2/wso2-cli/releases}"
+RELEASE_API_URL="${CHOREO_CLI_RELEASE_API_URL:-https://api.github.com/repos/wso2/wso2-cli/releases}"
 
-BLOCK_BEGIN='# >>> wso2 cli >>>'
-BLOCK_END='# <<< wso2 cli <<<'
+BLOCK_BEGIN='# >>> choreo cli >>>'
+BLOCK_END='# <<< choreo cli <<<'
 
 # The paths the cleanup removes are global rather than local to main, because the
 # EXIT trap runs after main's locals have gone out of scope: a local would leave
@@ -137,7 +137,7 @@ resolve_version() {
 	fi
 
 	local tag
-	if [ "${WSO2_CLI_PRERELEASE:-}" = "true" ]; then
+	if [ "${CHOREO_CLI_PRERELEASE:-}" = "true" ]; then
 		# The listing is newest first, and each release is read as the text between
 		# one "tag_name" key and the next: the tag is the first quoted value in that
 		# span and the release's own "prerelease" flag falls inside it. Splitting
@@ -253,7 +253,7 @@ detect_profile() {
 # future shells.
 #
 # The state root is exported, not just used: an installation under a non-default
-# WSO2_HOME would otherwise leave the installed shell reading its state from the
+# CHOREO_HOME would otherwise leave the installed shell reading its state from the
 # default root, so the binary and its state would disagree about where they live.
 #
 # The block is delimited and greppable so that a second run can recognise its own
@@ -272,12 +272,12 @@ wire_path() {
 			return
 		fi
 		remove_block "$profile"
-		printf 'Replaced an earlier wso2 block in %s.\n' "$profile"
+		printf 'Replaced an earlier choreo block in %s.\n' "$profile"
 	fi
 
 	{
 		printf '\n%s\n' "$BLOCK_BEGIN"
-		printf 'export WSO2_HOME="%s"\n' "$state_root"
+		printf 'export CHOREO_HOME="%s"\n' "$state_root"
 		printf 'export PATH="%s:$PATH"\n' "$bin_dir"
 		printf '%s\n' "$BLOCK_END"
 	} >>"$profile"
@@ -300,8 +300,8 @@ remove_block() {
 print_manual_path_instructions() {
 	local state_root="$1" bin_dir="$2" reason="$3"
 	printf '\n%s\n' "$reason"
-	printf 'Add these lines to your shell profile to run the WSO2 CLI by name:\n\n'
-	printf '    export WSO2_HOME="%s"\n' "$state_root"
+	printf 'Add these lines to your shell profile to run the Choreo CLI by name:\n\n'
+	printf '    export CHOREO_HOME="%s"\n' "$state_root"
 	printf '    export PATH="%s:$PATH"\n' "$bin_dir"
 }
 
@@ -353,7 +353,7 @@ print_manual_completion_instructions() {
 set_up_completion() {
 	local state_root="$1" binary="$2" cli_name="$3"
 	printf '\n'
-	if ! WSO2_HOME="$state_root" "$binary" completion install </dev/null; then
+	if ! CHOREO_HOME="$state_root" "$binary" completion install </dev/null; then
 		printf 'warning: tab completion was not set up. Set it up later with: %s completion install\n' "$cli_name" >&2
 	fi
 }
@@ -367,7 +367,7 @@ main() {
 	extension="$(archive_extension "$os")"
 	version="$(resolve_version "${1:-}")"
 
-	state_root="${WSO2_HOME:-$HOME/.wso2}"
+	state_root="${CHOREO_HOME:-$HOME/.choreo}"
 	bin_dir="${state_root}/bin"
 
 	# The profile block quotes these paths, so a root containing a quote, a dollar
@@ -385,10 +385,10 @@ main() {
 	if [ "$state_root" != "$(printf '%s' "$state_root" | tr -d '\n\r')" ]; then
 		fail 'the state root contains a line break, which cannot be written into a shell profile safely.'
 	fi
-	archive="wso2-cli-${version}-${os}-${arch}.${extension}"
+	archive="choreo-cli-${version}-${os}-${arch}.${extension}"
 	url="${RELEASE_BASE_URL}/download/${version}/${archive}"
 
-	printf 'Installing the WSO2 CLI %s for %s/%s.\n' "$version" "$os" "$arch"
+	printf 'Installing the Choreo CLI %s for %s/%s.\n' "$version" "$os" "$arch"
 
 	# Everything downloaded lands in a temporary directory that is removed however
 	# this script exits, so a failed verification leaves nothing behind to run.
@@ -441,9 +441,9 @@ main() {
 	# never be updated again. The name installed is recorded so the uninstaller
 	# knows what to remove; an install from before the record was named wso2.
 	local previous_name
-	previous_name="$(cat "${bin_dir}/.cli-name" 2>/dev/null || printf 'wso2')"
+	previous_name="$(cat "${bin_dir}/.cli-name" 2>/dev/null || printf 'choreo')"
 	case "$previous_name" in
-	'' | */* | . | ..) previous_name=wso2 ;;
+	'' | */* | . | ..) previous_name=choreo ;;
 	esac
 	if [ "$previous_name" != "$cli_name" ] && [ -f "${bin_dir}/${previous_name}" ]; then
 		rm -f "${bin_dir}/${previous_name}"
@@ -451,7 +451,7 @@ main() {
 	fi
 	printf '%s\n' "$cli_name" >"${bin_dir}/.cli-name"
 
-	if [ -n "${WSO2_CLI_NO_PROFILE:-}" ]; then
+	if [ -n "${CHOREO_CLI_NO_PROFILE:-}" ]; then
 		print_manual_path_instructions "$state_root" "$bin_dir" \
 			'Left your shell profile untouched, as asked.'
 		print_manual_completion_instructions "${bin_dir}/${cli_name}"
@@ -480,7 +480,7 @@ main() {
 		fi
 	fi
 
-	printf '\nThe WSO2 CLI %s is installed. Run: %s --help\n' "$version" "$cli_name"
+	printf '\nThe Choreo CLI %s is installed. Run: %s --help\n' "$version" "$cli_name"
 }
 
 main "$@"

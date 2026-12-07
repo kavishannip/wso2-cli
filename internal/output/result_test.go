@@ -173,7 +173,7 @@ func TestParseModeAcceptsOnlyTheRenderingsTheShellSupports(t *testing.T) {
 func TestANextFieldRendersAsATrailingLine(t *testing.T) {
 	produced := result.New("x.y/v1").
 		With("count", "Count", "1").
-		With("next", "Next", "Run wso2 apim api deploy MockAPI/1.0.0.")
+		With("next", "Next", "Run choreo apim api deploy MockAPI/1.0.0.")
 	var out bytes.Buffer
 	if err := output.Result(&out, output.ModeTable, produced); err != nil {
 		t.Fatal(err)
@@ -182,14 +182,14 @@ func TestANextFieldRendersAsATrailingLine(t *testing.T) {
 	if strings.Contains(strings.SplitN(text, "\n", 2)[0], "NEXT") {
 		t.Errorf("next was rendered as a column:\n%s", text)
 	}
-	if !strings.HasSuffix(text, "\nNext  Run `wso2 apim api deploy MockAPI/1.0.0`.\n") {
+	if !strings.HasSuffix(text, "\nNext  Run `choreo apim api deploy MockAPI/1.0.0`.\n") {
 		t.Errorf("next line missing:\n%s", text)
 	}
 	out.Reset()
 	if err := output.Result(&out, output.ModeJSON, produced); err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(out.String(), `"next": ["wso2 apim api deploy MockAPI/1.0.0"]`) {
+	if !strings.Contains(out.String(), `"next": ["choreo apim api deploy MockAPI/1.0.0"]`) {
 		t.Errorf("json did not carry next as the list of commands to run:\n%s", out.String())
 	}
 
@@ -197,7 +197,7 @@ func TestANextFieldRendersAsATrailingLine(t *testing.T) {
 	if err := output.Report(&out, output.ModeTable, produced); err != nil {
 		t.Fatal(err)
 	}
-	if strings.Contains(out.String(), "Next  Run `wso2 apim api deploy MockAPI/1.0.0`.") &&
+	if strings.Contains(out.String(), "Next  Run `choreo apim api deploy MockAPI/1.0.0`.") &&
 		strings.Count(out.String(), "Next") == 1 && strings.HasPrefix(out.String(), "Count") {
 		return
 	}
@@ -211,7 +211,7 @@ func TestAMultiLineFieldRendersAsABlockAfterTheTable(t *testing.T) {
 	produced := result.New("apim.invocation/v1").
 		With("status", "Status", "200").
 		With("body", "Body", "{\n  \"greeting\": \"hello\"\n}").
-		With("next", "Next", "Run wso2 apim api list.")
+		With("next", "Next", "Run choreo apim api list.")
 	var out bytes.Buffer
 	if err := output.Result(&out, output.ModeTable, produced); err != nil {
 		t.Fatal(err)
@@ -220,7 +220,7 @@ func TestAMultiLineFieldRendersAsABlockAfterTheTable(t *testing.T) {
 	if strings.Contains(strings.SplitN(text, "\n", 2)[0], "BODY") {
 		t.Errorf("the multi-line field was rendered as a column:\n%s", text)
 	}
-	want := "\nBody\n{\n  \"greeting\": \"hello\"\n}\n\nNext  Run `wso2 apim api list`.\n"
+	want := "\nBody\n{\n  \"greeting\": \"hello\"\n}\n\nNext  Run `choreo apim api list`.\n"
 	if !strings.HasSuffix(text, want) {
 		t.Errorf("the block is not rendered after the table:\n%s", text)
 	}
@@ -325,8 +325,8 @@ func TestJSONOutputCarriesEveryRowKeyedByColumn(t *testing.T) {
 func TestANextListCarriesAtMostThreeCommandsAndNeverNull(t *testing.T) {
 	produced := result.New("x.y/v1").
 		With("id", "ID", "a1").
-		With("next", "Next", "Run wso2 apim api deploy a1 --gateway-id <gateway-id>, then wso2 apim gateway api list, "+
-			"wso2 apim api invoke a1, or wso2 apim api delete a1 --yes.")
+		With("next", "Next", "Run choreo apim api deploy a1 --gateway-id <gateway-id>, then choreo apim gateway api list, "+
+			"choreo apim api invoke a1, or choreo apim api delete a1 --yes.")
 	var out bytes.Buffer
 	if err := output.Result(output.Named(&out, "ws"), output.ModeJSON, produced); err != nil {
 		t.Fatal(err)

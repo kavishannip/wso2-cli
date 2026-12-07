@@ -93,14 +93,14 @@ func ExchangeDeviceSecret(ctx context.Context, client *http.Client, access conte
 			fmt.Sprintf("the identity provider answered the device secret with access for the %q product "+
 				"that is not bound to the %q audience this context records for it", access.Namespace,
 				access.Audience),
-			fmt.Sprintf("Register %q at %s as the resource server for the %q product, then run wso2 "+
+			fmt.Sprintf("Register %q at %s as the resource server for the %q product, then run choreo "+
 				"login --only %s.", access.Audience, access.Issuer, access.Namespace, access.Namespace))
 	}
 	if issued.RefreshToken == "" {
 		return DeviceSecretAuthorization{}, denial("auth.exchange_unusable",
 			fmt.Sprintf("the identity provider answered the device secret for the %q product with no "+
 				"refresh token, so no session can be stored", access.Namespace),
-			fmt.Sprintf("Run wso2 login --only %s.", access.Namespace))
+			fmt.Sprintf("Run choreo login --only %s.", access.Namespace))
 	}
 	return DeviceSecretAuthorization{
 		AccessToken:           issued.AccessToken,
@@ -121,7 +121,7 @@ func refusedDeviceSecret(err error, access contexts.ProductAccess) error {
 			return denial("auth.exchange_unusable",
 				fmt.Sprintf("the identity provider accepted the device secret for the %q product and "+
 					"returned no access token", access.Namespace),
-				fmt.Sprintf("Run wso2 login --only %s.", access.Namespace))
+				fmt.Sprintf("Run choreo login --only %s.", access.Namespace))
 		}
 		return issuerUnreachable(err, access.Issuer)
 	}
@@ -132,7 +132,7 @@ func refusedDeviceSecret(err error, access contexts.ProductAccess) error {
 	return denial("auth.exchange_unavailable",
 		fmt.Sprintf("the identity provider refused to exchange the device secret for access to the %q "+
 			"product (%s)", access.Namespace, refusalCode(refusal)),
-		fmt.Sprintf("Run wso2 login --only %s to authorize it through the browser. If the refusal "+
+		fmt.Sprintf("Run choreo login --only %s to authorize it through the browser. If the refusal "+
 			"persists, the %q application at %s is not registered for the token exchange grant.",
 			access.Namespace, access.ClientID, access.Issuer))
 }

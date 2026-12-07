@@ -137,7 +137,7 @@ func Providers() []string {
 // Asgardeo must not record WSO2's own cloud as an on-premises deployment.
 //
 // Two zones are WSO2-operated clouds: asgardeo.io, where Asgardeo issuers live
-// on api.asgardeo.io, and cloud.wso2.com, where WSO2 Cloud serves its identity
+// on api.asgardeo.io, and cloud.wso2.com, where Choreo Cloud serves its identity
 // provider per environment. Each whole zone is recognized so a regional,
 // per-environment or future host is described the same way.
 // A URL that does not parse yields TypeOnprem — the open-world default — but
@@ -420,7 +420,7 @@ func (i Account) validate() error {
 			return malformed(fmt.Sprintf("declares an invalid product namespace on the %s", i.label()))
 		}
 		if namespace == PlatformKey && i.Type == TypeCloud {
-			return malformed(fmt.Sprintf("records a %q product on the %s; on a WSO2 Cloud context that "+
+			return malformed(fmt.Sprintf("records a %q product on the %s; on a Choreo Cloud context that "+
 				"name is the platform's, which the shell reaches by itself", PlatformKey, i.label()))
 		}
 		if err := i.Products[namespace].validate(i.label()); err != nil {
@@ -614,7 +614,7 @@ func (a AccountAuth) validateIssuerID(identity string) error {
 		return issuerIDProblem(fmt.Sprintf("the issuer identifier for the %s contains whitespace", identity),
 			"Set login.issuerId to the issuer exactly as the provider's OpenID configuration names it.")
 	}
-	// Compared as the issuer is written: wso2 context create trims a trailing
+	// Compared as the issuer is written: choreo context create trims a trailing
 	// slash from it, and go-oidc reads the configuration from the same URL with
 	// or without one.
 	if strings.TrimRight(a.IssuerID, "/") == strings.TrimRight(a.Issuer, "/") {

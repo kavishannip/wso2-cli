@@ -53,7 +53,7 @@ type browserDeployment struct {
 }
 
 // seedBrowserSession starts an issuer, mocks the OS secure store, and stores a
-// session granted both product permissions — the state a completed wso2 login
+// session granted both product permissions — the state a completed choreo login
 // leaves behind.
 func seedBrowserSession(t *testing.T, options fakeissuer.Options) browserDeployment {
 	t.Helper()
@@ -400,8 +400,8 @@ func TestALoginRequiredRefusalNamesTheCommandThatFixesIt(t *testing.T) {
 
 	refusal := denied(t, deployment.broker(t), declaredRequest())
 
-	if !strings.Contains(refusal.Reported().Recovery, "wso2 login") {
-		t.Errorf("the recovery %q does not name wso2 login", refusal.Reported().Recovery)
+	if !strings.Contains(refusal.Reported().Recovery, "choreo login") {
+		t.Errorf("the recovery %q does not name choreo login", refusal.Reported().Recovery)
 	}
 }
 

@@ -14,7 +14,7 @@
 // specific language governing permissions and limitations
 // under the License.
 
-// Command {{.Executable}} is the WSO2 CLI {{.Namespace}} product module.
+// Command {{.Executable}} is the Choreo CLI {{.Namespace}} product module.
 //
 // It is built against the public SDK alone and imports no shell package, which
 // is what lets it be released, installed, and updated on its own schedule.
@@ -99,13 +99,13 @@ func commands() *cobratree.Tree {
 	// cannot run without with MarkFlagRequired, and help marks it.
 	root := &cobra.Command{
 		Use:     Namespace,
-		Short:   "{{.Title}} commands for the WSO2 CLI.",
-		Example: "  wso2 {{.Namespace}} status",
+		Short:   "{{.Title}} commands for the Choreo CLI.",
+		Example: "  choreo {{.Namespace}} status",
 	}
 	statusCommand := &cobra.Command{
 		Use:     "status",
 		Short:   "Report this module's own status and what to run first.",
-		Example: "  wso2 {{.Namespace}} status",
+		Example: "  choreo {{.Namespace}} status",
 	}
 	root.AddCommand(statusCommand)
 
@@ -113,7 +113,7 @@ func commands() *cobratree.Tree {
 		Handle(statusCommand, status)
 }
 
-// status answers "wso2 {{.Namespace}} status".
+// status answers "choreo {{.Namespace}} status".
 //
 // It reports what it can know without asking anything of the shell, so a freshly
 // generated module answers before it has been given an identity to act as. Call
@@ -121,9 +121,9 @@ func commands() *cobratree.Tree {
 // request.Access.Acquire is how a handler obtains short-lived access to it.
 func status(ctx context.Context, request module.Request) (result.Result, error) {
 	next := "Record where this product runs on the selected context: " +
-		"wso2 context product add {{.Namespace}} --url <url>."
+		"choreo context product add {{.Namespace}} --url <url>."
 	if request.Context.Endpoint != "" {
-		next = "Run wso2 {{.Namespace}} --help to see what this module can do at " + request.Context.Endpoint + "."
+		next = "Run choreo {{.Namespace}} --help to see what this module can do at " + request.Context.Endpoint + "."
 	}
 	return result.New(StatusSchema).
 		With("namespace", "Namespace", Namespace).

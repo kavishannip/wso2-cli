@@ -28,7 +28,7 @@
 // reason.
 //
 // Every root is a temporary directory. Nothing here may reach the developer's
-// own WSO2 state: this package is not the test fixture installer, so
+// own Choreo state: this package is not the test fixture installer, so
 // state.GuardIsolated never runs over it, and the isolation is this test's own
 // responsibility.
 package devorigin_test

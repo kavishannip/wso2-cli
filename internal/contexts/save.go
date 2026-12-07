@@ -168,14 +168,14 @@ func withWritableDocument(stateRoot string, fn func() error) error {
 	})
 	if errors.Is(err, lockfile.ErrBusy) {
 		return contextProblem("contexts.document_busy",
-			"another WSO2 CLI invocation is updating the context document",
+			"another Choreo CLI invocation is updating the context document",
 			"Retry the command.")
 	}
 	var lockErr lockfile.Error
 	if errors.As(err, &lockErr) {
 		return contextProblem("contexts.document_unwritable",
 			"the shell could not take the context document update lock",
-			"Check that the WSO2 CLI state directory is writable, then retry the command.")
+			"Check that the Choreo CLI state directory is writable, then retry the command.")
 	}
 	return err
 }
@@ -213,7 +213,7 @@ func refuseFrozenDocument(stateRoot string) error {
 		// file is there and the shell cannot see it, and neither the cause nor
 		// the remedy depends on which of the two was trying to read it.
 		return contextProblem("contexts.document_unreadable",
-			fmt.Sprintf("the WSO2 CLI context document at %s cannot be read", path),
+			fmt.Sprintf("the Choreo CLI context document at %s cannot be read", path),
 			"Check that the file is readable, or remove it to run without a context.")
 	}
 	_, version, err := versionedJSON(data)
@@ -246,10 +246,10 @@ func refuseFrozenDocument(stateRoot string) error {
 // file will not be written needs to know which file, and why.
 func documentFrozen(path string, version int) error {
 	return contextProblem("contexts.document_frozen",
-		fmt.Sprintf("the WSO2 CLI context document at %s is schema version %d, which this shell does not write",
+		fmt.Sprintf("the Choreo CLI context document at %s is schema version %d, which this shell does not write",
 			path, version),
 		fmt.Sprintf("This shell writes schema version %d. Move the file aside to write a new document, "+
-			"or run the WSO2 CLI version that manages this one.", SchemaVersion))
+			"or run the Choreo CLI version that manages this one.", SchemaVersion))
 }
 
 // documentUnwritable reports that the shell could not write the document, for a
@@ -265,19 +265,19 @@ func documentFrozen(path string, version int) error {
 // Nothing here is credential material: a filesystem error carries a path inside
 // the user's own state root and an operating system message.
 func documentUnwritable(cause error) error {
-	message := "the WSO2 CLI context document could not be written"
+	message := "the Choreo CLI context document could not be written"
 	if cause != nil {
 		message += ": " + cause.Error()
 	}
 	return contextProblem("contexts.document_unwritable", message,
-		"Check that the WSO2 CLI state directory is writable, then retry the command.")
+		"Check that the Choreo CLI state directory is writable, then retry the command.")
 }
 
 // Writable reports whether this shell would be allowed to write the document
 // that is on disk now.
 //
 // It exists for a command that does something irreversible before it writes.
-// wso2 login mints a session in the secure store and only then records the
+// choreo login mints a session in the secure store and only then records the
 // identity that names it, so a document it was never going to be allowed to
 // overwrite has to be refused before the login rather than after it: the
 // alternative leaves a refresh token in the store that no identity names and no

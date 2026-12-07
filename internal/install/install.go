@@ -421,7 +421,7 @@ func (i Installer) receipt(ctx context.Context, namespace string, selection cata
 // catalog field, so an archive that does not follow it is refused rather than
 // searched.
 func ExecutableName(namespace string, platform modules.Platform) string {
-	name := "wso2-module-" + namespace
+	name := "choreo-module-" + namespace
 	if platform.OS == "windows" {
 		return name + ".exe"
 	}
@@ -570,5 +570,5 @@ func malformedArtifact(detail string) problem.Problem {
 func storeFailure(action string, err error) problem.Problem {
 	return problem.New(problem.CategoryModuleProcess, "modules.install_failed",
 		fmt.Sprintf("%s failed: %v", action, err)).
-		WithRecovery("Check the permissions on the WSO2 CLI state directory and try again.")
+		WithRecovery("Check the permissions on the Choreo CLI state directory and try again.")
 }

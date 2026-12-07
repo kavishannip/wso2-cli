@@ -36,7 +36,7 @@ import (
 	"github.com/wso2/wso2-cli/sdk/problem"
 )
 
-// The shells wso2 completion install sets up, named the way Cobra names the
+// The shells choreo completion install sets up, named the way Cobra names the
 // commands that print their scripts.
 const (
 	shellBash       = "bash"
@@ -52,13 +52,13 @@ var completionShells = []string{shellBash, shellZsh, shellFish, shellPowerShell}
 // of the block. They must match scripts/install.sh, scripts/uninstall.sh and
 // scripts/uninstall.ps1 exactly.
 const (
-	profileBlockBegin = "# >>> wso2 cli >>>"
-	profileBlockEnd   = "# <<< wso2 cli <<<"
+	profileBlockBegin = "# >>> choreo cli >>>"
+	profileBlockEnd   = "# <<< choreo cli <<<"
 )
 
-const completionInstallUsage = "Run wso2 completion install [bash|zsh|fish|powershell] [--profile <file>]."
+const completionInstallUsage = "Run choreo completion install [bash|zsh|fish|powershell] [--profile <file>]."
 
-// completionStdoutIsTerminal decides whether wso2 completion <shell> is
+// completionStdoutIsTerminal decides whether choreo completion <shell> is
 // talking to a person. It is a variable so a test can answer it without a
 // terminal to hand.
 var completionStdoutIsTerminal = output.IsTerminal
@@ -70,12 +70,12 @@ var commandNameForProfile = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]*$`)
 // extendCompletionCommand adds install to Cobra's completion command, and makes
 // each shell's script command answer a terminal with how to set completion up
 // rather than with the script. Output that is piped or redirected is the
-// script, byte for byte as Cobra generates it, so source <(wso2 completion zsh)
+// script, byte for byte as Cobra generates it, so source <(choreo completion zsh)
 // keeps working.
 func (s Shell) extendCompletionCommand(command *cobra.Command) {
 	command.Short = "Set up tab completion, or print a shell's completion script."
-	command.Long = "Run wso2 completion install to set up tab completion for your shell. " +
-		"wso2 completion <shell> prints the script itself when its output is piped or redirected; " +
+	command.Long = "Run choreo completion install to set up tab completion for your shell. " +
+		"choreo completion <shell> prints the script itself when its output is piped or redirected; " +
 		"at a terminal it says how to set completion up, and --print prints the script anyway."
 	for _, child := range command.Commands() {
 		if !slices.Contains(completionShells, child.Name()) {
@@ -94,15 +94,15 @@ func (s Shell) extendCompletionCommand(command *cobra.Command) {
 	command.AddCommand(s.completionInstallCommand())
 }
 
-// completionScriptHint answers wso2 completion <shell> typed at a terminal,
+// completionScriptHint answers choreo completion <shell> typed at a terminal,
 // where two hundred lines of script read as an error and say nothing about what
 // to do with them.
 func (s Shell) completionScriptHint(shell string) error {
 	out := s.Streams.Out
 	_, err := fmt.Fprintf(out, "This prints the %s completion script, which is for your shell to load, not to read.\n\n"+
 		"Set up tab completion:    %s\nPrint the script anyway:  %s\n", shell,
-		output.Hint(out, "wso2 completion install"),
-		output.Hint(out, "wso2 completion "+shell+" --print"))
+		output.Hint(out, "choreo completion install"),
+		output.Hint(out, "choreo completion "+shell+" --print"))
 	return err
 }
 
@@ -126,7 +126,7 @@ func (s Shell) completionInstallCommand() *cobra.Command {
 	return command
 }
 
-// completionSetUp is what wso2 completion install reports.
+// completionSetUp is what choreo completion install reports.
 type completionSetUp struct {
 	Shell   string `json:"shell"`
 	File    string `json:"file"`
@@ -148,7 +148,7 @@ func (s Shell) completionInstall(command *cobra.Command, args []string, profile 
 	if !commandNameForProfile.MatchString(name) {
 		return problem.New(problem.CategoryUsage, "shell.completion_unsupported_name",
 			fmt.Sprintf("%q cannot be written into a shell profile as a command name", name)).
-			WithRecovery("Run the WSO2 CLI under its installed name and try again.")
+			WithRecovery("Run the Choreo CLI under its installed name and try again.")
 	}
 	target, err := completionTarget(shell, name, profile)
 	if err != nil {
@@ -268,7 +268,7 @@ func fishCompletionLine(executable string) string {
 	return "test -x " + quoted + "; and " + quoted + " completion fish | source"
 }
 
-// isCompletionLine reports whether a line in the wso2 block loads shell's
+// isCompletionLine reports whether a line in the choreo block loads shell's
 // completion script, as this or an earlier version wrote it. One that is not
 // the line being written is replaced rather than kept beside it: an earlier
 // version ran the command by name, and one naming an old path loads nothing.
@@ -286,7 +286,7 @@ func completionExecutable(name string) (string, error) {
 	unknown := func(reason string) error {
 		return problem.New(problem.CategoryUsage, "shell.completion_executable_unknown",
 			"cannot tell where this command is installed: "+reason).
-			WithRecovery("Run the WSO2 CLI from where it is installed and try again.")
+			WithRecovery("Run the Choreo CLI from where it is installed and try again.")
 	}
 	executable, err := os.Executable()
 	if err != nil {
@@ -432,14 +432,14 @@ func powerShellProfile() (string, error) {
 		if slices.Contains([]string{"Restricted", "AllSigned"}, policy) {
 			return "", problem.New(problem.CategoryUsage, "shell.completion_profile_blocked",
 				fmt.Sprintf("PowerShell's execution policy is %s, so it would not load a profile", policy)).
-				WithRecovery("Run Set-ExecutionPolicy -Scope CurrentUser RemoteSigned in PowerShell, then run wso2 completion install again.")
+				WithRecovery("Run Set-ExecutionPolicy -Scope CurrentUser RemoteSigned in PowerShell, then run choreo completion install again.")
 		}
 		return profile, nil
 	}
 	return "", unknown
 }
 
-// addToProfile puts the completion lines inside the profile's wso2 block,
+// addToProfile puts the completion lines inside the profile's choreo block,
 // adding the block when there is none, and reports whether it changed the file.
 func addToProfile(path, shell string, lines []string) (bool, error) {
 	current, err := os.ReadFile(path)
@@ -453,7 +453,7 @@ func addToProfile(path, shell string, lines []string) (bool, error) {
 	return true, writeProfile(path, []byte(updated))
 }
 
-// withCompletionLines returns contents with lines inside its wso2 block, in
+// withCompletionLines returns contents with lines inside its choreo block, in
 // order, and reports whether it had to change anything. Any other line in the
 // block that loads shell's completion is dropped. Every other line is kept
 // byte for byte, including a Windows line ending.
@@ -478,9 +478,9 @@ func withCompletionLines(contents string, lines []string, shell, path string) (s
 	}
 	if begin >= 0 && end < 0 {
 		return "", false, problem.New(problem.CategoryUsage, "shell.completion_profile_unreadable",
-			fmt.Sprintf("%s has the line %q but not %q, so it is not clear where the wso2 lines end", path,
+			fmt.Sprintf("%s has the line %q but not %q, so it is not clear where the choreo lines end", path,
 				profileBlockBegin, profileBlockEnd)).
-			WithRecovery(fmt.Sprintf("Add %q after the wso2 lines in %s, then run wso2 completion install again.",
+			WithRecovery(fmt.Sprintf("Add %q after the choreo lines in %s, then run choreo completion install again.",
 				profileBlockEnd, path))
 	}
 	if begin < 0 {
@@ -523,7 +523,7 @@ func withCompletionLines(contents string, lines []string, shell, path string) (s
 // writeFishCompletion writes the file fish loads when it first completes the
 // command. The file loads the script rather than holding it, by the
 // executable's absolute path, for the same reasons the profile line does, and
-// carries the wso2 markers so an uninstall can tell it from a file the user
+// carries the choreo markers so an uninstall can tell it from a file the user
 // wrote. A file without them is left alone.
 func writeFishCompletion(path, executable string) (bool, error) {
 	want := strings.Join([]string{profileBlockBegin, fishCompletionLine(executable), profileBlockEnd}, "\n") + "\n"
@@ -533,7 +533,7 @@ func writeFishCompletion(path, executable string) (bool, error) {
 		return false, nil
 	case err == nil && !strings.Contains(string(current), profileBlockBegin):
 		return false, problem.New(problem.CategoryConflict, "shell.completion_file_exists",
-			fmt.Sprintf("%s already exists and was not written by wso2 completion install", path)).
+			fmt.Sprintf("%s already exists and was not written by choreo completion install", path)).
 			WithRecovery(fmt.Sprintf("Remove %s, or name another file with --profile, then try again.", path))
 	case err != nil && !errors.Is(err, fs.ErrNotExist):
 		return false, profileFailure(path, err)

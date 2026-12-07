@@ -207,7 +207,7 @@ func TestLoadOnANewerSchemaVersionFallsBackWithADiagnostic(t *testing.T) {
 		t.Errorf("the diagnostic message is doubly-prefixed with the underlying problem's own rendering:\n%s",
 			diagnostic.Message)
 	}
-	if !strings.Contains(diagnostic.Recovery, "Update the WSO2 CLI") {
+	if !strings.Contains(diagnostic.Recovery, "Update the Choreo CLI") {
 		t.Errorf("the recovery does not point at updating the CLI, the actual fix for a too-new file:\n%s",
 			diagnostic.Recovery)
 	}
@@ -247,7 +247,7 @@ func writeRawDocument(t *testing.T, stateRoot, contents string) {
 }
 
 // TestUnsetClearsAKeyAndLeavesTheOtherAlone proves the write half of
-// wso2 config unset at the document level: the named key reads back unset,
+// choreo config unset at the document level: the named key reads back unset,
 // and the key that was not named is untouched.
 func TestUnsetClearsAKeyAndLeavesTheOtherAlone(t *testing.T) {
 	document := preferences.Document{SchemaVersion: preferences.SchemaVersion}
@@ -272,7 +272,7 @@ func TestUnsetClearsAKeyAndLeavesTheOtherAlone(t *testing.T) {
 	}
 }
 
-// TestUnsetOfAnUnsetKeyIsNotARefusal pins the idempotence wso2 config unset
+// TestUnsetOfAnUnsetKeyIsNotARefusal pins the idempotence choreo config unset
 // depends on: clearing a key that holds nothing asks for the state the
 // document is already in.
 func TestUnsetOfAnUnsetKeyIsNotARefusal(t *testing.T) {

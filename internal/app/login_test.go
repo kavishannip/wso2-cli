@@ -62,7 +62,7 @@ func identityDoc(kind string) func(string) contexts.Document {
 		document.Contexts[0].Login.Kind = kind
 		if kind == contexts.KindClientCredentials {
 			document.Contexts[0].CredentialRef = ""
-			document.Contexts[0].Login.ClientSecretVariable = "WSO2_ACME_CLIENT_SECRET"
+			document.Contexts[0].Login.ClientSecretVariable = "CHOREO_ACME_CLIENT_SECRET"
 		}
 		return document
 	}
@@ -82,8 +82,8 @@ func installLogin(t *testing.T, shell app.Shell, document contexts.Document) {
 // it refused before starting a login rather than during one.
 func newLoginShell(t *testing.T) (app.Shell, *bytes.Buffer, *bytes.Buffer) {
 	t.Helper()
-	t.Setenv("WSO2_CONTEXT", "")
-	t.Setenv("WSO2_NO_INPUT", "")
+	t.Setenv("CHOREO_CONTEXT", "")
+	t.Setenv("CHOREO_NO_INPUT", "")
 	shell, out, errOut := newShell(t)
 	shell.OpenBrowser = func(string) error {
 		t.Error("the shell opened a browser for a login it should have refused")
@@ -103,7 +103,7 @@ func TestLoginRefusals(t *testing.T) {
 		{"no context", nil, nil, nil, "auth.context_not_selected"},
 		{"no-input flag", browserDoc, []string{"--no-input"}, nil, "auth.non_interactive"},
 		{"no-input environment", browserDoc, nil,
-			map[string]string{"WSO2_NO_INPUT": "1"}, "auth.non_interactive"},
+			map[string]string{"CHOREO_NO_INPUT": "1"}, "auth.non_interactive"},
 		{"client credentials", identityDoc(contexts.KindClientCredentials), nil, nil, "auth.login_not_required"},
 		{"no-input with an inline identity", identityDoc(contexts.KindClientCredentials),
 			[]string{"--no-input"}, nil, "auth.login_not_required"},
@@ -114,7 +114,7 @@ func TestLoginRefusals(t *testing.T) {
 		{"no-input flag with a device identity", identityDoc(contexts.KindOAuthDevice),
 			[]string{"--no-input"}, nil, "auth.non_interactive"},
 		{"no-input environment with a device identity", identityDoc(contexts.KindOAuthDevice),
-			nil, map[string]string{"WSO2_NO_INPUT": "1"}, "auth.non_interactive"},
+			nil, map[string]string{"CHOREO_NO_INPUT": "1"}, "auth.non_interactive"},
 		{"personal access token kind", identityDoc(contexts.KindPAT), nil, nil, "auth.kind_not_implemented"},
 	}
 	for _, testCase := range cases {
@@ -152,7 +152,7 @@ func TestLoginRefusesADevelopmentCredentialContext(t *testing.T) {
 			Endpoint:       "https://reference.example.test",
 			Auth: fixture.LegacyAuth{
 				Method:             contexts.MethodDevelopmentCredential,
-				CredentialVariable: "WSO2_DEV_CREDENTIAL",
+				CredentialVariable: "CHOREO_DEV_CREDENTIAL",
 			},
 		}},
 	}); err != nil {
@@ -177,12 +177,12 @@ func TestTheNoInputRefusalNamesTheControlThatFired(t *testing.T) {
 		want string
 	}{
 		{"the flag", []string{"--no-input"}, "", "--no-input"},
-		{"the environment variable", nil, "1", "WSO2_NO_INPUT"},
+		{"the environment variable", nil, "1", "CHOREO_NO_INPUT"},
 	} {
 		t.Run(testCase.name, func(t *testing.T) {
 			shell, _, errOut := newLoginShell(t)
 			if testCase.env != "" {
-				t.Setenv("WSO2_NO_INPUT", testCase.env)
+				t.Setenv("CHOREO_NO_INPUT", testCase.env)
 			}
 			installLogin(t, shell, browserDoc("https://issuer.example.test"))
 
@@ -198,7 +198,7 @@ func TestTheNoInputRefusalNamesTheControlThatFired(t *testing.T) {
 			if !strings.Contains(errOut.String(), "non-interactive mode") {
 				t.Errorf("the refusal no longer names non-interactive mode:\n%s", errOut)
 			}
-			// wso2 context create --client-secret-variable creates the
+			// choreo context create --client-secret-variable creates the
 			// client-credentials context automation needs (#220), so the
 			// recovery names that command rather than a file to edit by hand.
 			if !strings.Contains(errOut.String(), "--client-secret-variable") {
@@ -209,13 +209,13 @@ func TestTheNoInputRefusalNamesTheControlThatFired(t *testing.T) {
 }
 
 func TestLoginRefusesUnknownArguments(t *testing.T) {
-	// --non-interactive is the spelling wso2 login shipped before #122 renamed
+	// --non-interactive is the spelling choreo login shipped before #122 renamed
 	// it. It is listed here so the rename cannot be half-applied: a build that
 	// still answered to it would fail this test rather than quietly accept both.
 	//
 	// A flag and an argument are refused by different parts now that login
 	// declares its flags: an unknown flag by the root's flag-error hook, which
-	// names the flag and points at wso2 help exactly as it does for every other
+	// names the flag and points at choreo help exactly as it does for every other
 	// declared-flag command, and a stray argument by login's own Args
 	// validator, whose recovery is login's usage line. Both are usage
 	// refusals, which is the part a caller branches on.
@@ -224,7 +224,7 @@ func TestLoginRefusesUnknownArguments(t *testing.T) {
 		names    string
 	}{
 		{"--nope", "--nope"},
-		{"extra", "wso2 login"},
+		{"extra", "choreo login"},
 		{"--non-interactive", "--non-interactive"},
 	} {
 		t.Run(testCase.argument, func(t *testing.T) {
@@ -554,7 +554,7 @@ func TestLoginSelectsTheContextNamedByTheFlag(t *testing.T) {
 			Kind:                 contexts.KindClientCredentials,
 			Issuer:               "https://issuer.example.test",
 			ClientID:             "client-ci",
-			ClientSecretVariable: "WSO2_ACME_CLIENT_SECRET",
+			ClientSecretVariable: "CHOREO_ACME_CLIENT_SECRET",
 		},
 		Organization: "acme",
 	})
@@ -578,13 +578,13 @@ func TestLoginRefusesAContextTheDocumentDoesNotDeclare(t *testing.T) {
 	// A login is the command that creates a context, so an undeclared one is
 	// refused with the flags that would create it (#186).
 	if !strings.Contains(errOut.String(), "shell.missing_required_flag") ||
-		!strings.Contains(errOut.String(), "wso2 login --context nonexistent --url") {
+		!strings.Contains(errOut.String(), "choreo login --context nonexistent --url") {
 		t.Fatalf("an undeclared context was not refused by name:\n%s", errOut)
 	}
 }
 
 // TestLoginRefusesAnIssuerWithoutS256 proves the discovery refusal row reaches
-// the user through wso2 login, with the auth-policy exit class, and not only
+// the user through choreo login, with the auth-policy exit class, and not only
 // through the flow package that raises it.
 func TestLoginRefusesAnIssuerWithoutS256(t *testing.T) {
 	issuer := fakeissuer.New(t, fakeissuer.Options{Audience: "reference-status", OmitS256: true})
@@ -650,9 +650,9 @@ func TestLoginNamesTheContextInItsNextStepOnlyWhenItIsNotTheSelectedOne(t *testi
 		args []string
 		want string
 	}{
-		"the selected context": {args: []string{"login"}, want: "Run `wso2 reference status` to see"},
+		"the selected context": {args: []string{"login"}, want: "Run `choreo reference status` to see"},
 		"another context": {args: []string{"login", "--context", "acme-prod"},
-			want: "Run `wso2 reference status --context acme-prod` to see"},
+			want: "Run `choreo reference status --context acme-prod` to see"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			keyring.MockInit()

@@ -271,7 +271,7 @@ func (c *catalogHarness) archivePath(tag string, platform modules.Platform) stri
 	if err != nil {
 		c.t.Fatalf("the fixture tag %q is malformed: %v", tag, err)
 	}
-	return fmt.Sprintf("download/%s/v%s/wso2-module-%s-v%s-%s-%s.tar.gz",
+	return fmt.Sprintf("download/%s/v%s/choreo-module-%s-v%s-%s-%s.tar.gz",
 		namespace, version, namespace, version, platform.OS, platform.Arch)
 }
 
@@ -327,7 +327,7 @@ func (c *catalogHarness) buildArchive(tag string, platform modules.Platform) []b
 		name string
 		body []byte
 	}{
-		{"wso2-module-" + namespace + platformExecutableSuffix(platform), executable},
+		{"choreo-module-" + namespace + platformExecutableSuffix(platform), executable},
 		{"RELEASE", []byte(tag + " " + platform.String() + "\n")},
 	}
 	if c.options.carriesNoModule[tag] {

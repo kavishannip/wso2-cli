@@ -20,7 +20,7 @@
 // 	protoc        (unknown)
 // source: wso2/cli/module/v1/contract.proto
 
-// Package wso2.cli.module.v1 is version 1 of the WSO2 CLI module contract: the
+// Package wso2.cli.module.v1 is version 1 of the Choreo CLI module contract: the
 // messages the shell and a product module exchange over the module process's
 // inherited standard input and standard output.
 //
@@ -614,7 +614,7 @@ type Invoke struct {
 	// more than one build cannot act on a command routed to another module.
 	Namespace string `protobuf:"bytes,1,opt,name=namespace,proto3" json:"namespace,omitempty"`
 	// command_path is the command within the namespace, without the namespace
-	// itself. "wso2 reference status" arrives as ["status"].
+	// itself. "choreo reference status" arrives as ["status"].
 	CommandPath []string `protobuf:"bytes,2,rep,name=command_path,json=commandPath,proto3" json:"command_path,omitempty"`
 	// arguments are the remaining user arguments, unparsed by the shell.
 	Arguments []string `protobuf:"bytes,3,rep,name=arguments,proto3" json:"arguments,omitempty"`
@@ -791,7 +791,7 @@ type InvocationContext struct {
 	// never a service to call. Empty when unknown.
 	ConsoleEndpoint string `protobuf:"bytes,6,opt,name=console_endpoint,json=consoleEndpoint,proto3" json:"console_endpoint,omitempty"`
 	// organization_handle is the handle that names the organization in a
-	// console's addresses: on WSO2 Cloud, the login session's ouHandle. Empty
+	// console's addresses: on Choreo Cloud, the login session's ouHandle. Empty
 	// when unknown.
 	OrganizationHandle string `protobuf:"bytes,7,opt,name=organization_handle,json=organizationHandle,proto3" json:"organization_handle,omitempty"`
 	unknownFields      protoimpl.UnknownFields
@@ -1176,7 +1176,7 @@ func (*Confirmed) Descriptor() ([]byte, []int) {
 }
 
 // ConfirmationRefused answers Confirm in every other case: the person answered
-// no or cancelled, or nothing could be asked because --no-input, WSO2_NO_INPUT
+// no or cancelled, or nothing could be asked because --no-input, CHOREO_NO_INPUT
 // or a standard input that is not a terminal forbade it.
 //
 // The problem is the shell's, not the module's: the shell owns prompting

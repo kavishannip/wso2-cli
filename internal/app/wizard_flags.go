@@ -37,10 +37,10 @@ func (s Shell) printFlagForm(lines ...string) error {
 	return err
 }
 
-// contextCreateLine is the wso2 context create command line that writes what
+// contextCreateLine is the choreo context create command line that writes what
 // the create wizard gathered, with every flag the command was given.
 func contextCreateLine(name string, flags contextCreateFlags) string {
-	words := []string{"wso2", "context", "create", shellWord(name),
+	words := []string{"choreo", "context", "create", shellWord(name),
 		"--login-product", shellWord(flags.loginProduct), "--url", shellWord(flags.url)}
 	words = appendFlag(words, "--provider", flags.provider)
 	words = appendFlag(words, "--client-id", flags.clientID)
@@ -60,10 +60,10 @@ func contextCreateLine(name string, flags contextCreateFlags) string {
 	return strings.Join(words, " ")
 }
 
-// productAddLine is the wso2 context product add command line that records
+// productAddLine is the choreo context product add command line that records
 // one product the way a wizard's answers and flags did, in context.
 func productAddLine(namespace, context string, flags contextProductFlags) string {
-	words := []string{"wso2", "context", "product", "add", shellWord(namespace), "--url", shellWord(flags.url)}
+	words := []string{"choreo", "context", "product", "add", shellWord(namespace), "--url", shellWord(flags.url)}
 	words = appendFlag(words, "--gateway", flags.gateway)
 	words = appendFlag(words, "--audience", flags.audience)
 	if flags.scopesSet {

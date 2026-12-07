@@ -492,7 +492,7 @@ func TestBrowserLoginAsksForTheScopesThatCarryAName(t *testing.T) {
 	// system" mints an identity token carrying sub and nothing a person would
 	// recognize, while "openid system profile email" adds name, given_name,
 	// family_name and email. A login that asks for neither can resolve no
-	// display name however carefully it reads the claims, so wso2 whoami ends
+	// display name however carefully it reads the claims, so choreo whoami ends
 	// up reporting the subject after all — which is exactly what shipped once,
 	// because a fixture that minted those claims unconditionally hid it.
 	issuer := fakeissuer.New(t, fakeissuer.Options{

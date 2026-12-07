@@ -15,7 +15,7 @@
 // under the License.
 
 // Package oidcdiscovery is the one OpenID discovery every part of the shell
-// performs at an issuer: the broker's, the login flows', and wso2 doctor's.
+// performs at an issuer: the broker's, the login flows', and choreo doctor's.
 // It lives apart from issuertrust because it carries go-oidc and with it an
 // HTTP client, which issuertrust, imported by context validation, must not.
 package oidcdiscovery
@@ -107,7 +107,7 @@ func Discover(ctx context.Context, issuer, issuerID string) (*oidc.Provider, err
 func staleIssuerIDProblem() problem.Problem {
 	return Failed("the identity provider names its own URL as its issuer, and the selected context "+
 		"declares a different issuer identifier",
-		"Remove login.issuerId from the selected context (wso2 context edit), then retry.")
+		"Remove login.issuerId from the selected context (choreo context edit), then retry.")
 }
 
 // Failed is a discovery refusal: the provider answered in a way the shell

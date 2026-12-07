@@ -58,7 +58,7 @@ func writeFixture(t *testing.T, source string) string {
 // text told the reader to run a command belonging to a namespace that has no
 // such subcommand.
 func TestOwnNamespaceViolationsCatchesACommandNamedUnderAnotherNamespace(t *testing.T) {
-	dir := writeFixture(t, `const next = "Run wso2 account resource-servers list to see what those users can be granted."`)
+	dir := writeFixture(t, `const next = "Run choreo account resource-servers list to see what those users can be granted."`)
 
 	violations, err := testkit.OwnNamespaceViolations("identity", fixtureTree(), dir)
 	if err != nil {
@@ -73,8 +73,8 @@ func TestOwnNamespaceViolationsCatchesACommandNamedUnderAnotherNamespace(t *test
 // reintroduces the historical fault's second shape: a recovery told the reader
 // to record a product literally named for the wrong namespace.
 func TestOwnNamespaceViolationsCatchesTheProductNamedAsAnotherNamespace(t *testing.T) {
-	dir := writeFixture(t, `const next = "wso2 account add-product <account> account --endpoint <url>, or " +
-		"wso2 identity connect <url> once module.json declares a product descriptor."`)
+	dir := writeFixture(t, `const next = "choreo account add-product <account> account --endpoint <url>, or " +
+		"choreo identity connect <url> once module.json declares a product descriptor."`)
 
 	violations, err := testkit.OwnNamespaceViolations("identity", fixtureTree(), dir)
 	if err != nil {
@@ -90,7 +90,7 @@ func TestOwnNamespaceViolationsCatchesTheProductNamedAsAnotherNamespace(t *testi
 // module's own tree ever declares it, and a check that only read the tree
 // would miss this exact historical line.
 func TestOwnNamespaceViolationsCatchesConnectNamedUnderAnotherNamespace(t *testing.T) {
-	dir := writeFixture(t, `const next = "wso2 account connect <url> once module.json declares a product descriptor."`)
+	dir := writeFixture(t, `const next = "choreo account connect <url> once module.json declares a product descriptor."`)
 
 	violations, err := testkit.OwnNamespaceViolations("identity", fixtureTree(), dir)
 	if err != nil {
@@ -102,12 +102,12 @@ func TestOwnNamespaceViolationsCatchesConnectNamedUnderAnotherNamespace(t *testi
 }
 
 // TestOwnNamespaceViolationsCatchesTheHelpFlagNamedUnderAnotherNamespace covers
-// the third damaged line from the same incident: "wso2 account --help" no
+// the third damaged line from the same incident: "choreo account --help" no
 // longer refers to a self-report this module owns. The help flag is derived
 // from the tree's own root rather than named by hand, so this also proves that
 // derivation reaches the check.
 func TestOwnNamespaceViolationsCatchesTheHelpFlagNamedUnderAnotherNamespace(t *testing.T) {
-	dir := writeFixture(t, `const next = "Run wso2 account --help to see what this module can do."`)
+	dir := writeFixture(t, `const next = "Run choreo account --help to see what this module can do."`)
 
 	violations, err := testkit.OwnNamespaceViolations("identity", fixtureTree(), dir)
 	if err != nil {
@@ -123,7 +123,7 @@ func TestOwnNamespaceViolationsCatchesTheHelpFlagNamedUnderAnotherNamespace(t *t
 // tree does not declare is not protected, and the same word once added to the
 // tree is.
 func TestOwnNamespaceViolationsDerivesCommandsFromTheTree(t *testing.T) {
-	dir := writeFixture(t, `const next = "Run wso2 account apps list to see what this module records."`)
+	dir := writeFixture(t, `const next = "Run choreo account apps list to see what this module records."`)
 
 	emptyTree := commandtree.New(nil)
 	violations, err := testkit.OwnNamespaceViolations("identity", emptyTree, dir)
@@ -152,9 +152,9 @@ func TestOwnNamespaceViolationsDerivesCommandsFromTheTree(t *testing.T) {
 // correctly, must pass cleanly, or every module's own tests would fail from
 // the day this check landed.
 func TestOwnNamespaceViolationsAllowsTextNamedUnderItsOwnNamespace(t *testing.T) {
-	dir := writeFixture(t, `const next = "Run wso2 identity resource-servers list to see what those users can be granted. " +
-		"Record it with wso2 account add-product <account> identity --endpoint <url>. " +
-		"Or run wso2 identity connect <url>, or wso2 identity --help."`)
+	dir := writeFixture(t, `const next = "Run choreo identity resource-servers list to see what those users can be granted. " +
+		"Record it with choreo account add-product <account> identity --endpoint <url>. " +
+		"Or run choreo identity connect <url>, or choreo identity --help."`)
 
 	violations, err := testkit.OwnNamespaceViolations("identity", fixtureTree(), dir)
 	if err != nil {
@@ -171,7 +171,7 @@ func TestOwnNamespaceViolationsAllowsTextNamedUnderItsOwnNamespace(t *testing.T)
 // naming itself wrong, and flagging it would be a false positive every such
 // doc comment would trip.
 func TestOwnNamespaceViolationsIgnoresAGenericPlaceholder(t *testing.T) {
-	dir := writeFixture(t, `const next = "Record one on an account with wso2 account add-product <account> <namespace> " +
+	dir := writeFixture(t, `const next = "Record one on an account with choreo account add-product <account> <namespace> " +
 		"--endpoint <url> --audience <identifier>."`)
 
 	violations, err := testkit.OwnNamespaceViolations("identity", fixtureTree(), dir)
@@ -188,7 +188,7 @@ func TestOwnNamespaceViolationsIgnoresAGenericPlaceholder(t *testing.T) {
 // A comment is for the module's own maintainers, and flagging one would not
 // change anything a user reads.
 func TestOwnNamespaceViolationsIgnoresComments(t *testing.T) {
-	dir := writeFixture(t, "// wso2 account resource-servers list is what a maintainer might jot here.\nconst notUsed = 0")
+	dir := writeFixture(t, "// choreo account resource-servers list is what a maintainer might jot here.\nconst notUsed = 0")
 
 	violations, err := testkit.OwnNamespaceViolations("identity", fixtureTree(), dir)
 	if err != nil {
@@ -206,7 +206,7 @@ func TestOwnNamespaceViolationsIgnoresTestFiles(t *testing.T) {
 	dir := t.TempDir()
 	source := `package main
 
-const notShipped = "wso2 account resource-servers list"
+const notShipped = "choreo account resource-servers list"
 `
 	if err := os.WriteFile(filepath.Join(dir, "main_test.go"), []byte(source), 0o644); err != nil {
 		t.Fatalf("writing the fixture: %v", err)
@@ -224,7 +224,7 @@ const notShipped = "wso2 account resource-servers list"
 // TestOwnNamespaceViolationsNamesTheOffendingFile keeps the failure actionable:
 // a developer reading a test failure has to know which file to open.
 func TestOwnNamespaceViolationsNamesTheOffendingFile(t *testing.T) {
-	dir := writeFixture(t, `const next = "Run wso2 account resource-servers list to see what those users can be granted."`)
+	dir := writeFixture(t, `const next = "Run choreo account resource-servers list to see what those users can be granted."`)
 
 	violations, err := testkit.OwnNamespaceViolations("identity", fixtureTree(), dir)
 	if err != nil {

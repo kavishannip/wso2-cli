@@ -36,8 +36,8 @@
 
 set -euo pipefail
 
-BLOCK_BEGIN='# >>> wso2 cli >>>'
-BLOCK_END='# <<< wso2 cli <<<'
+BLOCK_BEGIN='# >>> choreo cli >>>'
+BLOCK_END='# <<< choreo cli <<<'
 
 PURGE=0
 for argument in "$@"; do
@@ -56,11 +56,11 @@ for argument in "$@"; do
 	esac
 done
 
-state_root="${WSO2_HOME:-$HOME/.wso2}"
+state_root="${CHOREO_HOME:-$HOME/.choreo}"
 bin_dir="${state_root}/bin"
 removed=0
 
-# --purge deletes the state root recursively, and WSO2_HOME chooses it. A
+# --purge deletes the state root recursively, and CHOREO_HOME chooses it. A
 # mistaken or inherited value — "/", the home directory, a directory above it —
 # would turn a purge into the loss of unrelated data. So the root is resolved
 # the way the filesystem sees it (symlinks, "..", trailing slashes) and refused
@@ -70,7 +70,7 @@ if [ "$PURGE" -eq 1 ] && [ -d "$state_root" ]; then
 	case "$state_root" in
 	/*) ;;
 	*)
-		printf 'error: WSO2_HOME must be an absolute path, got %s.\n' "$state_root" >&2
+		printf 'error: CHOREO_HOME must be an absolute path, got %s.\n' "$state_root" >&2
 		printf 'Refusing to purge. Nothing was removed.\n' >&2
 		exit 1
 		;;
@@ -97,17 +97,17 @@ if [ "$PURGE" -eq 1 ] && [ -d "$state_root" ]; then
 	fi
 	if [ -n "$unsafe" ]; then
 		printf 'error: the state root %s resolves to %s (%s).\n' "$state_root" "$resolved_root" "$unsafe" >&2
-		printf 'Refusing to purge it. Nothing was removed. Check WSO2_HOME.\n' >&2
+		printf 'Refusing to purge it. Nothing was removed. Check CHOREO_HOME.\n' >&2
 		exit 1
 	fi
 fi
 
 # The binary, under the name the installer recorded (an install from before
-# the record was named wso2), and any staging file an interrupted install left
+# the record was named choreo), and any staging file an interrupted install left
 # beside it.
-cli_name="$(cat "${bin_dir}/.cli-name" 2>/dev/null || printf 'wso2')"
+cli_name="$(cat "${bin_dir}/.cli-name" 2>/dev/null || printf 'choreo')"
 case "$cli_name" in
-'' | */* | . | ..) cli_name=wso2 ;;
+'' | */* | . | ..) cli_name=choreo ;;
 esac
 if [ -e "${bin_dir}/${cli_name}" ]; then
 	rm -f "${bin_dir}/${cli_name}"
@@ -144,11 +144,11 @@ for profile in "$HOME/.bashrc" "$HOME/.bash_profile" "$HOME/.zshrc" "$HOME/.zpro
 		$0 == end { ends++; if (!first_end) first_end = NR }
 		END {
 			if (begins == 0 && ends == 0) exit
-			if (begins > 1) print "more than one wso2 block start marker"
-			else if (ends > 1) print "more than one wso2 block end marker"
-			else if (begins == 0) print "a wso2 block end marker but no start marker"
-			else if (ends == 0) print "the wso2 block start but no end marker"
-			else if (first_end < first_begin) print "the wso2 block end marker before its start marker"
+			if (begins > 1) print "more than one choreo block start marker"
+			else if (ends > 1) print "more than one choreo block end marker"
+			else if (begins == 0) print "a choreo block end marker but no start marker"
+			else if (ends == 0) print "the choreo block start but no end marker"
+			else if (first_end < first_begin) print "the choreo block end marker before its start marker"
 		}' "$profile")"
 	if [ -n "$problem" ]; then
 		printf 'warning: %s has %s.\n' "$profile" "$problem" >&2
@@ -168,7 +168,7 @@ for profile in "$HOME/.bashrc" "$HOME/.bash_profile" "$HOME/.zshrc" "$HOME/.zpro
 		$0 == end { inside = 0; next }
 		!inside { print }' "$profile" >"$staged"
 	mv "$staged" "$profile"
-	printf 'Removed the wso2 block from %s\n' "$profile"
+	printf 'Removed the choreo block from %s\n' "$profile"
 	removed=1
 done
 
@@ -198,7 +198,7 @@ else
 fi
 
 if [ "$removed" -eq 0 ]; then
-	printf 'Nothing to remove: no WSO2 CLI installation was found under %s.\n' "$state_root"
+	printf 'Nothing to remove: no Choreo CLI installation was found under %s.\n' "$state_root"
 else
 	printf '\nOpen a new terminal so the PATH change takes effect.\n'
 fi

@@ -109,7 +109,7 @@ func TestARefusedConfirmationIsAnsweredWithTheShellsProblemAndReportedInItsWords
 	// The module returns the refusal it was sent, and the shell reports its
 	// own version of a refusal it issued, so a module cannot reword it.
 	refusal := problem.New(problem.CategoryUsage, "shell.non_interactive",
-		"wso2 reference status needs to be confirmed, and --no-input asked that nothing prompt").
+		"choreo reference status needs to be confirmed, and --no-input asked that nothing prompt").
 		WithRecovery("Pass --yes to proceed without a prompt, or drop --no-input to be asked.")
 	reworded := refusal
 	reworded.Recovery = "Something the module wrote."

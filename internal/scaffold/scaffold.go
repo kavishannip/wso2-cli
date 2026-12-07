@@ -104,7 +104,7 @@ func Generate(request Request) (Result, error) {
 	directory := filepath.Join(request.RepositoryRoot, ModulesDirectory, request.Namespace)
 	data := templateData{
 		Namespace:        request.Namespace,
-		Executable:       "wso2-module-" + request.Namespace,
+		Executable:       "choreo-module-" + request.Namespace,
 		SDKVersion:       declared.Requires["github.com/wso2/wso2-cli/sdk"],
 		CobraVersion:     declared.Requires["github.com/spf13/cobra"],
 		ShellRange:       shellRange,

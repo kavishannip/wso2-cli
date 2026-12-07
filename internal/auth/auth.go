@@ -136,7 +136,7 @@ type Broker struct {
 	// EstablishSession obtains a product's own session when a command finds
 	// none, and again when the issuer will not renew the one it has. The shell
 	// supplies it with the login flow; nil refuses with auth.session_required.
-	// It is never asked for the login session itself: that is wso2 login's, and
+	// It is never asked for the login session itself: that is choreo login's, and
 	// a command that finds none is told to run it.
 	//
 	// A hook that may not open a browser returns BrowserUnavailable rather than
@@ -277,7 +277,7 @@ func (b *Broker) checkDeclared(request Request) error {
 				fmt.Sprintf("the %q module asked for a permission neither its installation nor the "+
 					"context's product entry declares", b.namespace()),
 				"Reinstall the module, or record the permission on this context's product entry "+
-					"with wso2 context product add --scopes <list> --replace. The shell grants only the permissions "+
+					"with choreo context product add --scopes <list> --replace. The shell grants only the permissions "+
 					"a module receipt or the product entry declares.")
 		}
 	}
@@ -451,7 +451,7 @@ func (b BrowserUnavailable) Error() string {
 func SessionRequired(record, product string) Denial {
 	return denial("auth.session_required",
 		fmt.Sprintf("the %q product has no session under this context yet", record),
-		fmt.Sprintf("Run wso2 login --only %s to authorize it, or wso2 login to authorize every product.",
+		fmt.Sprintf("Run choreo login --only %s to authorize it, or choreo login to authorize every product.",
 			product))
 }
 

@@ -24,19 +24,19 @@ import (
 func TestHintMarksCommandsInsideSentences(t *testing.T) {
 	t.Setenv("FORCE_COLOR", "")
 	cases := map[string]string{
-		"Run wso2 login.": "Run `wso2 login`.",
-		"Run wso2 login to establish a session for this context.":                            "Run `wso2 login` to establish a session for this context.",
-		"Run wso2 login to authorize every product, or wso2 login --only <product> for one.": "Run `wso2 login` to authorize every product, or `wso2 login --only <product>` for one.",
-		"Create the account first with wso2 identity connect <login-provider-url> [--account <name>], then run this command again; or pass --login-provider <issuer-url> naming an account that exists. wso2 account list shows them.": "Create the account first with `wso2 identity connect <login-provider-url> [--account <name>]`, then run this command again; or pass --login-provider <issuer-url> naming an account that exists. `wso2 account list` shows them.",
-		"Run wso2 identity --help to see what this module can do at http://localhost:8501.":              "Run `wso2 identity --help` to see what this module can do at http://localhost:8501.",
-		"Run wso2 context create <name> --account <account> [--organization <name>] [--project <name>].": "Run `wso2 context create <name> --account <account> [--organization <name>] [--project <name>]`.",
-		"Run wso2 logout [--context <name>] [--output table|json].":                                      "Run `wso2 logout [--context <name>] [--output table|json]`.",
-		"Nothing holds a session until wso2 login has established one.":                                  "Nothing holds a session until `wso2 login` has established one.",
-		"Run wso2 login --context demo":                                                                  "Run `wso2 login --context demo`",
-		"Run wso2 apim api deploy MockAPI/1.0.0.":                                                        "Run `wso2 apim api deploy MockAPI/1.0.0`.",
-		"The WSO2 CLI names no command here.":                                                            "The WSO2 CLI names no command here.",
-		"Did you mean wso2 reference status?":                                                            "Did you mean `wso2 reference status`?",
-		"Valid keys: output, catalog-origin.":                                                            "Valid keys: output, catalog-origin.",
+		"Run choreo login.": "Run `choreo login`.",
+		"Run choreo login to establish a session for this context.":                              "Run `choreo login` to establish a session for this context.",
+		"Run choreo login to authorize every product, or choreo login --only <product> for one.": "Run `choreo login` to authorize every product, or `choreo login --only <product>` for one.",
+		"Create the account first with choreo identity connect <login-provider-url> [--account <name>], then run this command again; or pass --login-provider <issuer-url> naming an account that exists. choreo account list shows them.": "Create the account first with `choreo identity connect <login-provider-url> [--account <name>]`, then run this command again; or pass --login-provider <issuer-url> naming an account that exists. `choreo account list` shows them.",
+		"Run choreo identity --help to see what this module can do at http://localhost:8501.":              "Run `choreo identity --help` to see what this module can do at http://localhost:8501.",
+		"Run choreo context create <name> --account <account> [--organization <name>] [--project <name>].": "Run `choreo context create <name> --account <account> [--organization <name>] [--project <name>]`.",
+		"Run choreo logout [--context <name>] [--output table|json].":                                      "Run `choreo logout [--context <name>] [--output table|json]`.",
+		"Nothing holds a session until choreo login has established one.":                                  "Nothing holds a session until `choreo login` has established one.",
+		"Run choreo login --context demo":                                                                  "Run `choreo login --context demo`",
+		"Run choreo apim api deploy MockAPI/1.0.0.":                                                        "Run `choreo apim api deploy MockAPI/1.0.0`.",
+		"The Choreo CLI names no command here.":                                                            "The Choreo CLI names no command here.",
+		"Did you mean choreo reference status?":                                                            "Did you mean `choreo reference status`?",
+		"Valid keys: output, catalog-origin.":                                                              "Valid keys: output, catalog-origin.",
 	}
 	for text, want := range cases {
 		if got := Hint(&bytes.Buffer{}, text); got != want {
@@ -48,18 +48,18 @@ func TestHintMarksCommandsInsideSentences(t *testing.T) {
 func TestHintColorsCommandsWhereColorIsForced(t *testing.T) {
 	t.Setenv("NO_COLOR", "")
 	t.Setenv("FORCE_COLOR", "1")
-	want := "Run " + commandStyle + "wso2 login" + resetStyle + "."
-	if got := Hint(&bytes.Buffer{}, "Run wso2 login."); got != want {
+	want := "Run " + commandStyle + "choreo login" + resetStyle + "."
+	if got := Hint(&bytes.Buffer{}, "Run choreo login."); got != want {
 		t.Errorf("got %q, want %q", got, want)
 	}
 	// NO_COLOR outranks FORCE_COLOR.
 	t.Setenv("NO_COLOR", "1")
-	if got := Hint(&bytes.Buffer{}, "Run wso2 login."); got != "Run `wso2 login`." {
+	if got := Hint(&bytes.Buffer{}, "Run choreo login."); got != "Run `choreo login`." {
 		t.Errorf("NO_COLOR ignored: %q", got)
 	}
 	t.Setenv("NO_COLOR", "")
 	t.Setenv("FORCE_COLOR", "0")
-	if got := Hint(&bytes.Buffer{}, "Run wso2 login."); got != "Run `wso2 login`." {
+	if got := Hint(&bytes.Buffer{}, "Run choreo login."); got != "Run `choreo login`." {
 		t.Errorf("FORCE_COLOR=0 forced color: %q", got)
 	}
 }

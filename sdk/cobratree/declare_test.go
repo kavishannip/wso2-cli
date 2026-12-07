@@ -256,7 +256,7 @@ func TestDeclareCarriesACommandsExampleAndItsRequiredFlags(t *testing.T) {
 	root := &cobra.Command{Use: "reference"}
 	create := &cobra.Command{
 		Use:     "create",
-		Example: "  wso2 reference create -f <file> --project <id>\n",
+		Example: "  choreo reference create -f <file> --project <id>\n",
 	}
 	create.Flags().StringP("file", "f", "", "The file.")
 	create.Flags().String("project", "", "The project.")
@@ -274,10 +274,10 @@ func TestDeclareCarriesACommandsExampleAndItsRequiredFlags(t *testing.T) {
 	if !ok {
 		t.Fatal("the create command is absent")
 	}
-	if leaf.Example != "  wso2 reference create -f <file> --project <id>\n" {
+	if leaf.Example != "  choreo reference create -f <file> --project <id>\n" {
 		t.Errorf("Example = %q, want it carried verbatim", leaf.Example)
 	}
-	if got := leaf.Examples(); len(got) != 1 || got[0] != "wso2 reference create -f <file> --project <id>" {
+	if got := leaf.Examples(); len(got) != 1 || got[0] != "choreo reference create -f <file> --project <id>" {
 		t.Errorf("Examples() = %q, want the one trimmed line", got)
 	}
 	var required []string

@@ -103,18 +103,18 @@ worth avoiding on purpose.
 
 | Variable | Required | Meaning |
 | --- | --- | --- |
-| `WSO2_SMOKE_ISSUER` | yes | The issuer exactly as its discovery document states it. Asgardeo: `https://api.asgardeo.io/t/<org>/oauth2/token`. Identity Server 7.x: `https://localhost:9443/oauth2/token`. |
-| `WSO2_SMOKE_CLIENT_ID` | yes | The registered public client. |
-| `WSO2_SMOKE_AUDIENCE` | yes | The API resource identifier brokered access must be bound to. |
-| `WSO2_SMOKE_SCOPE` | yes | Permissions, separated by spaces or commas. The narrowing experiment needs at least two. |
-| `WSO2_SMOKE_TENANT` | no | The identity's home organization. Left unset, the smoke context names no organization. |
-| `WSO2_SMOKE_ENDPOINT` | no | The product endpoint recorded on the identity. Defaults to the issuer's origin. |
-| `WSO2_SMOKE_IDENTITY_TYPE` | no | `cloud` (default) or `onprem`. |
-| `WSO2_SMOKE_UNREGISTERED_PORT` | no | The loopback port the any-port experiment binds. Defaults to `16000`. Must be outside 10425-10428. |
-| `WSO2_SMOKE_DEADLINE` | no | How long an **experiment** waits at the browser. Defaults to `3m`. It does not reach `make smoke-login`, which signs in through `wso2 login` and carries the shell's own five-minute deadline. |
-| `WSO2_SMOKE_PROVIDER` | no | The identity provider behind the issuer: `asgardeo`, `identity-server`, or `thunder`. Left unset, the run describes a deployment that binds audiences from the application's registration, which is the first two. **Required for ThunderID**, which binds them per request and refuses a login that names no resource. A name this shell does not read fails rather than skipping. |
-| `WSO2_SMOKE_CI_CLIENT_ID` | CI run only | The confidential client `make smoke-ci` presents. Its **secret** is not named here; see below. |
-| `WSO2_EMPIRICAL` | experiments only | Set to `1` to opt into the experiments. `make empirical-asgardeo` and `make empirical-thunder` set it for you. |
+| `CHOREO_SMOKE_ISSUER` | yes | The issuer exactly as its discovery document states it. Asgardeo: `https://api.asgardeo.io/t/<org>/oauth2/token`. Identity Server 7.x: `https://localhost:9443/oauth2/token`. |
+| `CHOREO_SMOKE_CLIENT_ID` | yes | The registered public client. |
+| `CHOREO_SMOKE_AUDIENCE` | yes | The API resource identifier brokered access must be bound to. |
+| `CHOREO_SMOKE_SCOPE` | yes | Permissions, separated by spaces or commas. The narrowing experiment needs at least two. |
+| `CHOREO_SMOKE_TENANT` | no | The identity's home organization. Left unset, the smoke context names no organization. |
+| `CHOREO_SMOKE_ENDPOINT` | no | The product endpoint recorded on the identity. Defaults to the issuer's origin. |
+| `CHOREO_SMOKE_IDENTITY_TYPE` | no | `cloud` (default) or `onprem`. |
+| `CHOREO_SMOKE_UNREGISTERED_PORT` | no | The loopback port the any-port experiment binds. Defaults to `16000`. Must be outside 10425-10428. |
+| `CHOREO_SMOKE_DEADLINE` | no | How long an **experiment** waits at the browser. Defaults to `3m`. It does not reach `make smoke-login`, which signs in through `choreo login` and carries the shell's own five-minute deadline. |
+| `CHOREO_SMOKE_PROVIDER` | no | The identity provider behind the issuer: `asgardeo`, `identity-server`, or `thunder`. Left unset, the run describes a deployment that binds audiences from the application's registration, which is the first two. **Required for ThunderID**, which binds them per request and refuses a login that names no resource. A name this shell does not read fails rather than skipping. |
+| `CHOREO_SMOKE_CI_CLIENT_ID` | CI run only | The confidential client `make smoke-ci` presents. Its **secret** is not named here; see below. |
+| `CHOREO_EMPIRICAL` | experiments only | Set to `1` to opt into the experiments. `make empirical-asgardeo` and `make empirical-thunder` set it for you. |
 
 ### The client secret, and why it is not in the table above
 
@@ -122,7 +122,7 @@ worth avoiding on purpose.
 client's secret. Export it in the shell you run from:
 
 ```sh
-export WSO2_SMOKE_CLIENT_SECRET='<the confidential client's secret>'
+export CHOREO_SMOKE_CLIENT_SECRET='<the confidential client's secret>'
 make smoke-ci
 ```
 
@@ -144,8 +144,8 @@ That is the expected result on a machine with no deployment:
 
 ```
 --- SKIP: TestLoginSmoke (0.00s)
-    no live deployment is configured: set WSO2_SMOKE_ISSUER, WSO2_SMOKE_CLIENT_ID,
-    WSO2_SMOKE_AUDIENCE, WSO2_SMOKE_SCOPE (see test/smoke/RUNNING.md)
+    no live deployment is configured: set CHOREO_SMOKE_ISSUER, CHOREO_SMOKE_CLIENT_ID,
+    CHOREO_SMOKE_AUDIENCE, CHOREO_SMOKE_SCOPE (see test/smoke/RUNNING.md)
 ```
 
 A variable that is set but unreadable — a malformed issuer, a port that is not a
@@ -159,7 +159,7 @@ cp test/smoke/env.example test/smoke/.env   # then fill it in
 make smoke-login
 ```
 
-A browser opens; sign in. The run then proves four things in order: `wso2 login`
+A browser opens; sign in. The run then proves four things in order: `choreo login`
 exits zero, the refresh token is readable back out of the operating system's
 secure store, the broker derives an access token from that session, and it
 derives a second one carrying strictly less than the session holds:
@@ -189,8 +189,8 @@ Run it once per deployment. Two things change between them, and only one of them
 is obvious:
 
 ```sh
-export WSO2_SMOKE_ISSUER='https://localhost:9443/oauth2/token'
-export WSO2_SMOKE_IDENTITY_TYPE=onprem
+export CHOREO_SMOKE_ISSUER='https://localhost:9443/oauth2/token'
+export CHOREO_SMOKE_IDENTITY_TYPE=onprem
 ```
 
 The other is the audience. On Asgardeo it has to be the **client ID**, because
@@ -351,7 +351,7 @@ only verdicts whose deployment line names the deployment you mean to record.
   control at all. See section 1 of
   [the Asgardeo walkthrough](../../docs/guides/setup-asgardeo.md), and
   "Measured product verdicts" below for the finding this experiment
-  established. The remedy is to set `WSO2_SMOKE_AUDIENCE`
+  established. The remedy is to set `CHOREO_SMOKE_AUDIENCE`
   here, and `products.<namespace>.audience` in a real context document, to the
   **client ID** — that is the only value Asgardeo ever puts in `aud`. On a
   deployment that does bind tokens to API resources, the resource identifier is
@@ -438,7 +438,7 @@ on the answer.
 Nothing that persists.
 
 - The context document is written into a temporary state root that the test
-  removes. Your own `~/.wso2` is never read or written.
+  removes. Your own `~/.choreo` is never read or written.
 - The session is stored under the secure-store reference `wso2-cli-smoke`, which
   no human would choose for a real context, and is deleted before and after
   every run. A real session under any other reference is never touched.

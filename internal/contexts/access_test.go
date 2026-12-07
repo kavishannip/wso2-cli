@@ -138,7 +138,7 @@ func TestAClientCredentialsIdentityMintsEveryProductInline(t *testing.T) {
 	identity := thunderIdentity()
 	identity.Auth.Kind = contexts.KindClientCredentials
 	identity.Auth.CredentialRef = ""
-	identity.Auth.ClientSecretVariable = "WSO2_CI_SECRET"
+	identity.Auth.ClientSecretVariable = "CHOREO_CI_SECRET"
 	for _, access := range identity.Accesses() {
 		if access.Strategy != contexts.StrategyInline || access.SessionRef != "" {
 			t.Fatalf("%s = %+v, want inline with no session", access.Namespace, access)
@@ -154,16 +154,16 @@ func TestAProductCredentialIsBothVariablesOrNeither(t *testing.T) {
 	identity := thunderIdentity()
 	identity.Auth.Kind = contexts.KindClientCredentials
 	identity.Auth.CredentialRef = ""
-	identity.Auth.ClientSecretVariable = "WSO2_CI_SECRET"
+	identity.Auth.ClientSecretVariable = "CHOREO_CI_SECRET"
 	identity.Products["apim"] = contexts.Product{Endpoint: "https://localhost:9443", Audience: "https://localhost:9443/apim",
-		ClientIDVariable: "WSO2_APIM_CLIENT_ID"}
+		ClientIDVariable: "CHOREO_APIM_CLIENT_ID"}
 	document := contexts.Document{SchemaVersion: contexts.SchemaVersion,
 		Contexts: []contexts.Context{contexts.FromAccount("ci", identity)}, DefaultContext: "ci"}
 	if _, err := document.Encode(); err == nil {
 		t.Fatal("a product naming only a client id variable was accepted")
 	}
 	identity.Products["apim"] = contexts.Product{Endpoint: "https://localhost:9443", Audience: "https://localhost:9443/apim",
-		ClientIDVariable: "WSO2_APIM_CLIENT_ID", ClientSecretVariable: "WSO2_APIM_CLIENT_SECRET"}
+		ClientIDVariable: "CHOREO_APIM_CLIENT_ID", ClientSecretVariable: "CHOREO_APIM_CLIENT_SECRET"}
 	if _, err := document.Encode(); err != nil {
 		t.Fatalf("a product naming both variables was refused: %v", err)
 	}
@@ -286,7 +286,7 @@ func TestAnExchangedProductsGatewayIsExchangedToo(t *testing.T) {
 	// A gateway validates the login provider's tokens through the same JWKS
 	// its control plane does, so a product reached by exchanging the login
 	// session reaches its gateway the same way. Leaving the gateway a sibling
-	// would make wso2 login open a browser for the one record on the product
+	// would make choreo login open a browser for the one record on the product
 	// that never needed one.
 	identity := contexts.Account{Name: "c1", Type: "onprem",
 		Auth: contexts.AccountAuth{Kind: contexts.KindOAuthBrowser, Issuer: "http://localhost:8501",

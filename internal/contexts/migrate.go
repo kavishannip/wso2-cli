@@ -34,7 +34,7 @@ type Migration struct {
 	From int
 	// Relogin names the contexts whose account was shared and whose sessions
 	// stayed with another context. Each has a credential reference of its own
-	// now, holding nothing, so each needs wso2 login again. Sorted.
+	// now, holding nothing, so each needs choreo login again. Sorted.
 	Relogin []string
 	// Adopted names the contexts made from accounts no context referenced, so
 	// that no configuration is lost. Sorted.
@@ -60,7 +60,7 @@ func (m Migration) Notes() []string {
 	}
 	for _, name := range m.Relogin {
 		notes = append(notes, fmt.Sprintf("The context %q shared its account's session with another context. "+
-			"Sessions are no longer shared, so run wso2 login --context %s.", name, name))
+			"Sessions are no longer shared, so run choreo login --context %s.", name, name))
 	}
 	return notes
 }

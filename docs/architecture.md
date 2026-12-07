@@ -1,4 +1,4 @@
-# WSO2 CLI architecture
+# Choreo CLI architecture
 
 **Related:** [Product requirements](product-requirements.md),
 [decision records](adr/), [reference](reference/)
@@ -8,7 +8,7 @@ original design is not built, the section says so.
 
 ## 1. Design summary
 
-The `ws` CLI is a Go shell with a managed module runtime. Each product
+The `choreo` CLI is a Go shell with a managed module runtime. Each product
 module is an independently versioned native executable. The shell resolves
 modules from a local versioned store it manages and launches them out of
 process.
@@ -26,10 +26,9 @@ versioned-store and receipt ideas and adds a shell-owned store,
 digest-checked artifacts, protocol and platform gates, and a generated
 catalog.
 
-The command name is chosen at build time (`CLI_NAME`, release default `ws`).
-The shell's own text is written with `wso2` internally and renamed as it is
-rendered. Source paths retain `wso2`; user-facing examples use the released
-command name, `ws`.
+The command name is chosen at build time (`CLI_NAME`, release default `choreo`).
+The shell's own text is written with `choreo` and renamed as it is rendered
+when a build chooses another name.
 
 ## 2. Principles
 
@@ -73,7 +72,7 @@ The shell owns:
 - context selection and the context document;
 - authentication, sessions, and secure credential storage;
 - module install, update, list, and remove;
-- help, version, diagnostics (`ws doctor`), and completion;
+- help, version, diagnostics (`choreo doctor`), and completion;
 - invocation policy such as `--no-input`.
 
 Shell commands today: `context`, `login`, `logout`, `org`, `product`,
@@ -171,12 +170,12 @@ it, while every endpoint must still be HTTPS and sessions stay bound to
 
 Authentication kinds are `oauth-browser` (Authorization Code with PKCE),
 `oauth-device` (Device Authorization Grant, chosen with
-`ws context create --device`), and `client-credentials`, whose secret is
+`choreo context create --device`), and `client-credentials`, whose secret is
 read from a named environment variable. `pat` is legal in the document and
 refused at use with `auth.kind_not_implemented`.
 
 CI is non-interactive. Browser and device logins refuse under `--no-input` or
-`WSO2_NO_INPUT`. Client credentials need no `ws login`: the shell performs
+`CHOREO_NO_INPUT`. Client credentials need no `choreo login`: the shell performs
 the exchange inline, and the secret never leaves the shell process.
 
 ### 4.7 Contexts
@@ -185,14 +184,14 @@ A **context** owns its login block, its products, and a credential reference
 its sessions live under. No two contexts share a reference
 ([ADR 0016](adr/0016-a-context-owns-its-login-and-sessions.md)). Several
 organizations reached through one login are one context, switched with
-`ws org use`.
+`choreo org use`.
 
 - The context document (`contexts.yaml`) is complete: values a product
   descriptor supplies are frozen into the record when it is created or
   applied, and nothing is derived at command time.
-- `ws context apply -f` turns a short shareable input file into complete
+- `choreo context apply -f` turns a short shareable input file into complete
   records. An input file never names a credential reference or a selection.
-- Selection order: `--context`, then `WSO2_CONTEXT`, then the selected
+- Selection order: `--context`, then `CHOREO_CONTEXT`, then the selected
   context, else a typed refusal when a command needs access. Selecting never
   authenticates and never reaches the network.
 - **Writing a context grants nothing**
@@ -242,7 +241,7 @@ and mints the invocation ID every later message repeats. A mismatch is a
 
 A module declares its command tree (commands, flags, and which flags take a
 value). The shell asks for it once, at install, by running the unpacked
-executable with `WSO2_MODULE_COMMAND_TREE` set, and records the answer in the
+executable with `CHOREO_MODULE_COMMAND_TREE` set, and records the answer in the
 receipt. The shell parses a product command line only from that receipt,
 never from the catalog's copy
 ([ADR 0013](adr/0013-a-command-tree-is-parsed-only-from-the-local-receipt.md)).
@@ -290,7 +289,7 @@ The `apim` and `iam` product modules are developed on the
 and `modules/iam/`. `main` holds the shell, the SDK, and the example module,
 and the product branch merges `main` to pick up shell and SDK changes.
 
-The `intg` product module, for the WSO2 Cloud Integration Platform, is
+The `intg` product module, for the Choreo Cloud Integration Platform, is
 developed on `main` in `modules/intg/`.
 
 A product module tag push runs the release gate, builds one archive per platform,
@@ -320,7 +319,7 @@ unpublished module through a local development origin
 
 ### 7.1 What is built
 
-`ws product install <product>[@<version>]`:
+`choreo product install <product>[@<version>]`:
 
 1. reads the catalog index, then the namespace file;
 2. selects the newest version the channel or pin permits whose protocol
@@ -334,9 +333,9 @@ unpublished module through a local development origin
 6. writes the receipt and atomically updates `active.json`.
 
 Any failure before the last step leaves the previous active version in
-place. `@<version>` pins the module; `ws product update` passes a pinned
-module over. `ws product list` reads the catalog index on request and
-reports installed versions, channels, and available updates. `ws product
+place. `@<version>` pins the module; `choreo product update` passes a pinned
+module over. `choreo product list` reads the catalog index on request and
+reports installed versions, channels, and available updates. `choreo product
 remove` deletes a module.
 
 Every launch rechecks the executable against the digest in its receipt.
@@ -346,7 +345,7 @@ Performance work must not replace that check with file timestamps.
 
 - rollback to a retained version, and a `verify` command;
 - background catalog refresh and update notices after other commands;
-- automatic install of a missing module on first use (`ws context create`
+- automatic install of a missing module on first use (`choreo context create`
   installs a missing login product unless `--no-install`);
 - revocation;
 - offline bundles and `.wso2module` files (deferred; their signed trust model
@@ -356,11 +355,11 @@ Performance work must not replace that check with file timestamps.
 ## 8. Storage layout
 
 ```text
-$WSO2_HOME (default ~/.wso2)/
+$CHOREO_HOME (default ~/.choreo)/
   cli/
     contexts.yaml          context document (ADR 0019)
     contexts.yaml.lock
-    preferences.json       shell preferences (ws config)
+    preferences.json       shell preferences (choreo config)
     locks/<ref>.lock       per-context session rotation locks
     modules/
       <namespace>/
@@ -447,7 +446,7 @@ sandboxing is future defense in depth.
 
 Three versions move independently:
 
-- **Shell version:** the `ws` binary.
+- **Shell version:** the `choreo` binary.
 - **Protocol version:** the shell–module contract.
 - **Module version:** each product module's release.
 
@@ -467,8 +466,8 @@ the comparison would be meaningless and would refuse modules that work.
 Reintroducing it is not defensive tightening.
 
 ```text
-$ ws version
-WSO2 CLI   v0.1.0
+$ choreo version
+Choreo CLI   v0.1.0
 Protocol   v3, v2
 Platform   darwin/arm64
 
@@ -477,7 +476,7 @@ NAME        VERSION   PLATFORM
 example     v0.1.0    darwin/arm64
 ```
 
-`ws version` reads receipts only: it launches no module and opens no
+`choreo version` reads receipts only: it launches no module and opens no
 connection. Neither `version` nor `product list` reports a verification
 column, because there is no publisher or revocation state to report.
 
@@ -489,11 +488,11 @@ column, because there is no publisher or revocation state to report.
 ├── go.mod                  the shell
 ├── cmd/
 │   ├── wso2/               shell entry point
-│   ├── wso2-catalog/       catalog generator
-│   ├── wso2-catalog-input/
-│   ├── wso2-module-dev/    development origin
-│   ├── wso2-module-new/    module scaffold
-│   └── wso2-module-release/ release gate and archive build
+│   ├── choreo-catalog/       catalog generator
+│   ├── choreo-catalog-input/
+│   ├── choreo-module-dev/    development origin
+│   ├── choreo-module-new/    module scaffold
+│   └── choreo-module-release/ release gate and archive build
 ├── internal/               shell policy: app, auth, boundaries, catalog,
 │                           contexts, devorigin, install, modules, output,
 │                           parsetree, rpc, state, wizard, and others
@@ -566,7 +565,7 @@ one with global initialization.
   login command for the selected context.
 - A browser or device login under `--no-input` refuses at once.
 - Incompatible modules are not launched.
-- `ws doctor` checks the context document, frozen defaults, secure-store
+- `choreo doctor` checks the context document, frozen defaults, secure-store
   reachability, and sessions; `--online` adds the issuer and the catalog. It
   prints no secrets.
 

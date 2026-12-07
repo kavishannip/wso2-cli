@@ -50,7 +50,7 @@ func TestShellNamesCommandsAfterTheNameItWasInvokedAs(t *testing.T) {
 			if !strings.Contains(got, tc.want) {
 				t.Fatalf("output does not contain %q:\nstdout: %s\nstderr: %s", tc.want, out, errOut)
 			}
-			if strings.Contains(out.String()+errOut.String(), "wso2 ") {
+			if strings.Contains(out.String()+errOut.String(), "choreo ") {
 				t.Errorf("output still names wso2:\nstdout: %s\nstderr: %s", out, errOut)
 			}
 		})
@@ -61,7 +61,7 @@ func TestShellWithoutANameKeepsTheDefaultName(t *testing.T) {
 	t.Setenv("NO_COLOR", "1")
 	shell, _, errOut := newShell(t)
 	shell.Run([]string{"version", "extra"})
-	if !strings.Contains(errOut.String(), "Run `wso2 version`.") {
+	if !strings.Contains(errOut.String(), "Run `choreo version`.") {
 		t.Fatalf("stderr = %q, want the default name", errOut)
 	}
 }

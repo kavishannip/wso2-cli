@@ -116,7 +116,7 @@ func (s Shell) loginCreating(flags loginFlags) error {
 		if planned.Context.CredentialRef != selected.Context.CredentialRef {
 			return document, problem.New(problem.CategoryUsage, "contexts.document_busy",
 				"the context document changed during the login").
-				WithRecovery("Run the same wso2 login again.")
+				WithRecovery("Run the same choreo login again.")
 		}
 		// A fresh machine yields the zero document, whose schema version is
 		// zero rather than the one the shell writes.
@@ -169,12 +169,12 @@ func (s Shell) explainUnboundLogin(err error, identity contexts.Account, issuer,
 	if providers := s.loginProviderNamespaces(); len(providers) > 0 {
 		provider = providers[0]
 	}
-	create := fmt.Sprintf("wso2 context create %s --login-product %s --url %s --use", name, provider, issuer)
+	create := fmt.Sprintf("choreo context create %s --login-product %s --url %s --use", name, provider, issuer)
 	return problem.New(problem.CategoryAuthPolicy, "auth.product_not_configured",
 		"the identity provider binds every login to a resource server (invalid_target), and a login "+
 			"that creates a context records no product whose resource server it could name").
 		WithRecovery(fmt.Sprintf("Create the context through the login provider's own product instead: %s, "+
-			"then run wso2 login.", create))
+			"then run choreo login.", create))
 }
 
 // loginWrite is what a creating login changed in the context document.
@@ -317,7 +317,7 @@ func planLogin(document contexts.Document, name, issuer, clientID string) (conte
 		}
 		// The declared context rather than the one built above: it carries the
 		// products whose permissions the login has to ask for, and what it
-		// says stands — a login must not undo an organization wso2 org use
+		// says stands — a login must not undo an organization choreo org use
 		// recorded.
 		context = declared
 	}
@@ -346,7 +346,7 @@ func (s Shell) resolveClientID(flags loginFlags) (string, error) {
 		return flags.clientID, nil
 	}
 	// mayPrompt (prompt.go) is the shared answer to "may this ask standard
-	// input a question": the flag, WSO2_NO_INPUT, then whether standard input
+	// input a question": the flag, CHOREO_NO_INPUT, then whether standard input
 	// is a terminal, in that order, naming which one refused.
 	if may, reason := s.mayPrompt(flags.noInput); !may {
 		return "", missingClientID(reason)
@@ -372,7 +372,7 @@ func (s Shell) resolveClientID(flags loginFlags) (string, error) {
 // interactively.
 func missingClientID(because string) problem.Problem {
 	return problem.New(problem.CategoryUsage, "shell.missing_required_flag",
-		"wso2 login needs the client ID of a registered OAuth application, and "+because).
+		"choreo login needs the client ID of a registered OAuth application, and "+because).
 		WithRecovery("Pass --client-id <id>. A self-hosted deployment has no WSO2-published " +
 			"client, so the operator registers an application and supplies its ID.")
 }
@@ -414,7 +414,7 @@ func (s Shell) reportLoginWrite(written loginWrite, identity contexts.Account) e
 	}
 	_, err := fmt.Fprintf(s.Streams.Out,
 		"\nNo products are configured for this context. %s, so record each product's URL:\n\n"+
-			"  wso2 context product add <product> --url <url> --context %s\n",
+			"  choreo context product add <product> --url <url> --context %s\n",
 		why, written.Context)
 	return err
 }

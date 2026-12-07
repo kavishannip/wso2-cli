@@ -38,7 +38,7 @@ class DocumentationChecks(unittest.TestCase):
             page = guide / "guide.md"
             page.write_text("```sh\nwso2 product install <name>\n```\n")
             errors = check_file(page, root, check_format=True)
-            self.assertTrue(any("released command name ws" in error for error in errors))
+            self.assertTrue(any("released command name choreo" in error for error in errors))
 
     def test_reports_formatting_in_changed_file(self):
         with tempfile.TemporaryDirectory() as directory:

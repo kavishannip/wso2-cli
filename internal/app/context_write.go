@@ -224,5 +224,5 @@ func explainChangeRefusal(err error) error {
 	}
 	return problem.New(problem.CategoryUsage, "shell.invalid_argument", typed.Message).
 		WithRecovery("No session was ended and the context document was not changed. " +
-			"Run wso2 context show to see what the context records.")
+			"Run choreo context show to see what the context records.")
 }

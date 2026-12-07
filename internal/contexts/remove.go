@@ -36,7 +36,7 @@ import (
 // the login product exactly as it was. A caller that removes the login product
 // is left with a login naming a product that is gone, which is a document this
 // package refuses to write: that invariant, not this function, is what keeps
-// the login from moving silently. wso2 context product remove refuses the
+// the login from moving silently. choreo context product remove refuses the
 // login product before calling this.
 func (c Context) WithoutRecord(key string) (Context, bool) {
 	products := maps.Clone(c.Products)
@@ -85,7 +85,7 @@ func (c Context) Sessions() []ProductAccess {
 // this document to next would leave behind, either with nothing left to name
 // them or named by a record that now asks for something else.
 //
-// It is what makes changing a record safe. wso2 logout decides what to end by
+// It is what makes changing a record safe. choreo logout decides what to end by
 // walking a context's records, and the secure store offers no way to list
 // what it holds, so an entry whose record is gone can never be found, ended or
 // revoked again. An entry whose record changed is worse: it is still found,

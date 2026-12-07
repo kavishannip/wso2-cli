@@ -39,7 +39,7 @@ func cloudDocument(kind string, issuerID *string) string {
 	if kind == contexts.KindClientCredentials {
 		credential = ""
 		login = `"kind": "` + kind + `", "issuer": "` + cloudIssuer + `", "clientId": "wso2-cli", ` +
-			`"clientSecretVariable": "WSO2_SECRET"` + member
+			`"clientSecretVariable": "CHOREO_SECRET"` + member
 	}
 	if kind == contexts.KindPAT {
 		login = `"kind": "pat", "product": "ref"` + member

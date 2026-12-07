@@ -53,7 +53,7 @@ var (
 	cloudIAMScopes  = []string{"iam:system"}
 )
 
-// cloudLogin is a shell set to log in to the dev WSO2 Cloud environment,
+// cloudLogin is a shell set to log in to the dev Choreo Cloud environment,
 // against an issuer that binds every authorization to one resource server,
 // counting the times it opens the browser.
 type cloudLogin struct {
@@ -78,7 +78,7 @@ func newCloudLoginWith(t *testing.T, opts fakeissuer.Options) *cloudLogin {
 	t.Helper()
 	keyring.MockInit()
 	opts.Host, opts.RequireResource = "localhost", true
-	// WSO2 Cloud's ThunderID offers device_sso and, on dev since 2026-11-19,
+	// Choreo Cloud's ThunderID offers device_sso and, on dev since 2026-11-19,
 	// issues a device secret on a reused browser sign-on too.
 	// ReusedBrowserSession models an environment not yet on that build.
 	opts.DeviceSSO = true
@@ -404,7 +404,7 @@ func TestACloudContextKeepsAStatedGrant(t *testing.T) {
 }
 
 // TestProductAddAsksNothingOnACloudContext proves the product add wizard is
-// for a context set up by hand: a WSO2 Cloud context's products come from its
+// for a context set up by hand: a Choreo Cloud context's products come from its
 // login, so a bare add there is the refusal, with nothing read.
 func TestProductAddAsksNothingOnACloudContext(t *testing.T) {
 	login := newCloudLogin(t)
@@ -520,15 +520,15 @@ func TestAnyLoginOfACloudContextRecordsItsProducts(t *testing.T) {
 		args        []string
 		environment string
 	}{
-		"named by --context":    {[]string{"login", "--context", "cloud-dev"}, ""},
-		"named by WSO2_CONTEXT": {[]string{"login"}, "cloud-dev"},
+		"named by --context":      {[]string{"login", "--context", "cloud-dev"}, ""},
+		"named by CHOREO_CONTEXT": {[]string{"login"}, "cloud-dev"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			login := newCloudLogin(t)
 			installCloudAPIM(t, login.shell)
 			login.run(t, "login")
 			t.Setenv(app.CloudEnvVar, "")
-			t.Setenv("WSO2_CONTEXT", testCase.environment)
+			t.Setenv("CHOREO_CONTEXT", testCase.environment)
 			args := append(testCase.args, "--verbose")
 			installCloudIAM(t, login.shell)
 
@@ -566,7 +566,7 @@ func TestACloudContextWithNoStoredEnvironmentIsLoggedInToAsBefore(t *testing.T) 
 	}
 }
 
-// The preview iam module declares system beside iam:system; on WSO2 Cloud only
+// The preview iam module declares system beside iam:system; on Choreo Cloud only
 // iam:system is a permission, so the Cloud table supplies it.
 func TestACloudIAMRecordTakesTheCloudScope(t *testing.T) {
 	login := newCloudLogin(t)
@@ -681,7 +681,7 @@ func TestACloudSignInThatHandsOutNoSecretSaysWhyAndHowOn(t *testing.T) {
 	}
 	refusal := login.errOut.String()
 	for _, want := range []string{"auth.device_secret_unavailable", "no shared sign-in",
-		"already signed in", "wso2 logout", "wso2 login", "productSessions: browser"} {
+		"already signed in", "choreo logout", "choreo login", "productSessions: browser"} {
 		if !strings.Contains(refusal, want) {
 			t.Errorf("the refusal does not say %q:\n%s", want, refusal)
 		}
@@ -703,10 +703,10 @@ func TestLoginDeviceOnACloudBrowserContextChangesNothingHoweverItIsReached(t *te
 		env    string
 		reader string
 	}{
-		"selected by default":   {args: []string{"login", "--device", "--no-input"}},
-		"named by --context":    {args: []string{"login", "--device", "--context", "cloud-dev"}},
-		"named by WSO2_CONTEXT": {args: []string{"login", "--device"}, env: "cloud-dev"},
-		"picked in the chooser": {args: []string{"login", "--device"}, reader: "\n\n"},
+		"selected by default":     {args: []string{"login", "--device", "--no-input"}},
+		"named by --context":      {args: []string{"login", "--device", "--context", "cloud-dev"}},
+		"named by CHOREO_CONTEXT": {args: []string{"login", "--device"}, env: "cloud-dev"},
+		"picked in the chooser":   {args: []string{"login", "--device"}, reader: "\n\n"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			login := newCloudLogin(t)
@@ -716,7 +716,7 @@ func TestLoginDeviceOnACloudBrowserContextChangesNothingHoweverItIsReached(t *te
 			// would record it.
 			installCloudIAM(t, login.shell)
 			t.Setenv(app.CloudEnvVar, "")
-			t.Setenv("WSO2_CONTEXT", testCase.env)
+			t.Setenv("CHOREO_CONTEXT", testCase.env)
 			if testCase.reader != "" {
 				login.shell.Reader = strings.NewReader(testCase.reader)
 			}

@@ -139,7 +139,7 @@ func TestAFlagTheCommandDoesNotDeclareIsNamed(t *testing.T) {
 	if !strings.Contains(reported.Message, "--sinces") {
 		t.Errorf("the refusal does not name the flag: %q", reported.Message)
 	}
-	if !strings.Contains(reported.Recovery, "wso2 reference status --help") {
+	if !strings.Contains(reported.Recovery, "choreo reference status --help") {
 		t.Errorf("the recovery is %q", reported.Recovery)
 	}
 }
@@ -153,7 +153,7 @@ func TestAMistypedProductCommandIsNamedAndASuggestionOffered(t *testing.T) {
 	if reported.Code != "shell.unknown_product_command" {
 		t.Errorf("the refusal is coded %q", reported.Code)
 	}
-	if reported.Recovery != "Did you mean wso2 reference status?" {
+	if reported.Recovery != "Did you mean choreo reference status?" {
 		t.Errorf("the recovery is %q", reported.Recovery)
 	}
 }
@@ -180,10 +180,10 @@ func TestAMistypedActionUnderAGroupIsNamedAndASuggestionOffered(t *testing.T) {
 	if reported.Code != "shell.unknown_product_command" {
 		t.Errorf("the refusal is coded %q", reported.Code)
 	}
-	if !strings.Contains(reported.Message, `"lst"`) || !strings.Contains(reported.Message, "wso2 reference api") {
+	if !strings.Contains(reported.Message, `"lst"`) || !strings.Contains(reported.Message, "choreo reference api") {
 		t.Errorf("the refusal does not name the word under its group: %q", reported.Message)
 	}
-	if reported.Recovery != "Did you mean wso2 reference api list?" {
+	if reported.Recovery != "Did you mean choreo reference api list?" {
 		t.Errorf("the recovery is %q", reported.Recovery)
 	}
 }
@@ -197,7 +197,7 @@ func TestAnUnknownActionUnderAGroupPointsAtTheGroupsHelp(t *testing.T) {
 	if reported.Code != "shell.unknown_product_command" {
 		t.Errorf("the refusal is coded %q", reported.Code)
 	}
-	if !strings.Contains(reported.Recovery, "wso2 reference api --help") {
+	if !strings.Contains(reported.Recovery, "choreo reference api --help") {
 		t.Errorf("the recovery is %q", reported.Recovery)
 	}
 }
@@ -520,7 +520,7 @@ func TestTheNoInputFlagIsTakenOffAProductLineWhereverItIsWritten(t *testing.T) {
 // TestTheSeparatorHandsEverythingAfterItToTheModule. --verbose and --no-input
 // are taken earlier, by a scan that has no declaration to read against, and a
 // scan that walked past the separator made the two halves of one contract
-// disagree — "wso2 apim gateway invoke /x -- --no-input" handed the module a
+// disagree — "choreo apim gateway invoke /x -- --no-input" handed the module a
 // bare "--" with the argument gone, and switched the shell non-interactive on
 // the strength of a word that was never addressed to it.
 //

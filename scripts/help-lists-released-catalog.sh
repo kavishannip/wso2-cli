@@ -27,7 +27,7 @@
 # empty directory, so nothing is installed and every listed product has to be
 # marked.
 #
-#	./scripts/help-lists-released-catalog.sh <wso2 binary> <base64 index.json>
+#	./scripts/help-lists-released-catalog.sh <choreo binary> <base64 index.json>
 set -eu
 
 binary="$1"
@@ -36,7 +36,7 @@ encoded="$2"
 state="$(mktemp -d)"
 trap 'rm -rf "${state}"' EXIT
 
-help="$(WSO2_HOME="${state}" "${binary}" help)"
+help="$(CHOREO_HOME="${state}" "${binary}" help)"
 # jq decodes the copy, because base64 spells its decode flag differently on
 # GNU and BSD systems and this runs on both.
 index="$(printf '%s' "${encoded}" | jq -Rr '@base64d')"

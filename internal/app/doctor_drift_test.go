@@ -81,7 +81,7 @@ func TestDoctorPutsTheDriftCommandInTheRecoveryUnderTheInvokedName(t *testing.T)
 	shell.Name = "ws"
 
 	_, out, _ := run(t, shell, "doctor")
-	if strings.Contains(out, "wso2 ") {
+	if strings.Contains(out, "choreo ") {
 		t.Errorf("doctor still names wso2:\n%s", out)
 	}
 	if !strings.Contains(out, "ws context product add iam") {

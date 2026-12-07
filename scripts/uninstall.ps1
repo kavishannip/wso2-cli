@@ -20,7 +20,7 @@ Removes what scripts/install.ps1 added.
 
 .DESCRIPTION
 Removes the binary, the directory the installer created for it, the per-user PATH
-entry, the per-user WSO2_HOME variable, and the tab completion block in the
+entry, the per-user CHOREO_HOME variable, and the tab completion block in the
 PowerShell profile. It does not remove configuration or contexts unless -Purge
 is given: removing a binary is not the same decision as abandoning a setup.
 
@@ -40,7 +40,7 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
-$stateRoot = if ($env:WSO2_HOME) { $env:WSO2_HOME } else { Join-Path $HOME '.wso2' }
+$stateRoot = if ($env:CHOREO_HOME) { $env:CHOREO_HOME } else { Join-Path $HOME '.choreo' }
 $binDir = Join-Path $stateRoot 'bin'
 $removed = $false
 
@@ -81,7 +81,7 @@ function Resolve-RealPath([string] $Path) {
     throw "too many links while resolving $Path"
 }
 
-# -Purge deletes the state root recursively, and WSO2_HOME chooses it. A
+# -Purge deletes the state root recursively, and CHOREO_HOME chooses it. A
 # mistaken or inherited value — a drive root, the home directory, a directory
 # above it — would turn a purge into the loss of unrelated data. So the root is
 # resolved the way the file system sees it and refused when it is a drive or
@@ -91,7 +91,7 @@ if ($Purge -and (Test-Path -LiteralPath $stateRoot -PathType Container)) {
     # Absolute means fully qualified: "C:\x" or "\\server\share\x". "\x" and
     # "C:x" depend on the current drive or directory, as a relative path does.
     if ($stateRoot -notmatch '^([A-Za-z]:[\\/]|[\\/]{2}[^\\/]|/)' ) {
-        [Console]::Error.WriteLine("error: WSO2_HOME must be an absolute path, got $stateRoot.")
+        [Console]::Error.WriteLine("error: CHOREO_HOME must be an absolute path, got $stateRoot.")
         [Console]::Error.WriteLine('Refusing to purge. Nothing was removed.')
         exit 1
     }
@@ -110,7 +110,7 @@ if ($Purge -and (Test-Path -LiteralPath $stateRoot -PathType Container)) {
     }
     if ($unsafe) {
         [Console]::Error.WriteLine("error: the state root $stateRoot resolves to $resolvedRoot ($unsafe).")
-        [Console]::Error.WriteLine('Refusing to purge it. Nothing was removed. Check WSO2_HOME.')
+        [Console]::Error.WriteLine('Refusing to purge it. Nothing was removed. Check CHOREO_HOME.')
         exit 1
     }
 }
@@ -118,7 +118,7 @@ if ($Purge -and (Test-Path -LiteralPath $stateRoot -PathType Container)) {
 # The binary, under the name the installer recorded; an install from before
 # the record was named wso2.
 $nameRecord = Join-Path $binDir '.cli-name'
-$cliName = 'wso2'
+$cliName = 'choreo'
 if (Test-Path -LiteralPath $nameRecord) {
     $recorded = (Get-Content -LiteralPath $nameRecord -TotalCount 1)
     if ($recorded -and $recorded -notmatch '[\\/]' -and $recorded -notin @('.', '..')) {
@@ -175,13 +175,13 @@ if ($userPath) {
     }
 }
 
-# Only when it is this state root. A WSO2_HOME pointing somewhere else was set by
+# Only when it is this state root. A CHOREO_HOME pointing somewhere else was set by
 # someone for a reason, and clearing it would be removing a decision that is not
 # this script's to reverse.
-$userStateRoot = [Environment]::GetEnvironmentVariable('WSO2_HOME', 'User')
+$userStateRoot = [Environment]::GetEnvironmentVariable('CHOREO_HOME', 'User')
 if ($userStateRoot -and $userStateRoot.TrimEnd('\') -ieq $stateRoot.TrimEnd('\')) {
-    [Environment]::SetEnvironmentVariable('WSO2_HOME', $null, 'User')
-    Write-Output 'Removed the user WSO2_HOME variable.'
+    [Environment]::SetEnvironmentVariable('CHOREO_HOME', $null, 'User')
+    Write-Output 'Removed the user CHOREO_HOME variable.'
     $removed = $true
 }
 
@@ -195,11 +195,11 @@ if ($userStateRoot -and $userStateRoot.TrimEnd('\') -ieq $stateRoot.TrimEnd('\')
 # BOM and the ANSI code page all survive; only UTF-16, which PowerShell also
 # writes, is read as what it is. The rewrite goes through a temporary file
 # beside the profile, so an interrupted run cannot truncate it.
-$BlockBegin = '# >>> wso2 cli >>>'
-$BlockEnd = '# <<< wso2 cli <<<'
+$BlockBegin = '# >>> choreo cli >>>'
+$BlockEnd = '# <<< choreo cli <<<'
 $profiles = @()
-if ($env:WSO2_CLI_POWERSHELL_PROFILE) {
-    $profiles += $env:WSO2_CLI_POWERSHELL_PROFILE
+if ($env:CHOREO_CLI_POWERSHELL_PROFILE) {
+    $profiles += $env:CHOREO_CLI_POWERSHELL_PROFILE
 } else {
     $documents = [Environment]::GetFolderPath('MyDocuments')
     $profiles += $PROFILE
@@ -240,7 +240,7 @@ foreach ($profilePath in ($profiles | Select-Object -Unique)) {
     if ($inside) { $malformed = $true }
     if (-not $found -and -not $malformed) { continue }
     if ($malformed) {
-        [Console]::Error.WriteLine("warning: the wso2 block markers in $profilePath do not pair up.")
+        [Console]::Error.WriteLine("warning: the choreo block markers in $profilePath do not pair up.")
         [Console]::Error.WriteLine("Left it alone rather than guessing where the block ends. Remove these lines by hand:")
         [Console]::Error.WriteLine("  $BlockBegin ... $BlockEnd")
         continue
@@ -249,7 +249,7 @@ foreach ($profilePath in ($profiles | Select-Object -Unique)) {
     $staged = "$profilePath.wso2-uninstall.$PID"
     [System.IO.File]::WriteAllBytes($staged, $encoding.GetBytes($kept -join "`n"))
     Move-Item -LiteralPath $staged -Destination $profilePath -Force
-    Write-Output "Removed the wso2 block from $profilePath"
+    Write-Output "Removed the choreo block from $profilePath"
     $removed = $true
 }
 
@@ -269,7 +269,7 @@ if ($Purge) {
 }
 
 if (-not $removed) {
-    Write-Output "Nothing to remove: no WSO2 CLI installation was found under $stateRoot."
+    Write-Output "Nothing to remove: no Choreo CLI installation was found under $stateRoot."
 } else {
     Write-Output ''
     Write-Output 'Open a new terminal so the PATH change takes effect.'

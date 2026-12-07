@@ -56,14 +56,14 @@ func TestArchiveCarriesTheExecutableTheShellLooksFor(t *testing.T) {
 
 func TestArchiveNameCarriesTheTagVerbatim(t *testing.T) {
 	name := release.ArchiveName("example", "4.5.0", modules.Platform{OS: "linux", Arch: "amd64"})
-	if name != "wso2-module-example-v4.5.0-linux-amd64.tar.gz" {
+	if name != "choreo-module-example-v4.5.0-linux-amd64.tar.gz" {
 		t.Errorf("the archive name is %q", name)
 	}
 	// Gzipped tar on Windows too: the shell extracts a module archive as a
 	// gzipped tarball and refuses anything else, whatever the shell's own
 	// release publishes for the same platform.
 	windows := release.ArchiveName("example", "4.5.0", modules.Platform{OS: "windows", Arch: "amd64"})
-	if windows != "wso2-module-example-v4.5.0-windows-amd64.tar.gz" {
+	if windows != "choreo-module-example-v4.5.0-windows-amd64.tar.gz" {
 		t.Errorf("the Windows archive name is %q", windows)
 	}
 }

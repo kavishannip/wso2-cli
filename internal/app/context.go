@@ -35,27 +35,27 @@ import (
 
 // The way back from each subcommand's usage refusals.
 const (
-	contextCreateUsage = "Run wso2 context create <name> --login-product <product> --url <url> " +
-		"[--client-id <id>] [--provider <name>] [--use], or wso2 context create <name> " +
+	contextCreateUsage = "Run choreo context create <name> --login-product <product> --url <url> " +
+		"[--client-id <id>] [--provider <name>] [--use], or choreo context create <name> " +
 		"--issuer <url> --client-id <id> [--issuer-id <id>] [--provider <name>] [--use]."
-	contextUseUsage     = "Run wso2 context use <name>."
-	contextUseMissing   = "Run wso2 context list to see the configured contexts, then wso2 context use <name>."
-	contextListUsage    = "Run wso2 context list [--output table|json]."
-	contextCurrentUsage = "Run wso2 context current [--output table|json]."
-	contextShowUsage    = "Run wso2 context show [--output table|json]."
+	contextUseUsage     = "Run choreo context use <name>."
+	contextUseMissing   = "Run choreo context list to see the configured contexts, then choreo context use <name>."
+	contextListUsage    = "Run choreo context list [--output table|json]."
+	contextCurrentUsage = "Run choreo context current [--output table|json]."
+	contextShowUsage    = "Run choreo context show [--output table|json]."
 )
 
 // contextSetupHint is what a machine with no contexts is told to run.
-const contextSetupHint = "Run wso2 context apply -f <file> --use <name> with the file your platform " +
-	"team shares, or wso2 context create <name> --login-product <product> --url <url> --use."
+const contextSetupHint = "Run choreo context apply -f <file> --use <name> with the file your platform " +
+	"team shares, or choreo context create <name> --login-product <product> --url <url> --use."
 
 // contextRecovery is what every refusal from the context command itself,
 // rather than one of its subcommands, points a user at.
-const contextRecovery = "Run wso2 context list to see the contexts on this machine, " +
-	"wso2 context use <name> to select one, wso2 context create <name> or wso2 context apply " +
-	"-f <file> to add one, or wso2 context show to see the document whole and where it lives."
+const contextRecovery = "Run choreo context list to see the contexts on this machine, " +
+	"choreo context use <name> to select one, choreo context create <name> or choreo context apply " +
+	"-f <file> to add one, or choreo context show to see the document whole and where it lives."
 
-// contextCommand builds the wso2 context tree.
+// contextCommand builds the choreo context tree.
 //
 // Everything that shapes contexts.yaml is here: creating and applying
 // contexts, adding and removing their products, selecting, renaming and
@@ -69,19 +69,19 @@ func (s Shell) contextCommand() *cobra.Command {
 		Long:                  contextRecovery,
 		DisableFlagsInUseLine: true,
 		// A RunE is declared because Cobra validates a non-leaf command's
-		// arguments only when it is Runnable: leave it nil and wso2 context
+		// arguments only when it is Runnable: leave it nil and choreo context
 		// bogus prints help and exits 0, reporting a typo as success to
 		// whatever ran it. Never cobra.NoArgs or cobra.ExactArgs for this —
 		// both bypass the flag-error hook and exit 70 instead of 64.
 		//
-		// A bare wso2 context is the other arm, and is deliberately not a
+		// A bare choreo context is the other arm, and is deliberately not a
 		// refusal. See helpForBareFamily.
 		RunE: func(command *cobra.Command, args []string) error {
 			if len(args) == 0 {
 				return helpForBareFamily(command)
 			}
 			return problem.New(problem.CategoryUsage, "shell.unknown_command",
-				fmt.Sprintf("%q is not a wso2 context subcommand", args[0])).
+				fmt.Sprintf("%q is not a choreo context subcommand", args[0])).
 				WithRecovery(contextRecovery)
 		},
 	}
@@ -228,7 +228,7 @@ func helpForBareFamily(command *cobra.Command) error {
 }
 
 // contextUse writes the selection and nothing else.
-// pickContext asks which context to select, for a wso2 context use that named
+// pickContext asks which context to select, for a choreo context use that named
 // none. Where nothing may be asked it is the refusal a missing argument
 // always was.
 func (s Shell) pickContext(command *cobra.Command) (string, error) {
@@ -330,7 +330,7 @@ func (s Shell) contextList(command *cobra.Command) error {
 	}
 	if document.DefaultContext == "" {
 		_, err := fmt.Fprintln(s.Streams.Out, output.Hint(s.Streams.Out,
-			"\nNo context is selected. Run wso2 context use <name> to select one."))
+			"\nNo context is selected. Run choreo context use <name> to select one."))
 		return err
 	}
 	return nil
@@ -373,7 +373,7 @@ func (s Shell) contextCurrent(command *cobra.Command) error {
 	message := "No context is configured, so commands run against nothing.\n\n" + contextSetupHint
 	if len(document.Contexts) > 0 {
 		message = "No context is selected, so commands run against nothing.\n\n" +
-			"Run wso2 context list to see the configured contexts, then wso2 context use <name>."
+			"Run choreo context list to see the configured contexts, then choreo context use <name>."
 	}
 	_, err = fmt.Fprintln(s.Streams.Out, output.Hint(s.Streams.Out, message))
 	return err
@@ -444,12 +444,12 @@ func (s Shell) contextShow(command *cobra.Command) error {
 // is n rows of fields rather than one, and "selected" is a boolean that a JSON
 // caller would otherwise have to read back out of the word "yes".
 type (
-	// contextSelection is what wso2 context use reports.
+	// contextSelection is what choreo context use reports.
 	contextSelection struct {
 		Context string `json:"context"`
 	}
 
-	// contextCurrent is what wso2 context current reports.
+	// contextCurrent is what choreo context current reports.
 	contextCurrent struct {
 		// Configured says whether a context is selected to be current.
 		Configured   bool     `json:"configured"`
@@ -474,12 +474,12 @@ type (
 		Selected     bool     `json:"selected"`
 	}
 
-	// contextListing is what wso2 context list reports.
+	// contextListing is what choreo context list reports.
 	contextListing struct {
 		Contexts []contextEntry `json:"contexts"`
 	}
 
-	// contextDocumentReport is what wso2 context show reports: the context
+	// contextDocumentReport is what choreo context show reports: the context
 	// document, plus where it lives, whether it has been written at all, and
 	// anything a reader should know about it.
 	contextDocumentReport struct {
@@ -493,7 +493,7 @@ type (
 		Notes []string `json:"notes"`
 	}
 
-	// shownContext is one context as wso2 context show reports it: the
+	// shownContext is one context as choreo context show reports it: the
 	// context as the document records it, plus where its credential comes
 	// from. The source is derived because no single member holds it for
 	// every kind; it names a source and never a credential.
@@ -702,12 +702,12 @@ func (s Shell) explainWriteRefusal(stateRoot string, err error) error {
 		return err
 	}
 	return problem.New(problem.CategoryUsage, typed.Code,
-		fmt.Sprintf("the WSO2 CLI context document at %s is schema version 1, "+
+		fmt.Sprintf("the Choreo CLI context document at %s is schema version 1, "+
 			"which this shell reads but does not write", contexts.Path(stateRoot))).
-		WithRecovery(fmt.Sprintf("wso2 context list and wso2 context current still read it as it is. "+
+		WithRecovery(fmt.Sprintf("choreo context list and choreo context current still read it as it is. "+
 			"To write, move the file aside; the shell then starts a fresh schema version %d "+
-			"document. Nothing is converted, so declare the contexts again with wso2 context "+
-			"create or wso2 context apply -f <file>.", contexts.SchemaVersion))
+			"document. Nothing is converted, so declare the contexts again with choreo context "+
+			"create or choreo context apply -f <file>.", contexts.SchemaVersion))
 }
 
 // declaresContext reports whether the document already names this context.
@@ -720,9 +720,9 @@ func declaresContext(document contexts.Document, name string) bool {
 func contextExists(name string) problem.Problem {
 	return problem.New(problem.CategoryConflict, "contexts.context_exists",
 		fmt.Sprintf("a context named %q is already configured", name)).
-		WithRecovery("Choose another name, or run wso2 context list to see what is configured. " +
+		WithRecovery("Choose another name, or run choreo context list to see what is configured. " +
 			"Creating a context never replaces one; to replace one by name, run " +
-			"wso2 context apply -f <file>.")
+			"choreo context apply -f <file>.")
 }
 
 // selectionMark marks the row a command would run against.

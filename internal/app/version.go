@@ -34,8 +34,8 @@ import (
 func (s Shell) version(args []string, mode output.Mode) error {
 	if len(args) > 0 {
 		return problem.New(problem.CategoryUsage, "shell.unexpected_argument",
-			fmt.Sprintf("wso2 version takes no arguments, got %q", args[0])).
-			WithRecovery("Run wso2 version.")
+			fmt.Sprintf("choreo version takes no arguments, got %q", args[0])).
+			WithRecovery("Run choreo version.")
 	}
 
 	info := shellversion.Current()
@@ -43,7 +43,7 @@ func (s Shell) version(args []string, mode output.Mode) error {
 		return s.versionJSON(info)
 	}
 	if err := output.Fields(s.Streams.Out, [][2]string{
-		{"WSO2 CLI", info.Shell},
+		{"Choreo CLI", info.Shell},
 		{"Protocol", info.Protocol},
 		{"Platform", info.Platform},
 	}); err != nil {
@@ -82,7 +82,7 @@ func (s Shell) version(args []string, mode output.Mode) error {
 	return nil
 }
 
-// versionReport is wso2 version as JSON.
+// versionReport is choreo version as JSON.
 type versionReport struct {
 	Shell    string          `json:"shell"`
 	Protocol string          `json:"protocol"`

@@ -23,7 +23,7 @@
 // where the handshake fails. Reported as an unreadable configuration, that
 // failure sends the user to check an issuer URL that is right and a network
 // that works. It lives in its own package because three places see the
-// failure — the broker's discovery, the login flows' discovery, and wso2
+// failure — the broker's discovery, the login flows' discovery, and choreo
 // doctor's issuer check — and none of them may import the others.
 package issuertrust
 
@@ -44,7 +44,7 @@ const Code = "auth.certificate_untrusted"
 // CAFileEnvVar is the variable the recovery tells the user to export. It is
 // spelled here rather than imported so this package stays free of the
 // module-launching code that also declares it.
-const CAFileEnvVar = "WSO2_CA_FILE"
+const CAFileEnvVar = "CHOREO_CA_FILE"
 
 // Untrusted reports whether err is a failed TLS verification of the peer's
 // certificate: one signed by an authority this machine does not know, one
@@ -82,7 +82,7 @@ func Problem(issuer string) problem.Problem {
 			connect)).
 		WithRecovery(fmt.Sprintf("Export the certificate with "+
 			"openssl s_client -connect %s -showcerts </dev/null 2>/dev/null | awk '/BEGIN CERT/,/END CERT/' > %s "+
-			"and then export %s=$PWD/%s in the shell that runs wso2, or add the certificate to the "+
+			"and then export %s=$PWD/%s in the shell that runs choreo, or add the certificate to the "+
 			"operating system's trust store instead.",
 			connect, file, CAFileEnvVar, file))
 }

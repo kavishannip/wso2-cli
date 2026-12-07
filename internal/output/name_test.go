@@ -30,17 +30,17 @@ import (
 
 func TestRenameNamesCommandsAfterTheInvokedShell(t *testing.T) {
 	cases := map[string]string{
-		"Run wso2 login.":                                      "Run ws login.",
-		"Run wso2 help to see the shell commands.":             "Run ws help to see the shell commands.",
-		"Run wso2 context list, or wso2 context apply -f <f>.": "Run ws context list, or ws context apply -f <f>.",
-		"Run wso2 product install reference to install it.":    "Run ws product install reference to install it.",
-		`"product list" is not a command; try "wso2 help".`:    `"product list" is not a command; try "ws help".`,
-		"Did you mean wso2 reference status?":                  "Did you mean ws reference status?",
-		"Nothing named wso2 is installed.":                     "Nothing named wso2 is installed.",
-		"Build wso2-cli from ~/dev/wso2/wso2-cli first.":       "Build wso2-cli from ~/dev/wso2/wso2-cli first.",
-		"Set WSO2_HOME before running the WSO2 CLI.":           "Set WSO2_HOME before running the WSO2 CLI.",
-		"wso2 version takes no arguments":                      "ws version takes no arguments",
-		"Valid keys: output, catalog-origin.":                  "Valid keys: output, catalog-origin.",
+		"Run choreo login.":                                        "Run ws login.",
+		"Run choreo help to see the shell commands.":               "Run ws help to see the shell commands.",
+		"Run choreo context list, or choreo context apply -f <f>.": "Run ws context list, or ws context apply -f <f>.",
+		"Run choreo product install reference to install it.":      "Run ws product install reference to install it.",
+		`"product list" is not a command; try "choreo help".`:      `"product list" is not a command; try "ws help".`,
+		"Did you mean choreo reference status?":                    "Did you mean ws reference status?",
+		"Nothing named choreo is installed.":                       "Nothing named choreo is installed.",
+		"Build wso2-cli from ~/dev/wso2/wso2-cli first.":           "Build wso2-cli from ~/dev/wso2/wso2-cli first.",
+		"Set CHOREO_HOME before running the Choreo CLI.":           "Set CHOREO_HOME before running the Choreo CLI.",
+		"choreo version takes no arguments":                        "ws version takes no arguments",
+		"Valid keys: output, catalog-origin.":                      "Valid keys: output, catalog-origin.",
 	}
 	for text, want := range cases {
 		if got := Rename(text, "ws"); got != want {
@@ -50,7 +50,7 @@ func TestRenameNamesCommandsAfterTheInvokedShell(t *testing.T) {
 }
 
 func TestRenameLeavesTextAloneForTheSourceName(t *testing.T) {
-	const text = "Run wso2 login."
+	const text = "Run choreo login."
 	for _, name := range []string{"", SourceName} {
 		if got := Rename(text, name); got != text {
 			t.Errorf("Rename(%q, %q) = %q, want it unchanged", text, name, got)
@@ -67,11 +67,11 @@ func TestNamedWriterCarriesTheNameAndPassesWritesThrough(t *testing.T) {
 	if got := NameOf(&buffer); got != SourceName {
 		t.Errorf("NameOf(plain writer) = %q, want %q", got, SourceName)
 	}
-	if _, err := w.Write([]byte("wso2 login")); err != nil {
+	if _, err := w.Write([]byte("choreo login")); err != nil {
 		t.Fatal(err)
 	}
 	// The writer never rewrites bytes: only the renderers rename, and only prose.
-	if buffer.String() != "wso2 login" {
+	if buffer.String() != "choreo login" {
 		t.Errorf("wrote %q, want the bytes unchanged", buffer.String())
 	}
 	if Named(&buffer, SourceName) != any(&buffer) {
@@ -93,7 +93,7 @@ func TestNamedWithoutANameUsesTheBuiltCommandName(t *testing.T) {
 	if got := NameOf(Named(&buffer, "")); got != "ws" {
 		t.Errorf("NameOf(Named(w, \"\")) = %q, want the built name ws", got)
 	}
-	// A binary run as wso2 in a ws build is a user's own rename, and wins.
+	// A binary run as choreo in a ws build is a user's own rename, and wins.
 	if Named(&buffer, SourceName) != any(&buffer) {
 		t.Error("Named with the source name should return the writer itself")
 	}
@@ -102,12 +102,12 @@ func TestNamedWithoutANameUsesTheBuiltCommandName(t *testing.T) {
 func TestInvokedName(t *testing.T) {
 	setCommandName(t, "ws")
 	cases := map[string]string{
-		"/usr/local/bin/ws":       "ws",
-		"/home/me/.wso2/bin/foo":  "foo",
-		"wso2":                    "wso2",
-		`C:\bin\ws.exe`:           "ws",
-		"":                        "ws",
-		"/tmp/go-build1/app.test": "ws",
+		"/usr/local/bin/ws":        "ws",
+		"/home/me/.choreo/bin/foo": "foo",
+		"choreo":                   "choreo",
+		`C:\bin\ws.exe`:            "ws",
+		"":                         "ws",
+		"/tmp/go-build1/app.test":  "ws",
 	}
 	for argv0, want := range cases {
 		if filepath.Separator != '\\' && strings.Contains(argv0, `\`) {
@@ -140,7 +140,7 @@ func TestHintMarksCommandsUnderTheInvokedName(t *testing.T) {
 	t.Setenv("NO_COLOR", "")
 	t.Setenv("FORCE_COLOR", "")
 	w := Named(&bytes.Buffer{}, "ws")
-	if got, want := Hint(w, "Run wso2 login --context demo."), "Run `ws login --context demo`."; got != want {
+	if got, want := Hint(w, "Run choreo login --context demo."), "Run `ws login --context demo`."; got != want {
 		t.Errorf("got %q, want %q", got, want)
 	}
 }
@@ -150,7 +150,7 @@ func TestProblemAndNextStepUseTheInvokedName(t *testing.T) {
 	t.Setenv("FORCE_COLOR", "")
 	var buffer bytes.Buffer
 	w := Named(&buffer, "ws")
-	if err := NextStep(w, "Run wso2 whoami."); err != nil {
+	if err := NextStep(w, "Run choreo whoami."); err != nil {
 		t.Fatal(err)
 	}
 	if got, want := buffer.String(), "\nNext  Run `ws whoami`.\n"; got != want {
@@ -160,8 +160,8 @@ func TestProblemAndNextStepUseTheInvokedName(t *testing.T) {
 
 func TestJSONRenamesOnlyTheNextField(t *testing.T) {
 	produced := result.New("reference.status/v1").
-		With("service", "Service", "wso2 gateway").
-		With(NextField, "Next", "Run wso2 whoami.")
+		With("service", "Service", "choreo gateway").
+		With(NextField, "Next", "Run choreo whoami.")
 	var buffer bytes.Buffer
 	if err := Result(Named(&buffer, "ws"), ModeJSON, produced); err != nil {
 		t.Fatal(err)
@@ -176,21 +176,21 @@ func TestJSONRenamesOnlyTheNextField(t *testing.T) {
 	if len(document.Next) != 1 || document.Next[0] != "ws whoami" {
 		t.Errorf("next = %q, want the one command under the invoked name", document.Next)
 	}
-	if document.Service != "wso2 gateway" {
+	if document.Service != "choreo gateway" {
 		t.Errorf("service = %q, want the data value unchanged", document.Service)
 	}
 }
 
 func TestModuleDiagnosticsUseTheInvokedName(t *testing.T) {
 	var buffer bytes.Buffer
-	ModuleDiagnostics(Named(&buffer, "ws"), "api", []string{"run wso2 login first"}, false)
+	ModuleDiagnostics(Named(&buffer, "ws"), "api", []string{"run choreo login first"}, false)
 	if got, want := buffer.String(), "api: run ws login first\n"; got != want {
 		t.Errorf("got %q, want %q", got, want)
 	}
 }
 
 func TestRenameLinesRenamesEveryLine(t *testing.T) {
-	text := "Usage:\n  wso2 context list [flags]\n\nRun wso2 help for more.\n"
+	text := "Usage:\n  choreo context list [flags]\n\nRun choreo help for more.\n"
 	want := "Usage:\n  ws context list [flags]\n\nRun ws help for more.\n"
 	if got := RenameLines(text, "ws"); got != want {
 		t.Errorf("got %q, want %q", got, want)
@@ -198,8 +198,8 @@ func TestRenameLinesRenamesEveryLine(t *testing.T) {
 }
 
 func TestRenameJSONRenamesOnlyProseMembers(t *testing.T) {
-	document := "{\n  \"name\": \"wso2 gateway\",\n  \"recovery\": \"Run wso2 login.\",\n  \"next\": \"Run wso2 whoami.\"\n}"
-	want := "{\n  \"name\": \"wso2 gateway\",\n  \"recovery\": \"Run ws login.\",\n  \"next\": \"Run ws whoami.\"\n}"
+	document := "{\n  \"name\": \"choreo gateway\",\n  \"recovery\": \"Run choreo login.\",\n  \"next\": \"Run choreo whoami.\"\n}"
+	want := "{\n  \"name\": \"choreo gateway\",\n  \"recovery\": \"Run ws login.\",\n  \"next\": \"Run ws whoami.\"\n}"
 	if got := string(RenameJSON([]byte(document), "ws")); got != want {
 		t.Errorf("got %q, want %q", got, want)
 	}
@@ -208,7 +208,7 @@ func TestRenameJSONRenamesOnlyProseMembers(t *testing.T) {
 func TestResultRenamesARecoveryFieldInEveryMode(t *testing.T) {
 	produced := result.New("reference.status/v1").
 		With("access", "Access", "refused").
-		With("recovery", "Recovery", "Run wso2 login.")
+		With("recovery", "Recovery", "Run choreo login.")
 	for _, mode := range []Mode{ModeTable, ModeJSON} {
 		var buffer bytes.Buffer
 		if err := Result(Named(&buffer, "ws"), mode, produced); err != nil {

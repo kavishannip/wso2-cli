@@ -64,7 +64,7 @@ const ArchiveExtension = ".tar.gz"
 // The name carries the namespace and the version verbatim, so a reader who has
 // a tag can build the name without transforming it.
 func ArchiveName(namespace, version string, platform modules.Platform) string {
-	return fmt.Sprintf("wso2-module-%s-v%s-%s-%s%s",
+	return fmt.Sprintf("choreo-module-%s-v%s-%s-%s%s",
 		namespace, version, platform.OS, platform.Arch, ArchiveExtension)
 }
 
@@ -73,7 +73,7 @@ func ArchiveName(namespace, version string, platform modules.Platform) string {
 // package path, the archive entry, and the name the shell looks for are one
 // convention rather than three.
 func MainPackage(namespace string) string {
-	return "./cmd/wso2-module-" + namespace
+	return "./cmd/choreo-module-" + namespace
 }
 
 // ArchiveFile is one file inside a module archive.

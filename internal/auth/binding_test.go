@@ -50,7 +50,7 @@ func TestASessionStoredBeforeBindingsWereRecordedIsNotPresentedForAResource(t *t
 		t.Fatal(err)
 	}
 	refusal := denied(t, broker, declaredRequest())
-	if refusal.Problem.Code != "auth.login_required" || !containsText(refusal.Problem.Message, "earlier WSO2 CLI") {
+	if refusal.Problem.Code != "auth.login_required" || !containsText(refusal.Problem.Message, "earlier Choreo CLI") {
 		t.Fatalf("refusal = %+v, want auth.login_required naming the earlier CLI", refusal.Problem)
 	}
 }

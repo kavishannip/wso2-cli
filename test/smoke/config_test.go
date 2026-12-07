@@ -388,7 +388,7 @@ func TestEmpiricalIsOptedIntoExplicitly(t *testing.T) {
 // TestTheRunAsksByALogicalAudienceAndProvesTheDeploymentsOwn is the regression
 // guard for the blind spot this suite used to carry.
 //
-// Every live run once took a single WSO2_SMOKE_AUDIENCE for both the audience
+// Every live run once took a single CHOREO_SMOKE_AUDIENCE for both the audience
 // the module asks by and the one the deployment binds. That models a
 // coincidence no real module has: a module's audience is a constant compiled
 // into it, identical against every deployment, while a deployment's is its own

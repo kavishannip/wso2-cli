@@ -29,7 +29,7 @@ func TestAManifestReadsBackAsWritten(t *testing.T) {
 	dir := t.TempDir()
 	written := bundle.Manifest{
 		Namespace: "intg", ModuleVersion: "0.1.0-test.1", ShellVersion: "0.1.3-test.1", CommandName: "ws",
-		Platform: modules.Platform{OS: "darwin", Arch: "arm64"}, Archive: "wso2-module-intg.tar.gz",
+		Platform: modules.Platform{OS: "darwin", Arch: "arm64"}, Archive: "choreo-module-intg.tar.gz",
 		ContextFile: "wso2cloud-dev.yaml", ContextName: "wso2cloud-dev",
 	}
 	if err := written.Write(dir); err != nil {

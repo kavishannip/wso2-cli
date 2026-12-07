@@ -3,7 +3,7 @@
 The `am` module manages agents on WSO2 Agent Management, through its own API
 (`agent-manager-service`).
 
-It is a WSO2 CLI product module. It is a separate program: the `ws` shell
+It is a Choreo CLI product module. It is a separate program: the `choreo` shell
 resolves it from the managed module store and launches it, and the two speak the
 module contract over the module's standard input and output.
 
@@ -35,7 +35,7 @@ at the version every other module in this repository requires, and carries no
 
 ## How it reaches Agent Management
 
-On a WSO2 Cloud context, `ws login` records the product itself: the API at
+On a Choreo Cloud context, `choreo login` records the product itself: the API at
 `https://<environment>-wso2cloud.gateway.<base domain>/agent-manager-service-agent-manager-api/api/v1`,
 and the observer that serves agent build and runtime logs,
 `https://agent-manager-observer.obs.dp.<base domain>`, as the product's
@@ -50,36 +50,36 @@ organization there, or `default` when the context names none.
 On any other deployment, record it by hand:
 
 ```sh
-ws context product add am --url <agent management API URL> --gateway <observer URL>
+choreo context product add am --url <agent management API URL> --gateway <observer URL>
 ```
 
 ## Commands
 
 | Command | Does |
 | --- | --- |
-| `wso2 am status` | Reads one project to prove the API answers and accepts this context's access, and reports the endpoint, organization, context project and observer; its next step names `wso2 project use` when the context selects no project, and `wso2 am agent list` when it does. Without a recorded product it answers from the context alone and says how to record one. |
-| `wso2 am gateway list` | Lists the organization's gateways with their type (`EGRESS`, `INGRESS` or `BOTH`), the environments each serves, and their status. |
-| `wso2 am gateway show <gateway>` | Shows one gateway, by name or id. |
-| `wso2 am llm-provider list` | Lists the organization's LLM providers, each with where it is deployed: every gateway's current deployment, as `<environment>: <gateway> <STATUS>`. |
-| `wso2 am llm-provider show <provider>` | Shows one provider: template, status, whether it is in the catalog, where it is deployed, and its upstream URL, never its key. The next step follows its deployment in the lowest environment: deploy it, wait for it, or redeploy a failed one. |
-| `wso2 am llm-provider create <name> --template <template> --api-key-variable <WSO2_AM_*>` | Creates a provider from a template and deploys it to a gateway. The key is read from the named variable and sent only to Agent Management. `--gateway <gateway>` picks the gateway; by default it is the one `EGRESS` or `BOTH` gateway of the lowest environment. `--upstream-url` overrides the template's URL. `--wait` waits until it is deployed. |
-| `wso2 am llm-provider deploy <provider>` | Deploys a provider to one more gateway, the same default as create, keeping its other deployments. `--wait` waits for that deployment. |
-| `wso2 am mcp-proxy list` | Lists a project's MCP proxies: each one's id, the integration it fronts, its state where the project's pipeline starts (`Deploying`, `Deployed` or `Failed`), and its deployment in every environment with the gateway URL. `--integration <name>` keeps only that integration's proxy, which Agent Management adds when the integration is deployed; until then the list is empty and its next step repeats it. Once the proxy reads `Deployed`, the next step names `agent mcp create` with its id. |
-| `wso2 am mcp-proxy show <proxy>` | Shows one MCP proxy by id, with the same state and next step. |
-| `wso2 am agent list` | Lists a project's agents with their interface, language and path in the repository. |
-| `wso2 am agent show <agent>` | Shows one agent and the repository, branch and path it builds from. |
-| `wso2 am agent create <name> --repo <url> --branch <branch> --path <dir> --language <language> --language-version <version> --run-command <command>` | Creates a platform-hosted agent built by a buildpack. Agent Management starts its first build, and a succeeded build deploys itself where the project's pipeline starts, so the command does not wait. `--interface` is `chat` (the default), `custom` or `a2a`; the last two need `--port`. `--env-var KEY=VALUE`, repeatable, sets variables that are not secrets. Every language but `ballerina` needs `--language-version` and `--run-command`. |
-| `wso2 am agent build run <agent>` | Starts a build of the head of the agent's branch. `--wait` waits until it finishes. |
-| `wso2 am agent build list <agent>` / `show <agent> <build>` | Lists the agent's builds, newest first, or shows one. |
-| `wso2 am agent build logs <agent> <build>` | Shows one build's log, read from the observer. `--tail <n>` keeps the last lines. |
-| `wso2 am agent deploy <agent>` | Deploys the newest succeeded build (or `--build <build>`) where the project's pipeline starts, with the agent's current configuration and bindings. A deploy replaces the agent's variables and file mounts, so the command reads them back and sends them again, stored secrets by reference; `--env-var KEY=VALUE` sets one. `--wait` waits until the new deployment is running and its endpoint answers: Agent Management reads running before the pod a redeploy replaces has started, so the wait then issues the caller's test API key and sends `GET` to the endpoint until the gateway stops answering that it cannot reach the agent (502, 503 or 504). The `GET` starts no conversation and no model call. An agent with no endpoint ends the wait at running. |
-| `wso2 am agent deployment list <agent>` / `show <agent>` | Shows the agent's deployment in every environment, or in one (`--env`, by default where the pipeline starts): its state, the build it runs, its endpoints, and `needsDeploy`. |
-| `wso2 am agent llm create <agent> --name <NAME> --provider <provider>` | Binds an LLM provider to the agent where the project's pipeline starts. Agent Management injects `<NAME>_URL`, `<NAME>_API_KEY` and `<NAME>_PROVIDER`, which `variables` lists by name. The provider must be in the catalog and deployed to a gateway of that environment. It takes effect on the next `agent deploy`. |
-| `wso2 am agent llm list <agent>` / `show <agent> <name>` | Lists the agent's LLM bindings, or shows one by name: the provider, the environments and the variables it injects. |
-| `wso2 am agent mcp create <agent> --name <NAME> --proxy <proxy-id>` | Binds an MCP proxy to the agent where the project's pipeline starts. Agent Management injects `<NAME>_URL` and `<NAME>_API_KEY`. A project's proxy must be `Deployed` in that environment first. It takes effect on the next `agent deploy`. |
-| `wso2 am agent mcp list <agent>` / `show <agent> <name>` | Lists the agent's MCP bindings, or shows one by name. |
-| `wso2 am agent chat <agent> --message <text>` | Sends one message to a running chat agent and shows its reply, as the console's Try It does: it issues the caller's short-lived test API key for the environment and posts `{session_id, message, context}` to the agent's `/chat` with the key in `X-API-Key`. The key is never shown, and the agent is never sent the platform token. `--session <id>` continues a conversation; without it the command starts a new one and shows its id. `--env` names the environment, by default where the pipeline starts. While the gateway cannot reach the agent (502 or 503) the message is sent again; a 504 means the agent got it and was slow to answer, so it is not sent again, and the agent's logs show what it did. |
-| `wso2 am agent logs <agent>` | Shows what the agent logged in one environment (`--env`, by default where the pipeline starts), read from the observer. `--since <duration>` (default `1h`, at most 14 days) sets the window, and `--tail <n>` (default 100; 0 for every line, up to 1000) keeps the newest lines, at most 1000. |
+| `choreo am status` | Reads one project to prove the API answers and accepts this context's access, and reports the endpoint, organization, context project and observer; its next step names `choreo project use` when the context selects no project, and `choreo am agent list` when it does. Without a recorded product it answers from the context alone and says how to record one. |
+| `choreo am gateway list` | Lists the organization's gateways with their type (`EGRESS`, `INGRESS` or `BOTH`), the environments each serves, and their status. |
+| `choreo am gateway show <gateway>` | Shows one gateway, by name or id. |
+| `choreo am llm-provider list` | Lists the organization's LLM providers, each with where it is deployed: every gateway's current deployment, as `<environment>: <gateway> <STATUS>`. |
+| `choreo am llm-provider show <provider>` | Shows one provider: template, status, whether it is in the catalog, where it is deployed, and its upstream URL, never its key. The next step follows its deployment in the lowest environment: deploy it, wait for it, or redeploy a failed one. |
+| `choreo am llm-provider create <name> --template <template> --api-key-variable <CHOREO_AM_*>` | Creates a provider from a template and deploys it to a gateway. The key is read from the named variable and sent only to Agent Management. `--gateway <gateway>` picks the gateway; by default it is the one `EGRESS` or `BOTH` gateway of the lowest environment. `--upstream-url` overrides the template's URL. `--wait` waits until it is deployed. |
+| `choreo am llm-provider deploy <provider>` | Deploys a provider to one more gateway, the same default as create, keeping its other deployments. `--wait` waits for that deployment. |
+| `choreo am mcp-proxy list` | Lists a project's MCP proxies: each one's id, the integration it fronts, its state where the project's pipeline starts (`Deploying`, `Deployed` or `Failed`), and its deployment in every environment with the gateway URL. `--integration <name>` keeps only that integration's proxy, which Agent Management adds when the integration is deployed; until then the list is empty and its next step repeats it. Once the proxy reads `Deployed`, the next step names `agent mcp create` with its id. |
+| `choreo am mcp-proxy show <proxy>` | Shows one MCP proxy by id, with the same state and next step. |
+| `choreo am agent list` | Lists a project's agents with their interface, language and path in the repository. |
+| `choreo am agent show <agent>` | Shows one agent and the repository, branch and path it builds from. |
+| `choreo am agent create <name> --repo <url> --branch <branch> --path <dir> --language <language> --language-version <version> --run-command <command>` | Creates a platform-hosted agent built by a buildpack. Agent Management starts its first build, and a succeeded build deploys itself where the project's pipeline starts, so the command does not wait. `--interface` is `chat` (the default), `custom` or `a2a`; the last two need `--port`. `--env-var KEY=VALUE`, repeatable, sets variables that are not secrets. Every language but `ballerina` needs `--language-version` and `--run-command`. |
+| `choreo am agent build run <agent>` | Starts a build of the head of the agent's branch. `--wait` waits until it finishes. |
+| `choreo am agent build list <agent>` / `show <agent> <build>` | Lists the agent's builds, newest first, or shows one. |
+| `choreo am agent build logs <agent> <build>` | Shows one build's log, read from the observer. `--tail <n>` keeps the last lines. |
+| `choreo am agent deploy <agent>` | Deploys the newest succeeded build (or `--build <build>`) where the project's pipeline starts, with the agent's current configuration and bindings. A deploy replaces the agent's variables and file mounts, so the command reads them back and sends them again, stored secrets by reference; `--env-var KEY=VALUE` sets one. `--wait` waits until the new deployment is running and its endpoint answers: Agent Management reads running before the pod a redeploy replaces has started, so the wait then issues the caller's test API key and sends `GET` to the endpoint until the gateway stops answering that it cannot reach the agent (502, 503 or 504). The `GET` starts no conversation and no model call. An agent with no endpoint ends the wait at running. |
+| `choreo am agent deployment list <agent>` / `show <agent>` | Shows the agent's deployment in every environment, or in one (`--env`, by default where the pipeline starts): its state, the build it runs, its endpoints, and `needsDeploy`. |
+| `choreo am agent llm create <agent> --name <NAME> --provider <provider>` | Binds an LLM provider to the agent where the project's pipeline starts. Agent Management injects `<NAME>_URL`, `<NAME>_API_KEY` and `<NAME>_PROVIDER`, which `variables` lists by name. The provider must be in the catalog and deployed to a gateway of that environment. It takes effect on the next `agent deploy`. |
+| `choreo am agent llm list <agent>` / `show <agent> <name>` | Lists the agent's LLM bindings, or shows one by name: the provider, the environments and the variables it injects. |
+| `choreo am agent mcp create <agent> --name <NAME> --proxy <proxy-id>` | Binds an MCP proxy to the agent where the project's pipeline starts. Agent Management injects `<NAME>_URL` and `<NAME>_API_KEY`. A project's proxy must be `Deployed` in that environment first. It takes effect on the next `agent deploy`. |
+| `choreo am agent mcp list <agent>` / `show <agent> <name>` | Lists the agent's MCP bindings, or shows one by name. |
+| `choreo am agent chat <agent> --message <text>` | Sends one message to a running chat agent and shows its reply, as the console's Try It does: it issues the caller's short-lived test API key for the environment and posts `{session_id, message, context}` to the agent's `/chat` with the key in `X-API-Key`. The key is never shown, and the agent is never sent the platform token. `--session <id>` continues a conversation; without it the command starts a new one and shows its id. `--env` names the environment, by default where the pipeline starts. While the gateway cannot reach the agent (502 or 503) the message is sent again; a 504 means the agent got it and was slow to answer, so it is not sent again, and the agent's logs show what it did. |
+| `choreo am agent logs <agent>` | Shows what the agent logged in one environment (`--env`, by default where the pipeline starts), read from the observer. `--since <duration>` (default `1h`, at most 14 days) sets the window, and `--tail <n>` (default 100; 0 for every line, up to 1000) keeps the newest lines, at most 1000. |
 
 `deployment show` reports a `state` of `building`, `deploying`, `running`,
 `failed` or `stopped`, judged as the console's sample deploy judges it: a failed
@@ -87,14 +87,14 @@ newest build or a failed gateway route is `failed`, and a running build is
 `building`. An environment past the pipeline's start that the agent was never
 deployed to is `not-deployed`, since no deploy lands there. `needsDeploy` is true when an LLM or MCP binding changed after the
 environment was last deployed, so the agent does not have it yet; then the next
-step is `wso2 am agent deploy <agent> --wait`.
+step is `choreo am agent deploy <agent> --wait`.
 
 `agent create`, `agent show`, `agent deploy` and `agent deployment show` return
 `consoleUrl`, the agent's page in the Agent Management console. `agent deploy`
 and `agent deployment show` also return `tryOutUrl`, the agent's Try It page in
 that environment, but only while the agent is `running`. Both are left out when
 the context does not know the console or the organization's handle, which a
-WSO2 Cloud login records when the environment names its console.
+Choreo Cloud login records when the environment names its console.
 
 The lowest environment is where the context project's deployment pipeline
 starts, or, with no project selected, where any of the organization's
@@ -104,15 +104,15 @@ The key a provider forwards upstream never goes on the command line. Export it
 in your own terminal and name the variable:
 
 ```sh
-export WSO2_AM_LLM_API_KEY=<your API key>             # Windows: $env:WSO2_AM_LLM_API_KEY = "<your API key>"
-wso2 am llm-provider create support-anthropic --template anthropic --api-key-variable WSO2_AM_LLM_API_KEY --wait
+export CHOREO_AM_LLM_API_KEY=<your API key>             # Windows: $env:CHOREO_AM_LLM_API_KEY = "<your API key>"
+choreo am llm-provider create support-anthropic --template anthropic --api-key-variable CHOREO_AM_LLM_API_KEY --wait
 ```
 
-The shell hands this module only `WSO2_AM_*` variables, so a variable named
+The shell hands this module only `CHOREO_AM_*` variables, so a variable named
 otherwise is refused as `am.api_key_variable_namespace`, and one that is unset
 as `am.api_key_variable_unset`. Neither refusal, nor any result, carries the key.
 
-Projects are the shell's (`ws project list|use|current|create|delete`, ADR
+Projects are the shell's (`choreo project list|use|current|create|delete`, ADR
 0028), so this module has no project group. Its commands that act within a
 project take `--project`, which defaults to the project the context selects.
 
@@ -139,7 +139,7 @@ other than the pipeline's start), `am.no_successful_build`,
 `am.build_not_succeeded`, `am.deploy_failed` and `am.no_environment`.
 
 The binding commands add `am.provider_not_deployed` (the provider has no
-gateway where the agent runs; deploy it with `wso2 am llm-provider deploy`),
+gateway where the agent runs; deploy it with `choreo am llm-provider deploy`),
 `am.provider_not_in_catalog`, `am.proxy_not_found`, `am.proxy_not_deployed`,
 `am.proxy_not_in_catalog`, `am.binding_exists`, `am.binding_not_found` and
 `am.build_in_progress` (Agent Management changes no binding while the agent

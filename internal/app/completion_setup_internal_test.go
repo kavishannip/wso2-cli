@@ -26,7 +26,7 @@ import (
 	"github.com/wso2/wso2-cli/internal/output"
 )
 
-// atATerminal makes wso2 completion <shell> believe a person is reading.
+// atATerminal makes choreo completion <shell> believe a person is reading.
 func atATerminal(t *testing.T) {
 	t.Helper()
 	previous := completionStdoutIsTerminal
@@ -50,7 +50,7 @@ func TestACompletionScriptAtATerminalIsAHint(t *testing.T) {
 	if strings.Contains(got, "#compdef") {
 		t.Fatalf("the script was printed to a terminal:\n%.200s", got)
 	}
-	for _, want := range []string{"wso2 completion install", "wso2 completion zsh --print"} {
+	for _, want := range []string{"choreo completion install", "choreo completion zsh --print"} {
 		if !strings.Contains(got, want) {
 			t.Errorf("the hint does not name %q:\n%s", want, got)
 		}
@@ -59,7 +59,7 @@ func TestACompletionScriptAtATerminalIsAHint(t *testing.T) {
 
 func TestPrintWritesTheScriptToATerminal(t *testing.T) {
 	atATerminal(t)
-	if got := runCompletion(t, "completion", "zsh", "--print"); !strings.HasPrefix(got, "#compdef wso2") {
+	if got := runCompletion(t, "completion", "zsh", "--print"); !strings.HasPrefix(got, "#compdef choreo") {
 		t.Fatalf("--print did not write the script:\n%.200s", got)
 	}
 }

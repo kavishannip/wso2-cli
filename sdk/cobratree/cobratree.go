@@ -155,12 +155,12 @@ func requiredFlagProblem(command *cobra.Command) problem.Problem {
 		}
 	})
 	path := strings.Join(strings.Fields(command.CommandPath()), " ")
-	recovery := fmt.Sprintf("Run wso2 %s --help to see the flags this command accepts.", path)
+	recovery := fmt.Sprintf("Run choreo %s --help to see the flags this command accepts.", path)
 	if examples := strings.Split(strings.TrimSpace(command.Example), "\n"); examples[0] != "" {
 		recovery = "Run " + strings.TrimSpace(examples[0]) + "."
 	}
 	return problem.New(problem.CategoryUsage, "module.flag_required",
-		fmt.Sprintf("wso2 %s needs %s", path, strings.Join(missing, " and "))).
+		fmt.Sprintf("choreo %s needs %s", path, strings.Join(missing, " and "))).
 		WithRecovery(recovery)
 }
 
@@ -170,6 +170,6 @@ func requiredFlagProblem(command *cobra.Command) problem.Problem {
 // a module process failure — a crash, rather than the user's mistake it is.
 func flagProblem(command *cobra.Command, err error) problem.Problem {
 	return problem.New(problem.CategoryUsage, "module.flag_invalid", err.Error()).
-		WithRecovery(fmt.Sprintf("Run wso2 %s --help to see the flags this command accepts.",
+		WithRecovery(fmt.Sprintf("Run choreo %s --help to see the flags this command accepts.",
 			strings.Join(strings.Fields(command.CommandPath()), " ")))
 }

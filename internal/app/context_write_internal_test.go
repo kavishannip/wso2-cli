@@ -54,7 +54,7 @@ func TestExplainChangeRefusalRewritesOnlyTheGenericDocumentRecovery(t *testing.T
 	if typed.Code != "shell.invalid_argument" || typed.Message != "the document is wrong" {
 		t.Errorf("rewritten = %+v", typed)
 	}
-	if !strings.Contains(typed.Recovery, "wso2 context show") || strings.Contains(typed.Recovery, "remove it") {
+	if !strings.Contains(typed.Recovery, "choreo context show") || strings.Contains(typed.Recovery, "remove it") {
 		t.Errorf("the rewritten recovery does not point at context show, or still offers to remove the document: %q",
 			typed.Recovery)
 	}

@@ -55,7 +55,7 @@ func reachableCatalog(t *testing.T) {
 func healthyShellAgainst(t *testing.T, issuer string) (app.Shell, *bytes.Buffer, *bytes.Buffer) {
 	t.Helper()
 	shell, out, errOut := newShell(t)
-	t.Setenv("WSO2_CONTEXT", "")
+	t.Setenv("CHOREO_CONTEXT", "")
 	seeded := identityOnlyDocument()
 	seeded.DefaultContext = "acme"
 	seeded.Contexts = []contexts.Context{acmeCloud("acme")}
@@ -68,7 +68,7 @@ func healthyShellAgainst(t *testing.T, issuer string) (app.Shell, *bytes.Buffer,
 	return shell, out, errOut
 }
 
-// TestDoctorOnlineReportsAnUntrustedIssuerCertificate is the defect wso2
+// TestDoctorOnlineReportsAnUntrustedIssuerCertificate is the defect choreo
 // doctor missed: every offline check passed against an API Manager whose
 // self-signed certificate no product command could get past. Under --online
 // the issuer check dials the selected account's issuer and reports the
@@ -93,7 +93,7 @@ func TestDoctorOnlineReportsAnUntrustedIssuerCertificate(t *testing.T) {
 		t.Errorf("issuer finding = %+v, want a failure naming %s", finding, host)
 	}
 	if !strings.Contains(finding.Recovery, "openssl s_client -connect "+host+" -showcerts") ||
-		!strings.Contains(finding.Recovery, "export WSO2_CA_FILE=") {
+		!strings.Contains(finding.Recovery, "export CHOREO_CA_FILE=") {
 		t.Errorf("issuer recovery does not give the two commands:\n%s", finding.Recovery)
 	}
 	if catalogFinding := report.findingFor(t, "catalog"); catalogFinding.Status != "pass" {

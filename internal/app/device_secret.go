@@ -76,7 +76,7 @@ func (s Shell) establishFromDeviceSecret(selected contexts.Selection, access con
 	again := s.contextArgument(selected.Context.Name)
 	unavailable := func(reason string) (oauthflow.Result, bool, error) {
 		return oauthflow.Result{}, true, deviceSecretUnavailable(access.Namespace, reason,
-			fmt.Sprintf("Run wso2 login%s to sign in again, which issues a new device secret, or %s.",
+			fmt.Sprintf("Run choreo login%s to sign in again, which issues a new device secret, or %s.",
 				again, browserSetting(selected.Context.Name)))
 	}
 	root, err := s.stateRoot()
@@ -171,7 +171,7 @@ func deviceSecretUnavailable(namespace, reason, recovery string) error {
 }
 
 func browserSetting(contextName string) string {
-	return fmt.Sprintf("run wso2 context edit and set productSessions: browser in the login of the %q "+
+	return fmt.Sprintf("run choreo context edit and set productSessions: browser in the login of the %q "+
 		"context to authorize each product in the browser instead", contextName)
 }
 
@@ -188,25 +188,25 @@ func (s Shell) noDeviceSecretKept(selected contexts.Selection, access contexts.P
 	if err == nil && !offers {
 		return deviceSecretUnavailable(access.Namespace,
 			fmt.Sprintf("the sign-in service at %s does not offer a sign-in shared between products", issuer),
-			"Run wso2 context edit and set productSessions: browser in the login of the "+
+			"Run choreo context edit and set productSessions: browser in the login of the "+
 				fmt.Sprintf("%q context; productSessions: exchange cannot work with this sign-in service.",
 					selected.Context.Name))
 	}
 	again := s.contextArgument(selected.Context.Name)
 	return deviceSecretUnavailable(access.Namespace,
 		"the sign-in service handed out no shared sign-in, likely because the browser was already signed in",
-		fmt.Sprintf("Run wso2 logout%s, then wso2 login%s, to sign in afresh, or %s.", again, again,
+		fmt.Sprintf("Run choreo logout%s, then choreo login%s, to sign in afresh, or %s.", again, again,
 			browserSetting(selected.Context.Name)))
 }
 
 // browserProductsNotice is said once, when a context's productSessions is
 // recorded as browser because its provider offers no device secret.
 const browserProductsNotice = "This sign-in service can't share a sign-in between products, so each product " +
-	"signs in through the browser. Change it with wso2 context edit."
+	"signs in through the browser. Change it with choreo context edit."
 
 // settleProductSessions records a ThunderID context's productSessions the
 // first time it is needed, when the context states none: exchange where the
-// provider offers a device secret, and on WSO2 Cloud, which does; browser
+// provider offers a device secret, and on Choreo Cloud, which does; browser
 // otherwise. From then on the recorded value decides, and a stated one is
 // never changed.
 func (s Shell) settleProductSessions(selected contexts.Selection) (contexts.Selection, error) {
@@ -269,7 +269,7 @@ func (s Shell) contextArgument(name string) string {
 	if err != nil {
 		return ""
 	}
-	selectedByDefault := os.Getenv("WSO2_CONTEXT")
+	selectedByDefault := os.Getenv("CHOREO_CONTEXT")
 	if selectedByDefault == "" {
 		document, err := contexts.Load(root)
 		if err != nil {

@@ -1,6 +1,6 @@
 # Contributing
 
-Thank you for contributing to the WSO2 CLI.
+Thank you for contributing to the Choreo CLI.
 
 ## Scope
 
@@ -29,8 +29,8 @@ same command continuous integration runs:
 ```
 
 That is the architecture-proof acceptance gate. It roots every run in a
-temporary state directory and clears any ambient `WSO2_` variable first, so it
-never reads or writes real WSO2 state, and it needs no network catalog, no
+temporary state directory and clears any ambient `CHOREO_` variable first, so it
+never reads or writes real Choreo state, and it needs no network catalog, no
 credentials, and no product service.
 
 CI also checks formatting, vet, and lint. To run most of those checks before
@@ -104,21 +104,21 @@ injecting `internal/version.protocolVersion`.
 
 ```shell
 go build -ldflags "\
-  -X github.com/wso2/wso2-cli/internal/version.shellVersion=0.1.0" ./cmd/wso2
+  -X github.com/wso2/wso2-cli/internal/version.shellVersion=0.1.0" ./cmd/choreo
 
 cd modules/example && go build -ldflags "\
   -X main.moduleVersion=0.1.0 \
-  -X github.com/wso2/wso2-cli/sdk/module.SDKVersion=0.1.0" ./cmd/wso2-module-example
+  -X github.com/wso2/wso2-cli/sdk/module.SDKVersion=0.1.0" ./cmd/choreo-module-example
 ```
 
 A release build also injects `internal/catalog.releasedIndex`: the published
-`index.json`, base64-encoded, which `wso2 help` lists products from. The release
+`index.json`, base64-encoded, which `choreo help` lists products from. The release
 workflow fetches it; a build without it lists only installed products. To see
 the help page a release would print:
 
 ```shell
 go build -ldflags "-X github.com/wso2/wso2-cli/internal/catalog.releasedIndex=$(
-  curl -fsSL https://wso2.github.io/wso2-cli/index.json | base64 | tr -d '\n')" ./cmd/wso2
+  curl -fsSL https://wso2.github.io/wso2-cli/index.json | base64 | tr -d '\n')" ./cmd/choreo
 ```
 
 Every Go file begins with the Apache-2.0 license header, followed by a blank
@@ -143,8 +143,8 @@ needs network access while it runs. It also applies the license header, which
 code generators do not emit.
 
 Tests never read or write real WSO2 user state. The shell resolves all local
-state below one root, overridden with `WSO2_HOME`, and the test-only fixture
-installer refuses to write into `~/.wso2`.
+state below one root, overridden with `CHOREO_HOME`, and the test-only fixture
+installer refuses to write into `~/.choreo`.
 
 ## Starting a new product module
 

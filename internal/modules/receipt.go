@@ -130,7 +130,7 @@ type Capabilities struct {
 	AuthAudiences []string `json:"authAudiences,omitempty"`
 	AuthScopes    []string `json:"authScopes,omitempty"`
 	// Product is what the module declares about reaching its product, for
-	// wso2 <namespace> connect. Absent for a module that declares none, which
+	// choreo <namespace> connect. Absent for a module that declares none, which
 	// has connect refused and is otherwise unchanged.
 	Product *ProductDescriptor `json:"product,omitempty"`
 }

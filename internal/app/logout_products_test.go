@@ -38,7 +38,7 @@ func TestLogoutEndsEveryProductSession(t *testing.T) {
 	login := fakeissuer.New(t, fakeissuer.Options{RequireResource: true})
 	product := fakeissuer.New(t, fakeissuer.Options{Audience: "apim-cli"})
 	shell, out, errOut := newShell(t)
-	t.Setenv("WSO2_CONTEXT", "")
+	t.Setenv("CHOREO_CONTEXT", "")
 	installLogin(t, shell, thunderDoc(login.URL, product.URL))
 	followBrowser(&shell)
 	store := session.Store{StateRoot: shell.StateRoot}
@@ -68,7 +68,7 @@ func TestLogoutEndsEveryProductSession(t *testing.T) {
 func TestLogoutOnAClientCredentialsIdentityExitsCleanly(t *testing.T) {
 	keyring.MockInit()
 	shell, out, errOut := newShell(t)
-	t.Setenv("WSO2_CONTEXT", "")
+	t.Setenv("CHOREO_CONTEXT", "")
 	installLogin(t, shell, identityDoc(contexts.KindClientCredentials)("https://login.example"))
 	if code := shell.Run([]string{"logout"}); code != exit.OK {
 		t.Fatalf("exit %d: %s", code, errOut)
@@ -104,8 +104,8 @@ func TestLogoutOpensEachProvidersSignOutPage(t *testing.T) {
 	login := fakeissuer.New(t, fakeissuer.Options{RequireResource: true})
 	product := fakeissuer.New(t, fakeissuer.Options{Audience: "apim-cli"})
 	shell, out, errOut := newShell(t)
-	t.Setenv("WSO2_CONTEXT", "")
-	t.Setenv("WSO2_NO_INPUT", "")
+	t.Setenv("CHOREO_CONTEXT", "")
+	t.Setenv("CHOREO_NO_INPUT", "")
 	seedSignedInSessions(t, shell, login, product)
 	followBrowser(&shell)
 	if code := shell.Run([]string{"logout"}); code != exit.OK {
@@ -134,8 +134,8 @@ func TestLogoutPrintsSignOutURLsWithoutTheIdentityToken(t *testing.T) {
 	login := fakeissuer.New(t, fakeissuer.Options{RequireResource: true})
 	product := fakeissuer.New(t, fakeissuer.Options{Audience: "apim-cli"})
 	shell, out, errOut := newShell(t)
-	t.Setenv("WSO2_CONTEXT", "")
-	t.Setenv("WSO2_NO_INPUT", "")
+	t.Setenv("CHOREO_CONTEXT", "")
+	t.Setenv("CHOREO_NO_INPUT", "")
 	seedSignedInSessions(t, shell, login, product)
 	shell.OpenBrowser = func(string) error { return errors.New("no browser") }
 	if code := shell.Run([]string{"logout"}); code != exit.OK {
@@ -164,8 +164,8 @@ func TestLogoutUnderJSONSaysTheSignOutPageWasNotOpened(t *testing.T) {
 	login := fakeissuer.New(t, fakeissuer.Options{RequireResource: true})
 	product := fakeissuer.New(t, fakeissuer.Options{Audience: "apim-cli"})
 	shell, out, errOut := newShell(t)
-	t.Setenv("WSO2_CONTEXT", "")
-	t.Setenv("WSO2_NO_INPUT", "")
+	t.Setenv("CHOREO_CONTEXT", "")
+	t.Setenv("CHOREO_NO_INPUT", "")
 	seedSignedInSessions(t, shell, login, product)
 	shell.OpenBrowser = func(string) error { return errors.New("no browser") }
 	if code := shell.Run([]string{"logout", "-o", "json"}); code != exit.OK {
@@ -191,8 +191,8 @@ func TestLogoutKeepsTheBrowserSessionWhenAsked(t *testing.T) {
 			login := fakeissuer.New(t, fakeissuer.Options{RequireResource: true})
 			product := fakeissuer.New(t, fakeissuer.Options{Audience: "apim-cli"})
 			shell, out, errOut := newShell(t)
-			t.Setenv("WSO2_CONTEXT", "")
-			t.Setenv("WSO2_NO_INPUT", tc.env)
+			t.Setenv("CHOREO_CONTEXT", "")
+			t.Setenv("CHOREO_NO_INPUT", tc.env)
 			seedSignedInSessions(t, shell, login, product)
 			shell.OpenBrowser = func(string) error {
 				t.Error("logout opened a browser it was asked not to")
@@ -241,8 +241,8 @@ func TestLogoutReportsEachProvidersSignOutAtThatProvider(t *testing.T) {
 	login := fakeissuer.New(t, fakeissuer.Options{RequireResource: true})
 	product := fakeissuer.New(t, fakeissuer.Options{Audience: "apim-cli"})
 	shell, out, errOut := newShell(t)
-	t.Setenv("WSO2_CONTEXT", "")
-	t.Setenv("WSO2_NO_INPUT", "")
+	t.Setenv("CHOREO_CONTEXT", "")
+	t.Setenv("CHOREO_NO_INPUT", "")
 	seedSignedInSessions(t, shell, login, product)
 	shell.OpenBrowser = func(target string) error {
 		if strings.HasPrefix(target, product.URL) {
@@ -266,8 +266,8 @@ func TestALogoutWhosePagesFaredDifferentlySaysToOpenThePrintedOne(t *testing.T) 
 	login := fakeissuer.New(t, fakeissuer.Options{RequireResource: true})
 	product := fakeissuer.New(t, fakeissuer.Options{Audience: "apim-cli"})
 	shell, out, errOut := newShell(t)
-	t.Setenv("WSO2_CONTEXT", "")
-	t.Setenv("WSO2_NO_INPUT", "")
+	t.Setenv("CHOREO_CONTEXT", "")
+	t.Setenv("CHOREO_NO_INPUT", "")
 	seedSignedInSessions(t, shell, login, product)
 	shell.OpenBrowser = func(target string) error {
 		if strings.HasPrefix(target, product.URL) {
@@ -295,8 +295,8 @@ func TestVerboseLogoutKeepsTheIdentityTokenOutOfDiagnosticsAndTheRunLog(t *testi
 	product := fakeissuer.New(t, fakeissuer.Options{Audience: "apim-cli"})
 	shell, _, errOut := newShell(t)
 	shell.RunLog = true
-	t.Setenv("WSO2_CONTEXT", "")
-	t.Setenv("WSO2_NO_INPUT", "")
+	t.Setenv("CHOREO_CONTEXT", "")
+	t.Setenv("CHOREO_NO_INPUT", "")
 	seedSignedInSessions(t, shell, login, product)
 	shell.OpenBrowser = func(target string) error {
 		if strings.HasPrefix(target, product.URL) {

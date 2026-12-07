@@ -26,7 +26,7 @@ import (
 // kindGate refuses an identity whose authentication kind holds no interactive
 // session, on behalf of one command.
 //
-// wso2 login and wso2 logout accept exactly the same two kinds and refuse every
+// choreo login and choreo logout accept exactly the same two kinds and refuse every
 // other one for the same reasons, so the decision lives here once. Kept apart,
 // the two would drift on which kinds hold a session — and the answer to that has
 // to be the same for the command that establishes one and the command that ends
@@ -35,7 +35,7 @@ type kindGate struct {
 	// command is the command's own name, for recovery text that names the way
 	// back to the command the user actually ran.
 	command string
-	// purpose completes "no WSO2 CLI context is selected ...", because a
+	// purpose completes "no Choreo CLI context is selected ...", because a
 	// context is selected to log in to and selected to log out of.
 	purpose string
 	// unselected is the way out of that refusal. It differs between the two
@@ -56,10 +56,10 @@ func (g kindGate) check(selected contexts.Selection) error {
 	switch selected.Identity.Auth.Kind {
 	case "":
 		return problem.New(problem.CategoryAuthPolicy, "auth.context_not_selected",
-			"no WSO2 CLI context is selected "+g.purpose).
+			"no Choreo CLI context is selected "+g.purpose).
 			// It names commands rather than a file. Telling a user to author a
 			// context document was the only advice available when nothing in
-			// the shell could write one; wso2 login and wso2 context now can,
+			// the shell could write one; choreo login and choreo context now can,
 			// and this is the first refusal a user on a clean machine meets.
 			WithRecovery(g.unselected)
 	case contexts.KindClientCredentials, contexts.MethodDevelopmentCredential:
@@ -84,12 +84,12 @@ func (g kindGate) check(selected contexts.Selection) error {
 	}
 }
 
-// loginKindGate refuses an identity wso2 login cannot establish a session for.
+// loginKindGate refuses an identity choreo login cannot establish a session for.
 var loginKindGate = kindGate{
 	command: "login",
-	unselected: "Run wso2 context use <name> to select a context that is already configured " +
-		"(wso2 context list shows them), wso2 context apply -f <file> to set one up from a shared " +
-		"file, or wso2 login --url <issuer> --client-id <id> to create one as you log in.",
+	unselected: "Run choreo context use <name> to select a context that is already configured " +
+		"(choreo context list shows them), choreo context apply -f <file> to set one up from a shared " +
+		"file, or choreo login --url <issuer> --client-id <id> to create one as you log in.",
 	purpose: "to log in to",
 	inline: func(contextName string) problem.Problem {
 		return problem.New(problem.CategoryAuthPolicy, "auth.login_not_required",
@@ -98,16 +98,16 @@ var loginKindGate = kindGate{
 	},
 }
 
-// logoutKindGate refuses an identity wso2 logout has no session to end for.
+// logoutKindGate refuses an identity choreo logout has no session to end for.
 //
 // inline is nil, unlike loginKindGate's: a client-credentials account holds
-// no session for wso2 login to refuse establishing, but wso2 logout still has
+// no session for choreo login to refuse establishing, but choreo logout still has
 // something to report for one — an empty, no-op end of session — so it is not
 // refused at all. See logout's own doc comment.
 var logoutKindGate = kindGate{
 	command: "logout",
-	unselected: "Run wso2 context use <name> to select a configured context, or wso2 context " +
-		"list to see what is configured. Nothing holds a session until wso2 login has " +
+	unselected: "Run choreo context use <name> to select a configured context, or choreo context " +
+		"list to see what is configured. Nothing holds a session until choreo login has " +
 		"established one.",
 	purpose: "to log out of",
 }

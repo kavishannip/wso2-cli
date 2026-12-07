@@ -22,7 +22,7 @@
 // version 1 shape, which the shell reads and refuses to write, so Install is
 // what keeps the compatibility read exercised. It remains test infrastructure:
 // it requires an explicit state root and refuses to write into a developer's
-// real WSO2 state, which is the guard contexts.Save does not carry because
+// real Choreo state, which is the guard contexts.Save does not carry because
 // production writing into the real state root is its job.
 package fixture
 

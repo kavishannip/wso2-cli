@@ -39,7 +39,7 @@ const (
 )
 
 // twoAudienceDoc is a ThunderID context whose two direct products are bound to
-// different resource servers, as WSO2 Cloud's products are.
+// different resource servers, as Choreo Cloud's products are.
 func twoAudienceDoc(issuerURL string) contexts.Document {
 	document := browserDoc(issuerURL)
 	document.Contexts[0].Login.Provider = contexts.ProviderThunder

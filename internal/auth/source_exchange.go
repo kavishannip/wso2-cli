@@ -215,7 +215,7 @@ func (s exchangeSource) refusedExchange(err error) error {
 	return denial("auth.exchange_unavailable",
 		fmt.Sprintf("the identity provider refused to exchange this session for access to the %q product",
 			s.namespace),
-		fmt.Sprintf("Run wso2 login to establish the session again. If the refusal persists, the %q "+
+		fmt.Sprintf("Run choreo login to establish the session again. If the refusal persists, the %q "+
 			"application at %s is not registered to exchange for %q.",
 			s.login.clientID, s.login.issuer, s.audience))
 }

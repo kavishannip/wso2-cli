@@ -31,13 +31,13 @@ const debugStarted = "the shell started"
 func TestWSO2DebugTurnsDiagnosticsOn(t *testing.T) {
 	for _, value := range []string{"1", "true", "yes"} {
 		t.Run(value, func(t *testing.T) {
-			t.Setenv("WSO2_DEBUG", value)
+			t.Setenv("CHOREO_DEBUG", value)
 			shell, _, errOut := newShell(t)
 			if code := shell.Run([]string{"version"}); code != exit.OK {
 				t.Fatalf("version failed: exit %d, stderr %s", code, errOut)
 			}
 			if !strings.Contains(errOut.String(), debugStarted) {
-				t.Fatalf("WSO2_DEBUG=%s wrote no diagnostics:\n%s", value, errOut)
+				t.Fatalf("CHOREO_DEBUG=%s wrote no diagnostics:\n%s", value, errOut)
 			}
 		})
 	}
@@ -46,13 +46,13 @@ func TestWSO2DebugTurnsDiagnosticsOn(t *testing.T) {
 func TestWSO2DebugOffSpellingsWriteNothing(t *testing.T) {
 	for _, value := range []string{"", "0", "false", "FALSE"} {
 		t.Run(value, func(t *testing.T) {
-			t.Setenv("WSO2_DEBUG", value)
+			t.Setenv("CHOREO_DEBUG", value)
 			shell, _, errOut := newShell(t)
 			if code := shell.Run([]string{"version"}); code != exit.OK {
 				t.Fatalf("version failed: exit %d, stderr %s", code, errOut)
 			}
 			if errOut.Len() != 0 {
-				t.Fatalf("WSO2_DEBUG=%q wrote diagnostics:\n%s", value, errOut)
+				t.Fatalf("CHOREO_DEBUG=%q wrote diagnostics:\n%s", value, errOut)
 			}
 		})
 	}
@@ -66,26 +66,26 @@ func TestAnExplicitVerboseFalseBeatsWSO2Debug(t *testing.T) {
 		"after the command":  {"version", "--verbose=false"},
 	} {
 		t.Run(name, func(t *testing.T) {
-			t.Setenv("WSO2_DEBUG", "1")
+			t.Setenv("CHOREO_DEBUG", "1")
 			shell, _, errOut := newShell(t)
 			if code := shell.Run(args); code != exit.OK {
 				t.Fatalf("version failed: exit %d, stderr %s", code, errOut)
 			}
 			if strings.Contains(errOut.String(), debugStarted) {
-				t.Fatalf("%v still wrote diagnostics under WSO2_DEBUG=1:\n%s", args, errOut)
+				t.Fatalf("%v still wrote diagnostics under CHOREO_DEBUG=1:\n%s", args, errOut)
 			}
 		})
 	}
 }
 
 func TestWSO2DebugReachesTheProductNamespacePath(t *testing.T) {
-	t.Setenv("WSO2_DEBUG", "1")
+	t.Setenv("CHOREO_DEBUG", "1")
 	shell, _, errOut := newShell(t)
 	installFixture(t, shell, fixture.Module{Namespace: "reference", Version: "0.1.0"})
 	shell.Run([]string{"reference", "status"})
 	for _, expected := range []string{debugStarted, "resolved a product namespace"} {
 		if !strings.Contains(errOut.String(), expected) {
-			t.Fatalf("WSO2_DEBUG=1 wso2 reference status is missing %q in:\n%s", expected, errOut)
+			t.Fatalf("CHOREO_DEBUG=1 choreo reference status is missing %q in:\n%s", expected, errOut)
 		}
 	}
 }
@@ -97,12 +97,12 @@ func TestAnExplicitVerboseFalseBeatsWSO2DebugOnTheProductNamespacePath(t *testin
 		"after the namespace, a shell flag before it": {"--output", "json", "reference", "status", "--verbose=false"},
 	} {
 		t.Run(name, func(t *testing.T) {
-			t.Setenv("WSO2_DEBUG", "1")
+			t.Setenv("CHOREO_DEBUG", "1")
 			shell, _, errOut := newShell(t)
 			installFixture(t, shell, fixture.Module{Namespace: "reference", Version: "0.1.0"})
 			shell.Run(args)
 			if strings.Contains(errOut.String(), debugStarted) {
-				t.Fatalf("%v still wrote diagnostics under WSO2_DEBUG=1:\n%s", args, errOut)
+				t.Fatalf("%v still wrote diagnostics under CHOREO_DEBUG=1:\n%s", args, errOut)
 			}
 		})
 	}
@@ -129,22 +129,22 @@ func moduleEnvironment(t *testing.T, args ...string) string {
 
 func TestAModuleIsToldDiagnosticsAreOn(t *testing.T) {
 	t.Run("--verbose", func(t *testing.T) {
-		t.Setenv("WSO2_DEBUG", "")
-		if environment := moduleEnvironment(t, "--verbose"); !strings.Contains(environment, "WSO2_DEBUG=1\n") {
-			t.Fatalf("--verbose did not reach the module as WSO2_DEBUG=1:\n%s", environment)
+		t.Setenv("CHOREO_DEBUG", "")
+		if environment := moduleEnvironment(t, "--verbose"); !strings.Contains(environment, "CHOREO_DEBUG=1\n") {
+			t.Fatalf("--verbose did not reach the module as CHOREO_DEBUG=1:\n%s", environment)
 		}
 	})
-	t.Run("WSO2_DEBUG", func(t *testing.T) {
-		t.Setenv("WSO2_DEBUG", "yes")
-		if environment := moduleEnvironment(t); !strings.Contains(environment, "WSO2_DEBUG=1\n") {
-			t.Fatalf("WSO2_DEBUG did not reach the module as WSO2_DEBUG=1:\n%s", environment)
+	t.Run("CHOREO_DEBUG", func(t *testing.T) {
+		t.Setenv("CHOREO_DEBUG", "yes")
+		if environment := moduleEnvironment(t); !strings.Contains(environment, "CHOREO_DEBUG=1\n") {
+			t.Fatalf("CHOREO_DEBUG did not reach the module as CHOREO_DEBUG=1:\n%s", environment)
 		}
 	})
 }
 
 func TestAModuleIsNotToldWhenDiagnosticsAreOff(t *testing.T) {
-	t.Setenv("WSO2_DEBUG", "1")
-	if environment := moduleEnvironment(t, "--verbose=false"); strings.Contains(environment, "WSO2_DEBUG") {
+	t.Setenv("CHOREO_DEBUG", "1")
+	if environment := moduleEnvironment(t, "--verbose=false"); strings.Contains(environment, "CHOREO_DEBUG") {
 		t.Fatalf("a module was told about diagnostics the user switched off:\n%s", environment)
 	}
 }
@@ -152,7 +152,7 @@ func TestAModuleIsNotToldWhenDiagnosticsAreOff(t *testing.T) {
 // A module's diagnostics are its share of what --verbose shows, so the limit
 // that keeps a chatty module from flooding an ordinary run is raised under it.
 func TestAModuleKeepsMoreDiagnosticsUnderVerbose(t *testing.T) {
-	t.Setenv("WSO2_DEBUG", "")
+	t.Setenv("CHOREO_DEBUG", "")
 	chatty := "#!/bin/sh\ni=0\nwhile [ $i -lt 400 ]; do echo \"line $i of a module diagnostic\" >&2; i=$((i+1)); done\nexit 0\n"
 	for _, verbose := range []bool{false, true} {
 		shell, _, errOut := newShell(t)
@@ -173,7 +173,7 @@ func TestAModuleKeepsMoreDiagnosticsUnderVerbose(t *testing.T) {
 // The last --verbose on the line wins, as pflag decides for a flag written
 // twice before the command.
 func TestAVerboseFalseAfterTheNamespaceBeatsOneBeforeIt(t *testing.T) {
-	t.Setenv("WSO2_DEBUG", "")
+	t.Setenv("CHOREO_DEBUG", "")
 	recorded := filepath.Join(t.TempDir(), "environment")
 	shell, _, errOut := newShell(t)
 	installFixture(t, shell, fixture.Module{Namespace: "reference", Version: "0.1.0",
@@ -183,7 +183,7 @@ func TestAVerboseFalseAfterTheNamespaceBeatsOneBeforeIt(t *testing.T) {
 		t.Fatalf("diagnostics were written:\n%s", errOut)
 	}
 	environment, _ := os.ReadFile(recorded)
-	if strings.Contains(string(environment), "WSO2_DEBUG") {
+	if strings.Contains(string(environment), "CHOREO_DEBUG") {
 		t.Fatalf("the module was told diagnostics are on:\n%s", environment)
 	}
 }

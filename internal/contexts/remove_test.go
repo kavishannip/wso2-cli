@@ -199,7 +199,7 @@ func TestDeletingAContextLeavesEverySessionItHeldUnreached(t *testing.T) {
 func TestAClientCredentialsAccountLeavesNoSessionUnreached(t *testing.T) {
 	identity := contexts.Context{Name: "ci", Type: "cloud",
 		Login: contexts.Login{Kind: contexts.KindClientCredentials, Issuer: "https://is.example",
-			ClientID: "ci", ClientSecretVariable: "WSO2_CI_SECRET"},
+			ClientID: "ci", ClientSecretVariable: "CHOREO_CI_SECRET"},
 		Products: map[string]contexts.Product{
 			"api": {Endpoint: "https://api.example", Scopes: []string{"api:read"}},
 		}}

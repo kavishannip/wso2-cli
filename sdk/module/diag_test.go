@@ -55,7 +55,7 @@ func runLogging(t *testing.T, mode module.OutputMode) string {
 func TestAHandlerLogsNothingUnlessTheShellAskedForDiagnostics(t *testing.T) {
 	t.Setenv(diag.EnvVar, "")
 	if logged := runLogging(t, module.OutputModeTable); logged != "" {
-		t.Fatalf("a handler logged without WSO2_DEBUG:\n%s", logged)
+		t.Fatalf("a handler logged without CHOREO_DEBUG:\n%s", logged)
 	}
 }
 

@@ -76,7 +76,7 @@ func sessionEstablisherDoc(loginIssuer string) contexts.Document {
 // and TestAProductWithNoSessionUnderNoInputStillSaysSessionRequired for the two
 // refusals this marker turns into.
 func TestTheSessionEstablisherRefusesUnderNoInput(t *testing.T) {
-	t.Setenv("WSO2_NO_INPUT", "1")
+	t.Setenv("CHOREO_NO_INPUT", "1")
 	errOut := &bytes.Buffer{}
 	shell := Shell{
 		StateRoot: t.TempDir(),
@@ -98,7 +98,7 @@ func TestTheSessionEstablisherRefusesUnderNoInput(t *testing.T) {
 		t.Fatalf("control = %q, want %s", unavailable.Control, NoInputEnvVar)
 	}
 	// The flag, written on the product line, is named as the control instead.
-	t.Setenv("WSO2_NO_INPUT", "")
+	t.Setenv("CHOREO_NO_INPUT", "")
 	err = shell.sessionEstablisher(contexts.Selection{}, "iam", true)(contexts.ProductAccess{Namespace: "iam"})
 	if !errors.As(err, &unavailable) || unavailable.Control != "--no-input" {
 		t.Fatalf("under the flag: %v", err)
@@ -109,7 +109,7 @@ func TestTheSessionEstablisherRefusesUnderNoInput(t *testing.T) {
 }
 
 func TestTheSessionEstablisherAnnouncesThenAuthorizesTheProduct(t *testing.T) {
-	t.Setenv("WSO2_NO_INPUT", "")
+	t.Setenv("CHOREO_NO_INPUT", "")
 	keyring.MockInit()
 	login := fakeissuer.New(t, fakeissuer.Options{RequireResource: true})
 

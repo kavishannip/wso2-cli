@@ -37,12 +37,12 @@ set -eu
 repo_root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 cd "$repo_root"
 
-# No acceptance run may read or write the developer's real WSO2 state. Every
+# No acceptance run may read or write the developer's real Choreo state. Every
 # test roots the shell in its own temporary directory, and this is the second
-# lock on that: an ambient WSO2_HOME cannot reach the runs, and a run that
-# somehow ignored its own root would land here rather than in ~/.wso2.
+# lock on that: an ambient CHOREO_HOME cannot reach the runs, and a run that
+# somehow ignored its own root would land here rather than in ~/.choreo.
 #
-# Every other WSO2_ variable is cleared for the same reason. The credential the
+# Every other CHOREO_ variable is cleared for the same reason. The credential the
 # proof uses is supplied by the harness under a name it owns, so an ambient one
 # can only make a run pass for a reason the gate did not intend.
 isolated_state=$(mktemp -d 2>/dev/null || mktemp -d -t wso2-acceptance)
@@ -51,11 +51,11 @@ isolated_state=$(mktemp -d 2>/dev/null || mktemp -d -t wso2-acceptance)
 # this script would be the first thing to hide that.
 build_output=$(mktemp -d 2>/dev/null || mktemp -d -t wso2-acceptance-build)
 trap 'rm -rf "$isolated_state" "$build_output"' EXIT INT TERM
-for variable in $(env | sed -n 's/^\(WSO2_[A-Za-z0-9_]*\)=.*/\1/p'); do
+for variable in $(env | sed -n 's/^\(CHOREO_[A-Za-z0-9_]*\)=.*/\1/p'); do
 	unset "$variable"
 done
-WSO2_HOME="$isolated_state"
-export WSO2_HOME
+CHOREO_HOME="$isolated_state"
+export CHOREO_HOME
 
 # Every go test run below names its timeout rather than inheriting go test's
 # default of ten minutes per package binary. The acceptance package alone takes

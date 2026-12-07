@@ -119,13 +119,13 @@ func TestAMissingSiblingSessionWithNoWayToEstablishItIsRefused(t *testing.T) {
 	if !errors.As(err, &denial) || denial.Problem.Code != "auth.session_required" {
 		t.Fatalf("got %v, want auth.session_required", err)
 	}
-	if !containsText(denial.Problem.Recovery, "wso2 login --only scim") {
+	if !containsText(denial.Problem.Recovery, "choreo login --only scim") {
 		t.Fatalf("recovery %q does not name the login to run", denial.Problem.Recovery)
 	}
 }
 
 func TestAMissingLoginSessionIsNeverEstablishedByTheBroker(t *testing.T) {
-	// The bare login session is wso2 login's to establish; the broker only
+	// The bare login session is choreo login's to establish; the broker only
 	// fills in a product's own session beside an existing login.
 	keyring.MockInit()
 	deployment := thunderLikeDeployment(t, false)
@@ -213,7 +213,7 @@ func TestALoginProductDriftIsRefused(t *testing.T) {
 	if !errors.As(err, &denial) || denial.Problem.Code != "auth.login_required" {
 		t.Fatalf("got %v, want auth.login_required", err)
 	}
-	if !containsText(denial.Problem.Recovery, "wso2 login --only apim") {
+	if !containsText(denial.Problem.Recovery, "choreo login --only apim") {
 		t.Fatalf("recovery %q does not name the login to run", denial.Problem.Recovery)
 	}
 	if stored, loadErr := store.Load(sessionRef); loadErr != nil || stored.RefreshToken != deployment.seeded {
@@ -362,7 +362,7 @@ func TestAReauthorizationThatStillCannotServeIsRefusedOnce(t *testing.T) {
 	// protocol did: the user is not authorized for the product.
 	if !containsText(denial.Problem.Message, "not authorized for the product") ||
 		!containsText(denial.Problem.Recovery, "map this user's group to a role that carries apim:api_view") ||
-		!containsText(denial.Problem.Recovery, "wso2 login --only apim") {
+		!containsText(denial.Problem.Recovery, "choreo login --only apim") {
 		t.Fatalf("refusal reads: %s / %s", denial.Problem.Message, denial.Problem.Recovery)
 	}
 }
@@ -387,7 +387,7 @@ func TestARequestWithNoScopesMeansTheProductsRecordedScopes(t *testing.T) {
 // state the shell used to misreport: a session is stored for the product, the
 // issuer will not renew it to what the module asked for, and the invocation
 // may not open a browser to authorize the product again. Saying the product
-// "has no session under this identity yet" was false on its face — wso2 whoami
+// "has no session under this identity yet" was false on its face — choreo whoami
 // showed the session at the same moment — and its recovery, another login, is
 // exactly what the invocation had just refused to do.
 func TestASessionThatCannotServeUnderNoInputSaysRenewalNeedsABrowser(t *testing.T) {
@@ -415,7 +415,7 @@ func TestASessionThatCannotServeUnderNoInputSaysRenewalNeedsABrowser(t *testing.
 	// Both causes are named, because the shell cannot tell them apart from
 	// here: another login may fix it, and if it does not, nothing the reader
 	// runs will — an administrator has to.
-	if !containsText(denial.Problem.Recovery, "wso2 login --only apim") ||
+	if !containsText(denial.Problem.Recovery, "choreo login --only apim") ||
 		!containsText(denial.Problem.Recovery, product.URL) ||
 		!containsText(denial.Problem.Recovery, "apim:api_view") {
 		t.Fatalf("the recovery does not name the login, the issuer and the permissions: %s",
@@ -433,7 +433,7 @@ func TestAProductWithNoSessionUnderNoInputStillSaysSessionRequired(t *testing.T)
 	deployment := thunderLikeDeployment(t, false)
 	broker := siblingBroker(t, deployment)
 	broker.EstablishSession = func(contexts.ProductAccess) error {
-		return auth.BrowserUnavailable{Control: "WSO2_NO_INPUT"}
+		return auth.BrowserUnavailable{Control: "CHOREO_NO_INPUT"}
 	}
 
 	_, err := broker.Acquire(auth.Request{Audience: siblingAudience, Scopes: []string{siblingScope}})
@@ -442,8 +442,8 @@ func TestAProductWithNoSessionUnderNoInputStillSaysSessionRequired(t *testing.T)
 	if !errors.As(err, &denial) || denial.Problem.Code != "auth.session_required" {
 		t.Fatalf("got %v, want auth.session_required", err)
 	}
-	if !containsText(denial.Guidance, "wso2 login --only scim") ||
-		!containsText(denial.Guidance, "WSO2_NO_INPUT") {
+	if !containsText(denial.Guidance, "choreo login --only scim") ||
+		!containsText(denial.Guidance, "CHOREO_NO_INPUT") {
 		t.Fatalf("the guidance does not name the login and the control: %s", denial.Guidance)
 	}
 }
@@ -490,10 +490,10 @@ func TestAResourceBoundRefusalToNarrowNamesTheRoleAndTheReLogin(t *testing.T) {
 		}
 	}
 	for _, want := range []string{
-		"wso2 iam role create <role> --resource-server <name> --permission reference:status:read --assign-user <username>",
-		"wso2 iam role assign <role> --user <username>",
-		"wso2 logout --context reference-cloud",
-		"wso2 login --context reference-cloud",
+		"choreo iam role create <role> --resource-server <name> --permission reference:status:read --assign-user <username>",
+		"choreo iam role assign <role> --user <username>",
+		"choreo logout --context reference-cloud",
+		"choreo login --context reference-cloud",
 	} {
 		if !containsText(refusal.Problem.Recovery, want) {
 			t.Errorf("recovery %q does not say %q", refusal.Problem.Recovery, want)
@@ -523,7 +523,7 @@ func TestAResourceBoundTokenWithNoPermissionsNamesWhatWasAskedFor(t *testing.T) 
 			t.Errorf("message %q does not say %q", refusal.Problem.Message, want)
 		}
 	}
-	if !containsText(refusal.Problem.Recovery, "wso2 logout --context reference-cloud") {
+	if !containsText(refusal.Problem.Recovery, "choreo logout --context reference-cloud") {
 		t.Errorf("recovery %q does not say how to re-establish the session", refusal.Problem.Recovery)
 	}
 }
@@ -564,7 +564,7 @@ func TestAResourceBoundTokenWithASubsetNamesBothSides(t *testing.T) {
 	}
 }
 
-// A product beside the login one is re-established with wso2 login --only,
+// A product beside the login one is re-established with choreo login --only,
 // and the second refusal after that says so in the resource-bound terms.
 func TestAResourceBoundSiblingRefusalPointsAtLoginOnly(t *testing.T) {
 	deployment, _ := thunderBroker(t, fakeissuer.Options{RefreshScopeMode: "reject"}, []string{readScope, writeScope})
@@ -589,13 +589,13 @@ func TestAResourceBoundSiblingRefusalPointsAtLoginOnly(t *testing.T) {
 	}
 	for _, want := range []string{
 		`"https://localhost:8090/mcp"`, "--permission system --assign-user <username>",
-		"wso2 login --only scim --context " + broker.Selection.Context.Name,
+		"choreo login --only scim --context " + broker.Selection.Context.Name,
 	} {
 		if !containsText(refusal.Problem.Recovery, want) {
 			t.Errorf("recovery %q does not say %q", refusal.Problem.Recovery, want)
 		}
 	}
-	if containsText(refusal.Problem.Recovery, "wso2 logout") {
+	if containsText(refusal.Problem.Recovery, "choreo logout") {
 		t.Errorf("recovery %q tells a sibling product to log the whole context out", refusal.Problem.Recovery)
 	}
 }

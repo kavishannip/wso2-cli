@@ -56,9 +56,9 @@ func StdinIsTerminal() bool {
 // convention, not this repository's own, and a user who sets it expects the
 // documented behaviour rather than a variant this shell invented.
 //
-// This is deliberately inconsistent with WSO2_NO_INPUT, which IS an
-// emptiness test (WSO2_NO_INPUT= and WSO2_NO_INPUT=0 both mean "no input").
-// That difference is not an oversight: WSO2_NO_INPUT is this repository's
+// This is deliberately inconsistent with CHOREO_NO_INPUT, which IS an
+// emptiness test (CHOREO_NO_INPUT= and CHOREO_NO_INPUT=0 both mean "no input").
+// That difference is not an oversight: CHOREO_NO_INPUT is this repository's
 // own variable and this repository's own rule to set, while NO_COLOR is
 // not ours to redefine.
 //

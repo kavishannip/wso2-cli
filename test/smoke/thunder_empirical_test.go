@@ -63,8 +63,8 @@ func TestThunderEmpirical(t *testing.T) {
 			"set %s=%s to run them", smoke.ProviderVar, contexts.ProviderThunder)
 	}
 
-	t.Setenv("WSO2_CONTEXT", "")
-	t.Setenv("WSO2_NO_INPUT", "")
+	t.Setenv("CHOREO_CONTEXT", "")
+	t.Setenv("CHOREO_NO_INPUT", "")
 
 	t.Run("indicator-required", func(t *testing.T) { experimentIndicatorRequired(t, config) })
 	t.Run("resource-narrowing", func(t *testing.T) { experimentResourceNarrowing(t, config) })
@@ -117,7 +117,7 @@ func experimentIndicatorRequired(t *testing.T, config smoke.Config) {
 // asked, on a session established the way this product requires.
 //
 // It signs in for every configured permission, naming the product's resource,
-// stores the session exactly as `wso2 login` would, and then asks the broker
+// stores the session exactly as `choreo login` would, and then asks the broker
 // for one permission out of the set. The broker's own verification decides the
 // verdict: it proves the issued token carries exactly the permissions asked for
 // and is bound to the audience asked for, and refuses when it cannot. So a

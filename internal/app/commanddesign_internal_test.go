@@ -90,29 +90,29 @@ var flagSynonyms = [][]string{
 // entry that stops matching a finding fails too, so the list only shrinks.
 var predatesTheGuide = map[string]bool{
 	// Cobra generates these, named after the shell they complete.
-	"rule 3: wso2 completion bash":       true,
-	"rule 3: wso2 completion fish":       true,
-	"rule 3: wso2 completion powershell": true,
-	"rule 3: wso2 completion zsh":        true,
+	"rule 3: choreo completion bash":       true,
+	"rule 3: choreo completion fish":       true,
+	"rule 3: choreo completion powershell": true,
+	"rule 3: choreo completion zsh":        true,
 
 	// Rejected verbs: get, set, edit, add, remove.
-	"rule 3: wso2 config get":             true,
-	"rule 3: wso2 config set":             true,
-	"rule 3: wso2 context edit":           true,
-	"rule 3: wso2 context product add":    true,
-	"rule 3: wso2 context product remove": true,
-	"rule 3: wso2 product remove":         true,
+	"rule 3: choreo config get":             true,
+	"rule 3: choreo config set":             true,
+	"rule 3: choreo context edit":           true,
+	"rule 3: choreo context product add":    true,
+	"rule 3: choreo context product remove": true,
+	"rule 3: choreo product remove":         true,
 
 	// Actions that are nouns or verbs outside the table.
-	"rule 3: wso2 config unset":    true,
-	"rule 3: wso2 context current": true,
-	"rule 3: wso2 doctor":          true,
-	"rule 3: wso2 help":            true,
-	"rule 3: wso2 org current":     true,
-	"rule 3: wso2 project current": true,
-	"rule 3: wso2 version":         true,
-	"rule 3: wso2 whoami":          true,
-	"rule 3: wso2 example whoami":  true,
+	"rule 3: choreo config unset":    true,
+	"rule 3: choreo context current": true,
+	"rule 3: choreo doctor":          true,
+	"rule 3: choreo help":            true,
+	"rule 3: choreo org current":     true,
+	"rule 3: choreo project current": true,
+	"rule 3: choreo version":         true,
+	"rule 3: choreo whoami":          true,
+	"rule 3: choreo example whoami":  true,
 
 	// context create --use selects the new context; context apply --use
 	// names the one to select.
@@ -133,7 +133,7 @@ type designedCommand struct {
 }
 
 func (c designedCommand) name() string {
-	words := []string{"wso2"}
+	words := []string{"choreo"}
 	if c.namespace != "" {
 		words = append(words, c.namespace)
 	}
@@ -260,25 +260,25 @@ func TestTheCommandDesignCheckCatchesEachRule(t *testing.T) {
 
 	findings := surface.findings()
 	for _, want := range []string{
-		"shape: wso2 login",
-		"rule 3: wso2 acme widget get",
-		"rule 3: wso2 acme widget get-token",
-		"rule 3: wso2 acme widget fetch",
-		"rule 3: wso2 acme widget archive",
-		"rule 3: wso2 acme widget show alias describe",
-		"rule 3: wso2 acme widget show alias fetch",
-		"rule 3: wso2 acme widget get-status",
-		"rule 3: wso2 acme widget get-status history",
+		"shape: choreo login",
+		"rule 3: choreo acme widget get",
+		"rule 3: choreo acme widget get-token",
+		"rule 3: choreo acme widget fetch",
+		"rule 3: choreo acme widget archive",
+		"rule 3: choreo acme widget show alias describe",
+		"rule 3: choreo acme widget show alias fetch",
+		"rule 3: choreo acme widget get-status",
+		"rule 3: choreo acme widget get-status history",
 		"rule 5 type: --verbosity (bool, count)",
-		"rule 4: wso2 acme acme-gadget list",
-		"rule 5 spelling: wso2 acme widget list --projectId",
-		"rule 5 reserved: wso2 acme widget list --output",
+		"rule 4: choreo acme acme-gadget list",
+		"rule 5 spelling: choreo acme widget list --projectId",
+		"rule 5 reserved: choreo acme widget list --output",
 		"rule 5 type: --project (bool, string)",
 		"rule 5 synonyms: --force, --yes",
-		"rule 6: wso2 acme widget list --api-key",
-		"rule 7: wso2 acme widget delete",
-		"rule 10: wso2 acme widget list",
-		"rule 10: wso2 acme widget show",
+		"rule 6: choreo acme widget list --api-key",
+		"rule 7: choreo acme widget delete",
+		"rule 10: choreo acme widget list",
+		"rule 10: choreo acme widget show",
 	} {
 		if _, found := findings[want]; !found {
 			t.Errorf("no finding %q", want)
@@ -298,7 +298,7 @@ func (s designSurface) findings() map[string]string {
 
 	for _, namespace := range s.namespaces {
 		if s.shellNames[namespace] {
-			add("shape: wso2 "+namespace, fmt.Sprintf("wso2 %s: a product namespace is never a shell command name", namespace))
+			add("shape: choreo "+namespace, fmt.Sprintf("choreo %s: a product namespace is never a shell command name", namespace))
 		}
 	}
 	for _, command := range s.commands {

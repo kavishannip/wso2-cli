@@ -40,7 +40,7 @@ const DefaultOrigin = "https://wso2.github.io/wso2-cli"
 // OriginEnvVar overrides the catalog origin. It exists so the acceptance suite
 // can drive the shell against a local origin serving a generated catalog; no
 // test may ever reach the real one.
-const OriginEnvVar = "WSO2_CLI_CATALOG_ORIGIN"
+const OriginEnvVar = "CHOREO_CLI_CATALOG_ORIGIN"
 
 // The read limits. A catalog document is small by construction, and an archive
 // is bounded so a hostile or broken origin cannot make the shell read forever.
@@ -66,7 +66,7 @@ const (
 // The precedence is three layers, outermost first: OriginEnvVar, which the
 // acceptance suite sets so no test ever reaches the real origin and which a
 // saved preference must never be able to override; the "catalog-origin"
-// preference (wso2 config set catalog-origin <url>); and DefaultOrigin. A
+// preference (choreo config set catalog-origin <url>); and DefaultOrigin. A
 // preferences document this shell cannot read falls back to no override
 // configured, silently as far as this function is concerned — see
 // preferences.Load and output.ColorEnabled's doc comment for why that
@@ -79,7 +79,7 @@ func Origin(stateRoot string) string {
 // OriginConfigured reports whether the origin Origin would return came from
 // the "catalog-origin" preference — not the environment variable, and not the
 // built-in default. A failure to reach a preference-chosen origin is a
-// different problem from a network outage: the fix is wso2 config, not the
+// different problem from a network outage: the fix is choreo config, not the
 // network, and the client uses this fact to say so (see originUnreachable).
 func OriginConfigured(stateRoot string) bool {
 	_, configured := resolveOrigin(stateRoot)
@@ -365,7 +365,7 @@ func reachedCategory(answered bool) problem.Category {
 // It never mentions the "catalog-origin" preference, whatever OriginConfigured
 // says: the catalog answered — that is where the artifact URL came from — and
 // the preference does not govern where an artifact lives, so pointing a user
-// at wso2 config would send them to a knob that cannot turn this (review on
+// at choreo config would send them to a knob that cannot turn this (review on
 // #161).
 func (c Client) artifactUnreachable(target, detail string, answered bool) problem.Problem {
 	recovery := "Check network access to the artifact's host and try again. " +
@@ -395,8 +395,8 @@ func (c Client) originUnreachable(target, detail string, answered bool) problem.
 	}
 	if c.OriginConfigured {
 		recovery = "The catalog origin is set by the \"catalog-origin\" preference; " +
-			"run wso2 config unset catalog-origin to restore the default, or " +
-			"wso2 config set catalog-origin <url> to change it."
+			"run choreo config unset catalog-origin to restore the default, or " +
+			"choreo config set catalog-origin <url> to change it."
 	}
 	return problem.New(reachedCategory(answered), "catalog.origin_unreachable",
 		fmt.Sprintf("the module catalog at %s could not be read: %s", target, detail)).
@@ -413,5 +413,5 @@ func schemaUnsupported(published string, schemaVersion int) problem.Problem {
 	return problem.New(problem.CategoryModuleTrust, "catalog.schema_unsupported",
 		fmt.Sprintf("the module catalog at %s uses schema version %d, and this shell reads version %d",
 			published, schemaVersion, SchemaVersion)).
-		WithRecovery("Update the WSO2 CLI so it reads the published catalog schema.")
+		WithRecovery("Update the Choreo CLI so it reads the published catalog schema.")
 }

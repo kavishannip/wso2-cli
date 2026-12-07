@@ -68,7 +68,7 @@ func lockPath(stateRoot, ref string) string {
 // auth.login_required rather than a new busy code: the stable code list is
 // closed, and the condition is recoverable the same way — by retrying.
 func lockBusy() error {
-	return loginRequired("another WSO2 CLI invocation is updating this session",
+	return loginRequired("another Choreo CLI invocation is updating this session",
 		"Retry the command.")
 }
 
@@ -76,5 +76,5 @@ func lockBusy() error {
 // failure, not contention — without claiming another invocation holds it.
 func lockFailed() error {
 	return loginRequired("the shell could not take the session update lock",
-		"Check that the WSO2 CLI state directory is writable, then retry the command.")
+		"Check that the Choreo CLI state directory is writable, then retry the command.")
 }

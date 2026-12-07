@@ -57,13 +57,13 @@ type Shell struct {
 	// from the environment or the user home directory.
 	StateRoot string
 	// RunLog records every run in the state root's log file (internal/runlog).
-	// cmd/wso2/main.go turns it on; a Shell built in a test leaves it off
+	// cmd/choreo/main.go turns it on; a Shell built in a test leaves it off
 	// unless the test is about the log.
 	RunLog bool
 	// Streams are the user-facing output destinations.
 	Streams output.Streams
 	// Name is the name the shell was invoked as, which every command the
-	// shell suggests is phrased with. cmd/wso2/main.go sets it from the
+	// shell suggests is phrased with. cmd/choreo/main.go sets it from the
 	// process arguments; empty means output.CommandName.
 	Name string
 	// OpenBrowser overrides how an interactive login opens the authorization
@@ -75,7 +75,7 @@ type Shell struct {
 	// Reader is where an interactive prompt reads its answer from. It is the
 	// reader #86 named and login_create.go's resolveClientID pre-committed to:
 	// the shell has streams for what it writes (Streams) and, until this
-	// field, none for what it reads. cmd/wso2/main.go sets it to os.Stdin; a
+	// field, none for what it reads. cmd/choreo/main.go sets it to os.Stdin; a
 	// Shell built directly in a test leaves it nil, which reader() treats the
 	// same as os.Stdin, and a test that wants to answer a prompt without a
 	// real terminal to hand it sets this to something else entirely — see
@@ -94,7 +94,7 @@ type Shell struct {
 	// (catalog.ReleasedIndex); a test sets it to stand in for what a release knew.
 	ReleasedIndex *catalog.Index
 
-	// PlatformURL overrides where WSO2 Cloud's platform service answers. It is
+	// PlatformURL overrides where Choreo Cloud's platform service answers. It is
 	// empty in production, where the context's environment gives it; a test
 	// points it at a local server.
 	PlatformURL string
@@ -122,18 +122,18 @@ type invocationState struct {
 	// runID ties this run's records in the run log together.
 	runID string
 	// runLogErr is why this run's log could not be opened. The run itself
-	// stays silent about it; ws doctor reports it.
+	// stays silent about it; choreo doctor reports it.
 	runLogErr error
 	// runLog is this run's open log, which remembers a write that failed
 	// after it opened.
 	runLog *runlog.File
 	// commandPath is the command this run resolved to, in declared words
-	// only: "wso2 context use", "wso2 apim api list". An argument never
+	// only: "choreo context use", "choreo apim api list". An argument never
 	// becomes part of it, because the run log keeps it on every run.
 	commandPath string
 	// verbose is --verbose written where a shell command parsed it, nil when
 	// it was not written, so a product namespace can tell an explicit
-	// --verbose=false from silence and let only silence defer to WSO2_DEBUG.
+	// --verbose=false from silence and let only silence defer to CHOREO_DEBUG.
 	verbose *bool
 }
 
@@ -169,7 +169,7 @@ func CommandNames() []string {
 func (s Shell) Run(args []string) exit.Code {
 	started := time.Now()
 	// Created before the command tree so that every closure the tree captures
-	// shares this log, and turned on later by --verbose or WSO2_DEBUG. Until
+	// shares this log, and turned on later by --verbose or CHOREO_DEBUG. Until
 	// then it writes nothing to stderr, which is what an invocation without
 	// either must produce.
 	s.log = output.NewLogger()
@@ -237,7 +237,7 @@ func (s Shell) run(args []string) (exit.Code, string) {
 	err := s.dispatch(args)
 	written := false
 	if asJSON && err == nil {
-		// A completion script is sourced as printed, and wso2 config unset
+		// A completion script is sourced as printed, and choreo config unset
 		// output answers in the table mode it leaves in force.
 		if printsCompletionScript(args) || s.requestedMode(args) != output.ModeJSON {
 			_, err = stdout.Write(printed.Bytes())
@@ -280,7 +280,7 @@ func (s Shell) requestedMode(args []string) output.Mode {
 	return s.preferredMode()
 }
 
-// printsCompletionScript reports whether a command line is wso2 completion
+// printsCompletionScript reports whether a command line is choreo completion
 // <shell>, read past any leading flags.
 func printsCompletionScript(args []string) bool {
 	var words []string
@@ -313,13 +313,13 @@ func (s Shell) dispatch(args []string) (err error) {
 	// Fix round 1, F1: dispatchNamespace never enters the Cobra command tree,
 	// so applyShellFlags's diagnostic never ran for it — and that path is the
 	// ordinary case for a product command, not an edge, so R9's "never
-	// silent" promise was broken for every wso2 <namespace> invocation whose
+	// silent" promise was broken for every choreo <namespace> invocation whose
 	// preferences document could not be read. Every one of Cobra's own
 	// commands still runs PersistentPreRunE and would have been covered
 	// either way, whether or not it happened to disable flag parsing — #89
 	// removed the last two that did (module, logout); this is structural
 	// rather than depending on which path a command happens to take, and it
-	// also now covers the bare `wso2` and `--version` cases below, which
+	// also now covers the bare `choreo` and `--version` cases below, which
 	// applyShellFlags never reached either.
 	// A completion request runs on every Tab, so it writes nothing to stderr and
 	// changes nothing on disk. It is answered from the command tree and the
@@ -476,7 +476,7 @@ func (s Shell) identity() (modules.ShellIdentity, error) {
 	shellVersion, err := version.ShellSemver()
 	if err != nil {
 		return modules.ShellIdentity{}, problem.New(problem.CategoryUsage, "shell.version_malformed", err.Error()).
-			WithRecovery("Reinstall the WSO2 CLI from an official release.")
+			WithRecovery("Reinstall the Choreo CLI from an official release.")
 	}
 	return modules.ShellIdentity{
 		Version:          shellVersion,
@@ -517,7 +517,7 @@ func (s Shell) help(root *cobra.Command) error {
 // module answers to. Dispatch and the help command refuse with it alike, so a
 // typo costs the same message whichever way it was asked about.
 func (s Shell) unknownNamespace(root *cobra.Command, namespace string, namespaces []string) error {
-	recovery := "Run wso2 help to see the shell commands, or wso2 version to see the installed products."
+	recovery := "Run choreo help to see the shell commands, or choreo version to see the installed products."
 	if suggestion := suggestionFor(root, namespace, s.installedProducts(namespaces)); suggestion != "" {
 		recovery = suggestion + " " + recovery
 	}
@@ -549,7 +549,7 @@ func (s Shell) installedProducts(namespaces []string) []installedProduct {
 	return products
 }
 
-// helpTopic answers wso2 help and wso2 help <topic>, where a topic is a shell
+// helpTopic answers choreo help and choreo help <topic>, where a topic is a shell
 // command or an installed product namespace.
 //
 // Cobra's own help command answered any topic it did not recognise with the
@@ -558,11 +558,11 @@ func (s Shell) installedProducts(namespaces []string) []installedProduct {
 // question meant nothing, and told a script that a typo had worked. A shell
 // command still renders its own page. An installed namespace renders the
 // module's declared help, the same page invoking it with --help shows, and the
-// words after it walk the declaration so wso2 help <namespace> <subcommand>
+// words after it walk the declaration so choreo help <namespace> <subcommand>
 // answers too. Anything else is refused exactly as dispatch refuses it.
 //
 // With --output json the same topic is rendered as one JSON document from the
-// same trees, with nothing launched: the whole tree for a bare wso2 help, a
+// same trees, with nothing launched: the whole tree for a bare choreo help, a
 // shell command's subtree, or a product's declared tree beneath the command
 // named.
 func (s Shell) helpTopic(help *cobra.Command, args []string) error {
@@ -589,12 +589,12 @@ func (s Shell) helpTopic(help *cobra.Command, args []string) error {
 		// Find stops at the deepest command and hands back what it could not
 		// place. A word left over names no command, and rendering the parent's
 		// page for it would tell a script the typo worked — the same silent
-		// success wso2 help <typo> itself used to report (review on #161).
+		// success choreo help <typo> itself used to report (review on #161).
 		if len(rest) > 0 {
 			resolved := strings.Join(args[:len(args)-len(rest)], " ")
 			return problem.New(problem.CategoryUsage, "shell.unknown_command",
-				fmt.Sprintf("%q is not a wso2 %s subcommand", rest[0], resolved)).
-				WithRecovery(fmt.Sprintf("Run wso2 help %s to see what it accepts.", resolved))
+				fmt.Sprintf("%q is not a choreo %s subcommand", rest[0], resolved)).
+				WithRecovery(fmt.Sprintf("Run choreo help %s to see what it accepts.", resolved))
 		}
 		if asJSON {
 			return s.renderHelpJSON(s.shellCommandHelpDocument(target))

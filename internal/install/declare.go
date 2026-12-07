@@ -56,7 +56,7 @@ const declarationTimeout = 10 * time.Second
 // that cannot declare is not a module whose flags stop being checked.
 func declaredTree(ctx context.Context, namespace, versionDir, executableName string) (
 	commandtree.Tree, error) {
-	answers, err := os.MkdirTemp("", "wso2-declaration-")
+	answers, err := os.MkdirTemp("", "choreo-declaration-")
 	if err != nil {
 		return commandtree.Tree{}, storeFailure("creating a directory for the module declaration", err)
 	}
@@ -79,7 +79,7 @@ func declaredTree(ctx context.Context, namespace, versionDir, executableName str
 	// The environment is built from nothing, and holds less than an ordinary
 	// invocation's: not even the variables under the module's own prefix. This
 	// runs a binary that was downloaded moments ago and runs no command, so the
-	// ambient environment — every WSO2_ variable, every credential a CI runner
+	// ambient environment — every CHOREO_ variable, every credential a CI runner
 	// exports, every secret meant for a command — is precisely what it must not
 	// inherit.
 	command.Env = append(modules.DeclarationEnvironment(), module.CommandTreeEnv+"="+answer)

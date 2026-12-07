@@ -66,7 +66,7 @@ func TestEveryShellCommandAcceptsOutputAndNoInput(t *testing.T) {
 	for _, command := range document.Commands {
 		for _, want := range []string{"output", "no-input"} {
 			if !slices.Contains(names(command.Flags), want) {
-				t.Errorf("ws %s does not accept --%s", strings.Join(command.Path, " "), want)
+				t.Errorf("choreo %s does not accept --%s", strings.Join(command.Path, " "), want)
 			}
 		}
 	}
@@ -81,7 +81,7 @@ func TestNoInputIsAcceptedOnCommandsThatNeverPrompt(t *testing.T) {
 	} {
 		shell, _, _ := newShell(t)
 		if code, _, errOut := run(t, shell, line...); code != exit.OK {
-			t.Errorf("ws %s: exit %d: %s", strings.Join(line, " "), code, errOut)
+			t.Errorf("choreo %s: exit %d: %s", strings.Join(line, " "), code, errOut)
 		}
 	}
 }
@@ -103,7 +103,7 @@ func TestVersionRendersJSON(t *testing.T) {
 		shell, _, _ := newShell(t)
 		code, out, errOut := run(t, shell, line...)
 		if code != exit.OK {
-			t.Fatalf("ws %s: exit %d: %s", strings.Join(line, " "), code, errOut)
+			t.Fatalf("choreo %s: exit %d: %s", strings.Join(line, " "), code, errOut)
 		}
 		var document struct {
 			Shell    string            `json:"shell"`
@@ -112,7 +112,7 @@ func TestVersionRendersJSON(t *testing.T) {
 			Modules  []json.RawMessage `json:"modules"`
 		}
 		if err := json.Unmarshal([]byte(out), &document); err != nil {
-			t.Fatalf("ws %s is not JSON: %v\n%s", strings.Join(line, " "), err, out)
+			t.Fatalf("choreo %s is not JSON: %v\n%s", strings.Join(line, " "), err, out)
 		}
 		if document.Shell == "" || document.Protocol == "" || document.Platform == "" {
 			t.Errorf("the version document leaves a fact out: %s", out)
@@ -173,10 +173,10 @@ func TestACompletionScriptIsPrintedAsItIsUnderOutputJSON(t *testing.T) {
 		shell, _, _ := newShell(t)
 		code, out, errOut := run(t, shell, line...)
 		if code != exit.OK {
-			t.Fatalf("ws %s: exit %d: %s", strings.Join(line, " "), code, errOut)
+			t.Fatalf("choreo %s: exit %d: %s", strings.Join(line, " "), code, errOut)
 		}
 		if !strings.HasPrefix(out, "#compdef") {
-			t.Errorf("ws %s did not print the script a shell sources: %.80s", strings.Join(line, " "), out)
+			t.Errorf("choreo %s did not print the script a shell sources: %.80s", strings.Join(line, " "), out)
 		}
 	}
 }
@@ -201,7 +201,7 @@ func TestAFailureUnderOutputJSONIsAnErrorDocumentOnStandardOutput(t *testing.T) 
 		installLogin(t, shell, oneContextDocument())
 		code, out, errOut := run(t, shell, line...)
 		if code != exit.NotFound {
-			t.Fatalf("ws %s: exit %d: %s", strings.Join(line, " "), code, errOut)
+			t.Fatalf("choreo %s: exit %d: %s", strings.Join(line, " "), code, errOut)
 		}
 		var document struct {
 			Error struct {
@@ -219,7 +219,7 @@ func TestAFailureUnderOutputJSONIsAnErrorDocumentOnStandardOutput(t *testing.T) 
 		if got.Code != "contexts.unknown_context" || got.Category != "not_found" || got.Exit != int(exit.NotFound) {
 			t.Errorf("error = %+v", got)
 		}
-		if len(got.Next) == 0 || got.Next[0] != "wso2 context list" {
+		if len(got.Next) == 0 || got.Next[0] != "choreo context list" {
 			t.Errorf("next = %+v", got.Next)
 		}
 		if !strings.Contains(errOut, "contexts.unknown_context") {
@@ -274,7 +274,7 @@ func TestATableFailureLeavesStandardOutputEmpty(t *testing.T) {
 
 func TestWhoamiJSONCarriesTheNextStepAsCommands(t *testing.T) {
 	keyring.MockInit()
-	t.Setenv("WSO2_CONTEXT", "")
+	t.Setenv("CHOREO_CONTEXT", "")
 	shell, _, _ := newShell(t)
 	installLogin(t, shell, whoamiSeededDocument())
 	code, out, errOut := run(t, shell, "whoami", "-o", "json")
@@ -288,8 +288,8 @@ func TestWhoamiJSONCarriesTheNextStepAsCommands(t *testing.T) {
 	if err := json.Unmarshal([]byte(out), &document); err != nil {
 		t.Fatalf("not JSON: %v\n%s", err, out)
 	}
-	if !slices.Contains(document.Next, "wso2 login") {
-		t.Errorf("next = %q, want wso2 login; recovery %q", document.Next, document.Recovery)
+	if !slices.Contains(document.Next, "choreo login") {
+		t.Errorf("next = %q, want choreo login; recovery %q", document.Next, document.Recovery)
 	}
 }
 
@@ -307,8 +307,8 @@ func TestContextCreateJSONCarriesTheNextStepWithItsNameFilledIn(t *testing.T) {
 	if err := json.Unmarshal([]byte(out), &document); err != nil {
 		t.Fatalf("not JSON: %v\n%s", err, out)
 	}
-	if !slices.Contains(document.Next, "wso2 context use second") {
-		t.Errorf("next = %q, want wso2 context use second", document.Next)
+	if !slices.Contains(document.Next, "choreo context use second") {
+		t.Errorf("next = %q, want choreo context use second", document.Next)
 	}
 }
 
@@ -381,7 +381,7 @@ func TestTheVersionFlagRefusesAnUnknownOutputMode(t *testing.T) {
 	shell, _, _ := newShell(t)
 	code, _, errOut := run(t, shell, "--version", "--output", "xml")
 	if code != exit.Usage || !strings.Contains(errOut, "shell.unknown_output_mode") {
-		t.Errorf("exit %d, want the refusal ws version gives:\n%s", code, errOut)
+		t.Errorf("exit %d, want the refusal choreo version gives:\n%s", code, errOut)
 	}
 }
 
@@ -390,7 +390,7 @@ func TestTheVersionFlagRefusesAnOutputFlagWithNoValue(t *testing.T) {
 		shell, _, _ := newShell(t)
 		code, _, errOut := run(t, shell, "--version", flag)
 		if code != exit.Usage || !strings.Contains(errOut, "shell.flag_needs_value") {
-			t.Errorf("--version %s: exit %d, want the refusal ws version gives:\n%s", flag, code, errOut)
+			t.Errorf("--version %s: exit %d, want the refusal choreo version gives:\n%s", flag, code, errOut)
 		}
 	}
 }

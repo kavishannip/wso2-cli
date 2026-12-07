@@ -1,6 +1,6 @@
 ---
 name: new-product-module
-description: Use when planning or building a WSO2 CLI product module, adding a product namespace, scaffolding a module, writing its spec or tickets, or extending its commands.
+description: Use when planning or building a Choreo CLI product module, adding a product namespace, scaffolding a module, writing its spec or tickets, or extending its commands.
 ---
 
 # New product module
@@ -39,7 +39,7 @@ Write a failing `testkit.Run` test against an `httptest` product stub, then the 
 
 ## 6. Prove it under the real shell
 
-Always `export WSO2_HOME=$(mktemp -d)` before installation. Follow [Run it in a real shell](../../../docs/guides/build-module-quickstart.md#4-run-it-in-a-real-shell) and [Test it](../../../docs/guides/build-module-quickstart.md#5-test-it); `testkit` cannot prove shell capability checks. Reinstall after code or declaration changes.
+Always `export CHOREO_HOME=$(mktemp -d)` before installation. Follow [Run it in a real shell](../../../docs/guides/build-module-quickstart.md#4-run-it-in-a-real-shell) and [Test it](../../../docs/guides/build-module-quickstart.md#5-test-it); `testkit` cannot prove shell capability checks. Reinstall after code or declaration changes.
 
 If installation, launch or access fails, consult [troubleshooting](../../../docs/guides/troubleshoot-module.md) before changing declarations.
 

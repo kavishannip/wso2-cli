@@ -16,11 +16,11 @@
 
 <#
 .SYNOPSIS
-Installs the wso2 shell on Windows.
+Installs the choreo shell on Windows.
 
 .DESCRIPTION
 Downloads the published archive for this machine, verifies it against the
-checksum file published beside it, and installs the binary under the WSO2 state
+checksum file published beside it, and installs the binary under the Choreo state
 root with its directory added to the per-user PATH and tab completion set up in
 the PowerShell profile.
 
@@ -44,14 +44,14 @@ iwr <install url> -useb | iex
 .NOTES
 Environment variables it reads:
 
-  WSO2_HOME                    State root to install into. Default ~\.wso2.
-  WSO2_CLI_PRERELEASE=true     Resolve the newest prerelease, not the newest
+  CHOREO_HOME                    State root to install into. Default ~\.choreo.
+  CHOREO_CLI_PRERELEASE=true     Resolve the newest prerelease, not the newest
                                stable release.
-  WSO2_CLI_NO_PROFILE=1        Install without changing any environment
+  CHOREO_CLI_NO_PROFILE=1        Install without changing any environment
                                variable or setting up tab completion.
-  WSO2_CLI_RELEASE_BASE_URL    Where releases are downloaded from.
-  WSO2_CLI_RELEASE_API_URL
-  WSO2_CLI_POWERSHELL_PROFILE  The PowerShell profile tab completion is set up
+  CHOREO_CLI_RELEASE_BASE_URL    Where releases are downloaded from.
+  CHOREO_CLI_RELEASE_API_URL
+  CHOREO_CLI_POWERSHELL_PROFILE  The PowerShell profile tab completion is set up
                                in, in place of $PROFILE.
 
   The last three are overridden by the tests; users have no reason to set them.
@@ -66,15 +66,15 @@ $ErrorActionPreference = 'Stop'
 # throttles the download itself, badly enough to dominate the transfer time.
 $ProgressPreference = 'SilentlyContinue'
 
-$BlockName = 'wso2 cli'
+$BlockName = 'choreo cli'
 
 function Get-ReleaseBaseUrl {
-    if ($env:WSO2_CLI_RELEASE_BASE_URL) { return $env:WSO2_CLI_RELEASE_BASE_URL }
+    if ($env:CHOREO_CLI_RELEASE_BASE_URL) { return $env:CHOREO_CLI_RELEASE_BASE_URL }
     return 'https://github.com/wso2/wso2-cli/releases'
 }
 
 function Get-ReleaseApiUrl {
-    if ($env:WSO2_CLI_RELEASE_API_URL) { return $env:WSO2_CLI_RELEASE_API_URL }
+    if ($env:CHOREO_CLI_RELEASE_API_URL) { return $env:CHOREO_CLI_RELEASE_API_URL }
     return 'https://api.github.com/repos/wso2/wso2-cli/releases'
 }
 
@@ -116,7 +116,7 @@ function Resolve-Version {
 
     if ($Requested) { return $Requested }
 
-    if ($env:WSO2_CLI_PRERELEASE -eq 'true') {
+    if ($env:CHOREO_CLI_PRERELEASE -eq 'true') {
         $url = Get-ReleaseApiUrl
         try {
             $releases = Invoke-RestMethod -Uri $url -UseBasicParsing
@@ -233,16 +233,16 @@ function Write-ManualPathInstructions {
     param([string] $StateRoot, [string] $BinDir, [string] $Reason)
     Write-Output ''
     Write-Output $Reason
-    Write-Output 'Set these for yourself to run the WSO2 CLI by name:'
+    Write-Output 'Set these for yourself to run the Choreo CLI by name:'
     Write-Output ''
-    Write-Output "    `$env:WSO2_HOME = '$StateRoot'"
+    Write-Output "    `$env:CHOREO_HOME = '$StateRoot'"
     Write-Output "    `$env:Path += ';$BinDir'"
 }
 
 # Get-PowerShellProfile reports the profile to set tab completion up in: the
 # one this PowerShell reads, unless the tests name another.
 function Get-PowerShellProfile {
-    if ($env:WSO2_CLI_POWERSHELL_PROFILE) { return $env:WSO2_CLI_POWERSHELL_PROFILE }
+    if ($env:CHOREO_CLI_POWERSHELL_PROFILE) { return $env:CHOREO_CLI_POWERSHELL_PROFILE }
     return $PROFILE
 }
 
@@ -288,12 +288,12 @@ function Invoke-Install {
     $arch = Resolve-Architecture
     $tag = Resolve-Version -Requested $Requested
 
-    $stateRoot = if ($env:WSO2_HOME) { $env:WSO2_HOME } else { Join-Path $HOME '.wso2' }
+    $stateRoot = if ($env:CHOREO_HOME) { $env:CHOREO_HOME } else { Join-Path $HOME '.choreo' }
     $binDir = Join-Path $stateRoot 'bin'
-    $archiveName = "wso2-cli-$tag-windows-$arch.zip"
+    $archiveName = "choreo-cli-$tag-windows-$arch.zip"
     $url = "$(Get-ReleaseBaseUrl)/download/$tag/$archiveName"
 
-    Write-Output "Installing the WSO2 CLI $tag for windows/$arch."
+    Write-Output "Installing the Choreo CLI $tag for windows/$arch."
 
     # Everything downloaded lands in a directory removed however this script
     # exits, so a failed verification leaves nothing behind to run.
@@ -351,7 +351,7 @@ function Invoke-Install {
         # uninstaller knows what to remove; an install from before the record
         # was named wso2.
         $nameRecord = Join-Path $binDir '.cli-name'
-        $previousName = 'wso2'
+        $previousName = 'choreo'
         if (Test-Path -LiteralPath $nameRecord) {
             $recorded = (Get-Content -LiteralPath $nameRecord -TotalCount 1)
             if ($recorded -and $recorded -notmatch '[\\/]' -and $recorded -notin @('.', '..')) {
@@ -365,22 +365,22 @@ function Invoke-Install {
         }
         Set-Content -LiteralPath $nameRecord -Value $cliName -Encoding ascii
 
-        if ($env:WSO2_CLI_NO_PROFILE) {
+        if ($env:CHOREO_CLI_NO_PROFILE) {
             Write-ManualPathInstructions -StateRoot $stateRoot -BinDir $binDir `
                 -Reason 'Left your environment untouched, as asked.'
             Write-ManualCompletionInstructions -Binary $installed
         } else {
             # The state root is recorded, not just used: an installation under a
-            # non-default WSO2_HOME would otherwise leave the installed shell reading
+            # non-default CHOREO_HOME would otherwise leave the installed shell reading
             # its state from the default root.
-            [Environment]::SetEnvironmentVariable('WSO2_HOME', $stateRoot, 'User')
-            $env:WSO2_HOME = $stateRoot
+            [Environment]::SetEnvironmentVariable('CHOREO_HOME', $stateRoot, 'User')
+            $env:CHOREO_HOME = $stateRoot
             Add-ToUserPath -Directory $binDir
             Add-TabCompletion -Binary $installed -CliName $cliName
         }
 
         Write-Output ''
-        Write-Output "The WSO2 CLI $tag is installed. Run: $cliName --help"
+        Write-Output "The Choreo CLI $tag is installed. Run: $cliName --help"
     } finally {
         Remove-Item -LiteralPath $tempDir -Recurse -Force -ErrorAction SilentlyContinue
     }

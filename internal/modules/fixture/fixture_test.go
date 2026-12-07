@@ -49,7 +49,7 @@ func TestInstallCreatesAnIsolatedStoreWithAReceiptAndActivePointer(t *testing.T)
 		t.Fatal("the installed receipt records no executable digest")
 	}
 
-	executable := filepath.Join(store.VersionDir("reference", "0.1.0"), "wso2-module-reference")
+	executable := filepath.Join(store.VersionDir("reference", "0.1.0"), "choreo-module-reference")
 	digest, err := modules.FileDigest(executable)
 	if err != nil {
 		t.Fatalf("cannot digest the installed executable: %v", err)
@@ -74,22 +74,22 @@ func TestInstallRefusesToTouchRealWSO2UserState(t *testing.T) {
 	}
 
 	for _, root := range []string{
-		filepath.Join(home, ".wso2"),
-		filepath.Join(home, ".wso2", "cli", "modules"),
+		filepath.Join(home, ".choreo"),
+		filepath.Join(home, ".choreo", "cli", "modules"),
 	} {
 		_, err := fixture.Install(root, fixture.Module{Namespace: "reference", Version: "0.1.0"})
 		if err == nil {
 			t.Fatalf("Install accepted the real state path %q", root)
 		}
-		if !strings.Contains(err.Error(), "refusing to install into WSO2 state") {
-			t.Fatalf("Install(%q) returned %v, want a refusal naming real WSO2 state", root, err)
+		if !strings.Contains(err.Error(), "refusing to install into Choreo state") {
+			t.Fatalf("Install(%q) returned %v, want a refusal naming real Choreo state", root, err)
 		}
 	}
 }
 
 func TestInstallRefusesToTouchTheStateRootSelectedByTheEnvironment(t *testing.T) {
 	// A developer whose environment points at real state elsewhere is
-	// protected too, not only the default ~/.wso2 location.
+	// protected too, not only the default ~/.choreo location.
 	configured := t.TempDir()
 	t.Setenv(state.RootEnvVar, configured)
 
@@ -97,8 +97,8 @@ func TestInstallRefusesToTouchTheStateRootSelectedByTheEnvironment(t *testing.T)
 	if err == nil {
 		t.Fatal("Install accepted the state root the environment selects")
 	}
-	if !strings.Contains(err.Error(), "refusing to install into WSO2 state") {
-		t.Fatalf("Install returned %v, want a refusal naming WSO2 state", err)
+	if !strings.Contains(err.Error(), "refusing to install into Choreo state") {
+		t.Fatalf("Install returned %v, want a refusal naming Choreo state", err)
 	}
 }
 

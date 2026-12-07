@@ -61,7 +61,7 @@ func TestCloudEnvironmentLoginWritesSelectsAndSignsIn(t *testing.T) {
 	written := document.Contexts[0]
 	if written.Name != "cloud-dev" || written.Login.Issuer != issuer.URL || written.Login.ClientID != "WSO2_CLI" ||
 		written.Login.Provider != contexts.ProviderThunder || written.Type != contexts.TypeCloud {
-		t.Errorf("context = %+v, want a WSO2 Cloud context at the environment's issuer", written)
+		t.Errorf("context = %+v, want a Choreo Cloud context at the environment's issuer", written)
 	}
 	if strings.Contains(errOut.String(), "Sign in with:") {
 		t.Errorf("a Cloud login asked for a provider:\n%s", errOut)

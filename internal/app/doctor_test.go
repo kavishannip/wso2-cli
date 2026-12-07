@@ -37,7 +37,7 @@ import (
 	"github.com/wso2/wso2-cli/sdk/problem"
 )
 
-// doctorReport mirrors what wso2 doctor --output json publishes, so a test can
+// doctorReport mirrors what choreo doctor --output json publishes, so a test can
 // decode it without depending on the command's own unexported type.
 type doctorReport struct {
 	Checks []struct {
@@ -65,7 +65,7 @@ func (r doctorReport) findingFor(t *testing.T, check string) struct {
 	panic("unreached")
 }
 
-// decodeDoctorReport parses wso2 doctor --output json.
+// decodeDoctorReport parses choreo doctor --output json.
 func decodeDoctorReport(t *testing.T, rendered []byte) doctorReport {
 	t.Helper()
 	var report doctorReport
@@ -122,7 +122,7 @@ func TestDoctorOnAnUnconfiguredMachineFailsTheSessionCheck(t *testing.T) {
 		}
 	}
 	if finding := report.findingFor(t, "session"); finding.Status != "fail" ||
-		!strings.Contains(finding.Recovery, "wso2 context") {
+		!strings.Contains(finding.Recovery, "choreo context") {
 		t.Errorf("session check = %+v, want a failure naming the setup", finding)
 	}
 	if strings.Contains(strings.ToLower(out.String()), "broken") {
@@ -131,7 +131,7 @@ func TestDoctorOnAnUnconfiguredMachineFailsTheSessionCheck(t *testing.T) {
 }
 
 // TestDoctorNamesTheContextDocumentInEveryContextCheckOutcome is #170's
-// acceptance criterion on wso2 doctor: whatever the context check reports —
+// acceptance criterion on choreo doctor: whatever the context check reports —
 // not-applicable on a fresh machine, pass on a healthy one, fail on a
 // document that will not decode — its detail names the document it checked,
 // so a reader never has to already know where the shell keeps it to act on
@@ -219,10 +219,10 @@ func TestDoctorOnAnUnconfiguredMachineTableModeSaysSo(t *testing.T) {
 
 // TestDoctorFailsWhenNoContextIsSelected: contexts exist and none is
 // selected, so no command can run; the session check fails naming
-// wso2 context use.
+// choreo context use.
 func TestDoctorFailsWhenNoContextIsSelected(t *testing.T) {
 	keyring.MockInit()
-	t.Setenv("WSO2_CONTEXT", "")
+	t.Setenv("CHOREO_CONTEXT", "")
 	shell, out, errOut := newShell(t)
 	seeded := identityOnlyDocument()
 	seeded.DefaultContext = ""
@@ -233,8 +233,8 @@ func TestDoctorFailsWhenNoContextIsSelected(t *testing.T) {
 		t.Fatalf("exit code = %d, want %d; stderr: %s", code, exit.AuthPolicy, errOut)
 	}
 	finding := decodeDoctorReport(t, out.Bytes()).findingFor(t, "session")
-	if finding.Status != "fail" || !strings.Contains(finding.Recovery, "wso2 context use") {
-		t.Errorf("session check = %+v, want a failure naming wso2 context use", finding)
+	if finding.Status != "fail" || !strings.Contains(finding.Recovery, "choreo context use") {
+		t.Errorf("session check = %+v, want a failure naming choreo context use", finding)
 	}
 }
 
@@ -398,8 +398,8 @@ func TestDoctorFailsAContextWithNoLoginSession(t *testing.T) {
 	if finding.Status != "fail" {
 		t.Errorf("session check = %q, want fail on a logged-out context", finding.Status)
 	}
-	if !strings.Contains(finding.Recovery, "wso2 login") {
-		t.Errorf("session recovery = %q, want the wso2 login pointer kept", finding.Recovery)
+	if !strings.Contains(finding.Recovery, "choreo login") {
+		t.Errorf("session recovery = %q, want the choreo login pointer kept", finding.Recovery)
 	}
 
 	tableShell, tableOut, tableErrOut := newShell(t)
@@ -536,7 +536,7 @@ func TestDoctorOnlineChecksCatalogReachability(t *testing.T) {
 			t.Fatalf("exit code = %d, want %d; stderr: %s", code, exit.AuthPolicy, errOut)
 		}
 		// The probe shares the module commands' diagnostic log, so --verbose
-		// surfaces the raw transport detail here exactly as wso2 product list
+		// surfaces the raw transport detail here exactly as choreo product list
 		// would. Without the wiring this line is absent and the raw cause is
 		// dropped for good.
 		if !strings.Contains(errOut.String(), "a catalog request failed") {
@@ -586,7 +586,7 @@ func TestDoctorRefusesAnUnknownContextAsNotFound(t *testing.T) {
 
 // TestDoctorHonorsContextPrecedence pins doctor.go's duplicated copy of
 // selection()'s precedence (internal/app/invoke.go:152): --context wins over
-// WSO2_CONTEXT, which wins over the document's default context. Two contexts
+// CHOREO_CONTEXT, which wins over the document's default context. Two contexts
 // with distinct identities, and a session stored for only one of them, turn
 // "which context got selected" into an observable fact: the session check's
 // own status names which context doctor actually reported on.
@@ -623,31 +623,31 @@ func TestDoctorHonorsContextPrecedence(t *testing.T) {
 		}
 	})
 
-	t.Run("WSO2_CONTEXT overrides the document default", func(t *testing.T) {
+	t.Run("CHOREO_CONTEXT overrides the document default", func(t *testing.T) {
 		shell, out, errOut := newShell(t)
 		seedBetaSession(t, shell)
-		t.Setenv("WSO2_CONTEXT", "beta")
+		t.Setenv("CHOREO_CONTEXT", "beta")
 
 		if code := shell.Run([]string{"doctor", "--output", "json"}); code != exit.OK {
 			t.Fatalf("exit code = %d, want %d; stderr: %s", code, exit.OK, errOut)
 		}
 		report := decodeDoctorReport(t, out.Bytes())
 		if finding := report.findingFor(t, "session"); finding.Status != "pass" {
-			t.Errorf("session check = %q, want pass: WSO2_CONTEXT=beta should have been reported on", finding.Status)
+			t.Errorf("session check = %q, want pass: CHOREO_CONTEXT=beta should have been reported on", finding.Status)
 		}
 	})
 
-	t.Run("--context overrides WSO2_CONTEXT", func(t *testing.T) {
+	t.Run("--context overrides CHOREO_CONTEXT", func(t *testing.T) {
 		shell, out, errOut := newShell(t)
 		seedBetaSession(t, shell)
-		t.Setenv("WSO2_CONTEXT", "beta")
+		t.Setenv("CHOREO_CONTEXT", "beta")
 
 		if code := shell.Run([]string{"doctor", "--context", "acme", "--output", "json"}); code != exit.AuthPolicy {
 			t.Fatalf("exit code = %d, want %d; stderr: %s", code, exit.AuthPolicy, errOut)
 		}
 		report := decodeDoctorReport(t, out.Bytes())
 		if finding := report.findingFor(t, "session"); finding.Status != "fail" {
-			t.Errorf("session check = %q, want fail: --context acme must win over WSO2_CONTEXT=beta", finding.Status)
+			t.Errorf("session check = %q, want fail: --context acme must win over CHOREO_CONTEXT=beta", finding.Status)
 		}
 	})
 }
@@ -656,7 +656,7 @@ func TestDoctorHonorsContextPrecedence(t *testing.T) {
 // session.Store.Probe reads under is illegal as a credentialRef, proven
 // against the contexts package's own decoder rather than by re-implementing
 // its pattern here. A document that assigns it to a real identity is refused
-// as malformed, so nothing a user writes or wso2 login writes can ever collide
+// as malformed, so nothing a user writes or choreo login writes can ever collide
 // with the probe's reserved entry.
 func TestDoctorProbeReferenceCannotNameARealIdentity(t *testing.T) {
 	document := fmt.Sprintf(`{

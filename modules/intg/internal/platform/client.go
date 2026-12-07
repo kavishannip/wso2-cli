@@ -14,7 +14,7 @@
 // specific language governing permissions and limitations
 // under the License.
 
-// Package platform calls the WSO2 Cloud Integration Platform API, the
+// Package platform calls the Choreo Cloud Integration Platform API, the
 // ipaas-service that the Integration Platform console reads.
 package platform
 
