@@ -7,7 +7,7 @@ command modules.
 
 **Shell**:
 The user-facing `wso2` command that owns shared policy and dispatches product
-commands.
+commands. It is published as `choreo`, for Choreo Cloud (ADR 0030).
 _Avoid_: Root CLI, host CLI
 
 **Product module**:
