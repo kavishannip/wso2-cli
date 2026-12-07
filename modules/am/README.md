@@ -88,6 +88,13 @@ newest build or a failed gateway route is `failed`, and a running build is
 environment was last deployed, so the agent does not have it yet; then the next
 step is `wso2 am agent deploy <agent> --wait`.
 
+`agent create`, `agent show`, `agent deploy` and `agent deployment show` return
+`consoleUrl`, the agent's page in the Agent Management console. `agent deploy`
+and `agent deployment show` also return `tryOutUrl`, the agent's Try It page in
+that environment, but only while the agent is `running`. Both are left out when
+the context does not know the console or the organization's handle, which a
+WSO2 Cloud login records when the environment names its console.
+
 The lowest environment is where the context project's deployment pipeline
 starts, or, with no project selected, where any of the organization's
 pipelines starts.

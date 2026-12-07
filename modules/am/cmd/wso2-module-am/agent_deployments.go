@@ -44,7 +44,7 @@ const (
 
 // deploymentFields are one deployment's fields, in display order.
 var deploymentFields = []string{"agent", "environment", "state", "reason", "status", "gatewayStatus", "build",
-	"deployed", "endpoints", "needsDeploy", NextField}
+	"deployed", "endpoints", "needsDeploy", ConsoleURLField, TryOutURLField, NextField}
 
 // The normalized states an agent's deployment is in, the same words the
 // console's sample deploy judges by (sampleDeploy/kinds/agent.ts): a build is
@@ -197,6 +197,8 @@ type deploymentView struct {
 	deployment  *agentDeployment
 	builds      []agentBuild
 	needsDeploy bool
+	// request carries the console and organization the links are built from.
+	request module.Request
 }
 
 func (v deploymentView) newest() *agentBuild {
@@ -213,7 +215,7 @@ func (v deploymentView) report() result.Result {
 		status, gatewayStatus, deployed, endpoints = orDash(d.Status), orDash(d.GatewayStatus),
 			orDash(d.LastDeployed), d.endpointsText()
 	}
-	return result.New(DeploymentSchema).
+	report := result.New(DeploymentSchema).
 		With("agent", "Agent", v.agent).
 		With("environment", "Environment", v.environment).
 		With("state", "State", state).
@@ -223,8 +225,13 @@ func (v deploymentView) report() result.Result {
 		With("build", "Build", builtFrom(v.deployment, v.builds)).
 		With("deployed", "Deployed", deployed).
 		With("endpoints", "Endpoints", endpoints).
-		With("needsDeploy", "Needs deploy", strconv.FormatBool(v.needsDeploy)).
-		With(NextField, "Next", v.next(state))
+		With("needsDeploy", "Needs deploy", strconv.FormatBool(v.needsDeploy))
+	report = withConsoleURL(report, v.request, v.project, v.agent)
+	// Try It chats with a running agent, so it is linked only then.
+	if link := tryOutURL(v.request, v.project, v.agent, v.environment); link != "" && state == stateRunning {
+		report = report.With(TryOutURLField, "Try It", link)
+	}
+	return report.With(NextField, "Next", v.next(state))
 }
 
 // next is what to run after reading the deployment.
@@ -255,7 +262,7 @@ func (v deploymentView) next(state string) string {
 // environment of an agent.
 func readView(ctx context.Context, client agentmanager.Client, request module.Request, project, agentName,
 	environment string) (deploymentView, error) {
-	view := deploymentView{agent: agentName, project: project, environment: environment}
+	view := deploymentView{agent: agentName, project: project, environment: environment, request: request}
 	deployments, err := readDeployments(ctx, client, request, project, agentName)
 	if err != nil {
 		return deploymentView{}, err
