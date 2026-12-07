@@ -147,6 +147,7 @@ func buildRun(command *cobra.Command, flags *buildRunFlags) module.Handler {
 			return result.Result{}, err
 		}
 		integrationID := resolved.ID
+		named := integrationRef(resolved, request)
 		var before map[string]bool
 		if flags.wait {
 			listed, err := listBuilds(ctx, client, integrationID, request.Context.Endpoint)
@@ -165,19 +166,19 @@ func buildRun(command *cobra.Command, flags *buildRunFlags) module.Handler {
 			if refused, ok := refusal(err, http.StatusBadGateway); ok {
 				return result.Result{}, problem.New(problem.CategoryProductService, "intg.call_failed",
 					"the Integration Platform could not start a build of "+integrationID+": "+refusalWords(refused)).
-					WithRecovery("Run wso2 intg integration build run " + integrationID + " again.")
+					WithRecovery("Run wso2 intg integration build run " + named + " again.")
 			}
 			return result.Result{}, callFailedNaming(err, "start a build of "+integrationID, request.Context.Endpoint,
 				integrationListRecovery(""))
 		}
 		if flags.wait {
-			return waitForBuild(ctx, client, integrationID, body["sha"], before, flags.timeout, request.Context.Endpoint)
+			return waitForBuild(ctx, client, integrationID, named, body["sha"], before, flags.timeout, request.Context.Endpoint)
 		}
 		return result.New(BuildStartSchema).
 			With("integration", "Integration", integrationID).
 			With("commit", "Commit", commit).
 			With("message", "Message", orDash(accepted.Message)).
-			With(NextField, "Next", "Run wso2 intg integration build list "+integrationID+" to see it; the newest build is "+
+			With(NextField, "Next", "Run wso2 intg integration build list "+named+" to see it; the newest build is "+
 				"listed first."), nil
 	}
 }
@@ -202,6 +203,7 @@ func buildList(command *cobra.Command, flags *projectFlag) module.Handler {
 			return result.Result{}, err
 		}
 		integrationID := resolved.ID
+		named := integrationRef(resolved, request)
 		builds, err := listBuilds(ctx, client, integrationID, request.Context.Endpoint)
 		if err != nil {
 			return result.Result{}, err
@@ -219,9 +221,9 @@ func buildList(command *cobra.Command, flags *projectFlag) module.Handler {
 			report = report.WithRow(b.Name, orDash(b.Status), orDash(b.Trigger), b.shortCommit(), orDash(b.Started),
 				orDash(b.Completed))
 		}
-		next := "Run wso2 intg integration build show " + integrationID + " <build> to see one build."
+		next := "Run wso2 intg integration build show " + named + " <build> to see one build."
 		if len(builds) == 0 {
-			next = "It has no builds yet. Start one with wso2 intg integration build run " + integrationID + "."
+			next = "It has no builds yet. Start one with wso2 intg integration build run " + named + "."
 		}
 		return report.With(NextField, "Next", next), nil
 	}
@@ -244,6 +246,7 @@ func buildShow(command *cobra.Command, flags *projectFlag) module.Handler {
 			return result.Result{}, err
 		}
 		integrationID := resolved.ID
+		named := integrationRef(resolved, request)
 		var found build
 		if err := client.Get(ctx, buildPath(integrationID, buildName), &found); err != nil {
 			return result.Result{}, buildReadFailed(err, "show the build "+buildName+" of "+integrationID,
@@ -255,12 +258,12 @@ func buildShow(command *cobra.Command, flags *projectFlag) module.Handler {
 		if found.Integration == "" {
 			found.Integration = integrationID
 		}
-		next := "Run wso2 intg integration build logs " + integrationID + " " + found.Name + " to see its output."
+		next := "Run wso2 intg integration build logs " + named + " " + found.Name + " to see its output."
 		switch found.Status {
 		case "Failed":
-			next = "Run wso2 intg integration build logs " + integrationID + " " + found.Name + " to see why it failed."
+			next = "Run wso2 intg integration build logs " + named + " " + found.Name + " to see why it failed."
 		case "Pending", "Running":
-			next = "Run wso2 intg integration build show " + integrationID + " " + found.Name + " again to follow it."
+			next = "Run wso2 intg integration build show " + named + " " + found.Name + " again to follow it."
 		}
 		return buildReport(found, next), nil
 	}
@@ -301,7 +304,7 @@ func listBuilds(ctx context.Context, client platform.Client, integrationID, endp
 // Someone else can start a build of the same integration at the same moment,
 // and nothing then tells the two apart: rather than follow either, the wait
 // refuses with intg.build_ambiguous, naming both.
-func waitForBuild(ctx context.Context, client platform.Client, integrationID, commit string, before map[string]bool,
+func waitForBuild(ctx context.Context, client platform.Client, integrationID, named, commit string, before map[string]bool,
 	limit time.Duration, endpoint string) (result.Result, error) {
 	deadline := time.Now().Add(limit)
 	var found build
@@ -330,14 +333,14 @@ func waitForBuild(ctx context.Context, client platform.Client, integrationID, co
 			return false, problem.New(problem.CategoryProductService, "intg.build_ambiguous",
 				"more than one build of "+integrationID+" started at once ("+strings.Join(names, ", ")+
 					"), so the one this command started cannot be told apart").
-				WithRecovery("Run wso2 intg integration build show " + integrationID + " <build> for each to " +
+				WithRecovery("Run wso2 intg integration build show " + named + " <build> for each to " +
 					"follow it, or start the build with --commit <sha> to tell it apart.")
 		}
 	})
 	if errors.Is(err, errWaitTimeout) {
 		return result.Result{}, problem.New(problem.CategoryProductService, "intg.wait_timeout",
 			"the build of "+integrationID+" did not appear within "+limit.String()).
-			WithRecovery("Run wso2 intg integration build list " + integrationID + " to see whether it started.")
+			WithRecovery("Run wso2 intg integration build list " + named + " to see whether it started.")
 	}
 	if err != nil {
 		return result.Result{}, err
@@ -351,7 +354,7 @@ func waitForBuild(ctx context.Context, client platform.Client, integrationID, co
 	if errors.Is(err, errWaitTimeout) {
 		return result.Result{}, problem.New(problem.CategoryProductService, "intg.wait_timeout",
 			"the build "+found.Name+" of "+integrationID+" was still "+orDash(found.Status)+" after "+limit.String()).
-			WithRecovery("Run wso2 intg integration build show " + integrationID + " " + found.Name + " to follow it.")
+			WithRecovery("Run wso2 intg integration build show " + named + " " + found.Name + " to follow it.")
 	}
 	if err != nil {
 		return result.Result{}, err
@@ -362,9 +365,9 @@ func waitForBuild(ctx context.Context, client platform.Client, integrationID, co
 	if found.Status != "Succeeded" {
 		return result.Result{}, problem.New(problem.CategoryProductService, "intg.build_failed",
 			"the build "+found.Name+" of "+integrationID+" finished as "+found.Status).
-			WithRecovery("Run wso2 intg integration build logs " + integrationID + " " + found.Name + " to see why.")
+			WithRecovery("Run wso2 intg integration build logs " + named + " " + found.Name + " to see why.")
 	}
-	return buildReport(found, "Run wso2 intg integration deploy "+integrationID+" --env <environment> --build "+
+	return buildReport(found, "Run wso2 intg integration deploy "+named+" --env <environment> --build "+
 		found.Name+" to deploy it."), nil
 }
 
@@ -521,6 +524,7 @@ func buildLogs(command *cobra.Command, flags *buildLogsFlags) module.Handler {
 			return result.Result{}, err
 		}
 		integrationID := resolved.ID
+		named := integrationRef(resolved, request)
 		var found build
 		if err := client.Get(ctx, buildPath(integrationID, buildName), &found); err != nil {
 			return result.Result{}, buildReadFailed(err, "find the build "+buildName+" of "+integrationID,
@@ -532,7 +536,7 @@ func buildLogs(command *cobra.Command, flags *buildLogsFlags) module.Handler {
 		if err != nil {
 			return result.Result{}, err
 		}
-		next := "Run wso2 intg integration build show " + integrationID + " " + buildName + " to see its status."
+		next := "Run wso2 intg integration build show " + named + " " + buildName + " to see its status."
 		if len(lines) == 0 {
 			next = "There is no output yet; it appears once the build runs. Run wso2 intg integration build show " +
 				integrationID + " " + buildName + " to see its status."

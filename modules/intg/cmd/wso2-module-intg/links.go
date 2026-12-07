@@ -311,6 +311,7 @@ func linkList(command *cobra.Command, flags *projectFlag) module.Handler {
 			return result.Result{}, err
 		}
 		integrationID, project := resolved.ID, resolved.Project
+		named := integrationRef(resolved, request)
 		found, err := readLinks(ctx, client, integrationID, project, endpoint)
 		if err != nil {
 			return result.Result{}, err
@@ -371,15 +372,15 @@ func linkList(command *cobra.Command, flags *projectFlag) module.Handler {
 			next = "Its links come from the workload.yaml of its source; edit that file to change them."
 		case deployIn != "":
 			next = "Its links change on its next deploy. Run " +
-				deployCommand(ctx, client, integrationID, deployIn, endpoint) + "."
+				deployCommand(ctx, client, integrationID, named, deployIn, endpoint) + "."
 		case unlinked != nil:
-			next = "Run wso2 intg integration link create " + integrationID + " --configurable <key> --endpoint " +
+			next = "Run wso2 intg integration link create " + named + " --configurable <key> --endpoint " +
 				unlinked.Integration + "/" + unlinked.Endpoint + " to link it."
 		case rows == 0:
 			next = "No other integration in the project " + project + " has an endpoint to link to. Deploy one, " +
 				"then run this command again."
 		default:
-			next = "Run wso2 intg integration deployment list " + integrationID + " to see where it runs."
+			next = "Run wso2 intg integration deployment list " + named + " to see where it runs."
 		}
 		return report.
 			With("count", "Endpoints", strconv.Itoa(rows)).
@@ -403,8 +404,8 @@ func parseEndpointFlag(value string) (target, name string, err error) {
 // pickEndpoint finds the endpoint --endpoint names among what can be linked.
 // The endpoint part may be left out when the target integration has exactly
 // one, as the console resolves it.
-func pickEndpoint(available []connectableEndpoint, integrationID, target, name string) (connectableEndpoint, error) {
-	listing := "wso2 intg integration link list " + integrationID
+func pickEndpoint(available []connectableEndpoint, integrationID, named, target, name string) (connectableEndpoint, error) {
+	listing := "wso2 intg integration link list " + named
 	var offered []connectableEndpoint
 	for _, c := range available {
 		if c.Integration == target && (name == "" || c.Endpoint == name) {
@@ -475,11 +476,12 @@ func linkCreate(command *cobra.Command, flags *linkCreateFlags) module.Handler {
 			return result.Result{}, err
 		}
 		integrationID, project := resolved.ID, resolved.Project
+		named := integrationRef(resolved, request)
 		available, err := readConnectable(ctx, client, integrationID, project, endpoint)
 		if err != nil {
 			return result.Result{}, err
 		}
-		picked, err := pickEndpoint(available, integrationID, target, name)
+		picked, err := pickEndpoint(available, integrationID, named, target, name)
 		if err != nil {
 			return result.Result{}, err
 		}
@@ -516,14 +518,14 @@ func linkCreate(command *cobra.Command, flags *linkCreateFlags) module.Handler {
 		} else {
 			outcome = applied(written.Workload)
 		}
-		next := "Run wso2 intg integration link list " + integrationID + " to see its links."
+		next := "Run wso2 intg integration link list " + named + " to see its links."
 		switch outcome {
 		case "next-deploy":
 			next = "The link applies on its next deploy. Run " +
-				deployCommand(ctx, client, integrationID, deployTo, endpoint) + " --wait."
+				deployCommand(ctx, client, integrationID, named, deployTo, endpoint) + " --wait."
 		case "first-deploy":
 			next = "It has never been deployed; its first deploy applies the link. Run " +
-				deployCommand(ctx, client, integrationID, deployTo, endpoint) + " --wait."
+				deployCommand(ctx, client, integrationID, named, deployTo, endpoint) + " --wait."
 		}
 		return result.New(LinkSchema).
 			With("integration", "Integration", integrationID).
@@ -584,6 +586,7 @@ func linkDelete(command *cobra.Command, flags *linkDeleteFlags) module.Handler {
 			return result.Result{}, err
 		}
 		integrationID, project := resolved.ID, resolved.Project
+		named := integrationRef(resolved, request)
 		found, err := readLinks(ctx, client, integrationID, project, endpoint)
 		if err != nil {
 			return result.Result{}, err
@@ -596,7 +599,7 @@ func linkDelete(command *cobra.Command, flags *linkDeleteFlags) module.Handler {
 		if !linked {
 			return result.Result{}, problem.New(problem.CategoryUsage, "intg.link_not_found",
 				"the configurable "+dotted+" of "+integrationID+" is not linked to an endpoint").
-				WithRecovery("Run wso2 intg integration link list " + integrationID + " to see its links.")
+				WithRecovery("Run wso2 intg integration link list " + named + " to see its links.")
 		}
 		linkedEndpoint := target
 		if parts := strings.Split(target, "/"); len(parts) == 3 {
@@ -624,11 +627,11 @@ func linkDelete(command *cobra.Command, flags *linkDeleteFlags) module.Handler {
 		} else {
 			outcome = applied(written.Workload)
 		}
-		next := "Run wso2 intg integration link list " + integrationID + " to see its links."
+		next := "Run wso2 intg integration link list " + named + " to see its links."
 		if outcome == "next-deploy" {
 			if deployIn := firstEnvironment(found); deployIn != "" {
 				next = "The change applies on its next deploy. Run " +
-					deployCommand(ctx, client, integrationID, deployIn, endpoint) + " --wait."
+					deployCommand(ctx, client, integrationID, named, deployIn, endpoint) + " --wait."
 			}
 		}
 		return result.New(LinkRemovalSchema).
@@ -645,8 +648,8 @@ func linkDelete(command *cobra.Command, flags *linkDeleteFlags) module.Handler {
 // refused (intg.build_required). The listing is newest first. The link is
 // already written, so a listing that cannot be read leaves the build out
 // rather than fail the command; the deploy's own refusal then names it.
-func deployCommand(ctx context.Context, client platform.Client, integrationID, environmentID, endpoint string) string {
-	command := "wso2 intg integration deploy " + integrationID + " --env " + environmentID
+func deployCommand(ctx context.Context, client platform.Client, integrationID, named, environmentID, endpoint string) string {
+	command := "wso2 intg integration deploy " + named + " --env " + environmentID
 	builds, err := listBuilds(ctx, client, integrationID, endpoint)
 	if err != nil {
 		return command

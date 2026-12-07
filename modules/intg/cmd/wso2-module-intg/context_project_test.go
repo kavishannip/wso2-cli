@@ -300,3 +300,43 @@ func TestWithNoProjectInUseARefIsResolvedAcrossTheOrganization(t *testing.T) {
 		}
 	}
 }
+
+// A next step names the integration so that it resolves to the same one: with
+// --project outside the context's project, the step carries --project, or it
+// would resolve in the context's project, where the ID may be another
+// integration's display name.
+func TestANextStepOutsideTheContextsProjectNamesTheProject(t *testing.T) {
+	for _, c := range []struct {
+		command   []string
+		arguments []string
+	}{
+		{[]string{"integration", "build", "list"}, []string{"products-api", "--project", "caa1"}},
+		{[]string{"integration", "build", "run"}, []string{"products-api", "--project", "caa1"}},
+		{[]string{"integration", "deployment", "list"}, []string{"products-api", "--project", "caa1"}},
+		{[]string{"integration", "stop"}, []string{"products-api", "--env", "development", "--project", "caa1"}},
+	} {
+		t.Run(strings.Join(c.command, " "), func(t *testing.T) {
+			stub := newPlatformStub(t, sameNameRoutes())
+
+			outcome := runInProject(c.command, c.arguments, stub.endpoint(), "rh-b")
+
+			if outcome.Err != nil || outcome.Problem != nil {
+				t.Fatalf("%v failed: %v %v", c.command, outcome.Err, outcome.Problem)
+			}
+			if next := field(outcome, NextField); !strings.Contains(next, "products-api --project caa1") {
+				t.Errorf("next = %q, want products-api --project caa1", next)
+			}
+		})
+	}
+}
+
+// In the context's own project a next step stays as short as it was.
+func TestANextStepInTheContextsProjectNamesNoProject(t *testing.T) {
+	stub := newPlatformStub(t, sameNameRoutes())
+
+	outcome := runInProject([]string{"integration", "build", "list"}, []string{"products-api"}, stub.endpoint(), "rh-b")
+
+	if next := field(outcome, NextField); strings.Contains(next, "--project") {
+		t.Errorf("next = %q, want no --project in the context's own project", next)
+	}
+}
