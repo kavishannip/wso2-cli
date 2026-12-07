@@ -45,7 +45,7 @@ import (
 var actionVerbs = []string{
 	"list", "show", "create", "update", "delete",
 	"deploy", "invoke", "publish", "status",
-	"apply", "call", "export", "install", "login", "logout", "promote",
+	"apply", "call", "chat", "export", "install", "login", "logout", "logs", "promote",
 	"redeploy", "rename", "run", "stop", "use",
 }
 
@@ -64,7 +64,7 @@ var descriptionVerbs = []string{
 	"deploy", "end", "export", "generate", "install", "invoke", "list", "log",
 	"manage", "open", "print", "promote", "publish", "read", "record",
 	"redeploy", "remove", "rename", "report", "restart", "run", "see",
-	"select", "set", "show", "start", "stop", "take", "update", "use", "work",
+	"select", "send", "set", "show", "start", "stop", "take", "update", "use", "work",
 }
 
 // A flag that names where a secret is, rather than holding it, ends in one of
@@ -104,17 +104,15 @@ var predatesTheGuide = map[string]bool{
 	"rule 3: wso2 product remove":         true,
 
 	// Actions that are nouns or verbs outside the table.
-	"rule 3: wso2 config unset":                true,
-	"rule 3: wso2 context current":             true,
-	"rule 3: wso2 doctor":                      true,
-	"rule 3: wso2 help":                        true,
-	"rule 3: wso2 org current":                 true,
-	"rule 3: wso2 project current":             true,
-	"rule 3: wso2 version":                     true,
-	"rule 3: wso2 whoami":                      true,
-	"rule 3: wso2 example whoami":              true,
-	"rule 3: wso2 intg integration build logs": true,
-	"rule 3: wso2 intg integration logs":       true,
+	"rule 3: wso2 config unset":    true,
+	"rule 3: wso2 context current": true,
+	"rule 3: wso2 doctor":          true,
+	"rule 3: wso2 help":            true,
+	"rule 3: wso2 org current":     true,
+	"rule 3: wso2 project current": true,
+	"rule 3: wso2 version":         true,
+	"rule 3: wso2 whoami":          true,
+	"rule 3: wso2 example whoami":  true,
 
 	// context create --use selects the new context; context apply --use
 	// names the one to select.

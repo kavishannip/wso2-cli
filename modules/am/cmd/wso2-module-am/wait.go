@@ -28,6 +28,11 @@ import (
 // place of its 30-second default. It is the shell's ceiling.
 const waitDeadline = 30 * time.Minute
 
+// readDeadline is what a read declares when one of its calls can outlast the
+// shell's 30-second default: long enough for several slow calls, each bounded
+// by the client's own timeout.
+const readDeadline = 2 * time.Minute
+
 // defaultWaitTimeout and maxWaitTimeout bound --wait-timeout, as intg's do.
 // The module stops waiting on its own, comfortably inside waitDeadline, so a
 // wait that runs out ends with a problem saying where things stand rather
@@ -39,6 +44,12 @@ const (
 
 // pollInterval is how often a wait asks Agent Manager again. Tests shorten it.
 var pollInterval = 5 * time.Second
+
+// failedSettle is how long a deploy's wait lets a failed pod read stand before
+// it is the deploy's failure: while a redeploy replaces a pod that restarts,
+// such as an agent waiting for its LLM provider, the deployment reads failed
+// and then running. Tests change it.
+var failedSettle = 90 * time.Second
 
 // errWaitTimeout is a wait that ran out before what it waited for happened.
 var errWaitTimeout = errors.New("the wait ran out")

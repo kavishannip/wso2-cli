@@ -83,8 +83,9 @@ func TestStatusWithAContextProjectPointsAtIt(t *testing.T) {
 	if got, _ := field(outcome, "project"); got != "support" {
 		t.Errorf("project = %q, want the context's", got)
 	}
-	if next, _ := field(outcome, NextField); !strings.Contains(next, "support") {
-		t.Errorf("next = %q, want the context's project", next)
+	if next, _ := field(outcome, NextField); !strings.Contains(next, "wso2 am agent list") ||
+		!strings.Contains(next, "support") {
+		t.Errorf("next = %q, want the agents of the context's project", next)
 	}
 }
 

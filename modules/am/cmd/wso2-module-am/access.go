@@ -46,6 +46,15 @@ var declaredScopes = []string{
 	"amp:llm-provider:read",
 	"amp:llm-provider:create",
 	"amp:llm-provider:deploy",
+	"amp:agent:read",
+	"amp:agent:create",
+	"amp:agent:build",
+	"amp:agent:env-non-production",
+	"amp:observability:build-log-read",
+	"amp:agent:update",
+	"amp:mcp-server:read",
+	"amp:agent:api-key-manage",
+	"amp:observability:log-read",
 }
 
 // defaultOrganization stands in for the path's organization when the context
@@ -171,15 +180,30 @@ func readAll[T any](ctx context.Context, client agentmanager.Client, path, key s
 				return nil, fmt.Errorf("agentmanager: reading the %s of %s: %w", key, path, err)
 			}
 		}
-		var total int
-		if raw, found := page["total"]; found {
-			_ = json.Unmarshal(raw, &total)
-		}
+		total := pageTotal(page)
 		all = append(all, items...)
 		if len(items) < pageSize || len(all) >= total {
 			return all, nil
 		}
 	}
+}
+
+// pageTotal is how many items the whole listing holds: the page's "total",
+// or, on listings that have none, "pagination.count", where Agent Manager's
+// MCP proxy listing puts it. Zero when the page states neither.
+func pageTotal(page map[string]json.RawMessage) int {
+	var total int
+	if raw, found := page["total"]; found {
+		_ = json.Unmarshal(raw, &total)
+		return total
+	}
+	var pagination struct {
+		Count int `json:"count"`
+	}
+	if raw, found := page["pagination"]; found && json.Unmarshal(raw, &pagination) == nil {
+		return pagination.Count
+	}
+	return 0
 }
 
 // noArguments refuses a command line that names positional arguments the
