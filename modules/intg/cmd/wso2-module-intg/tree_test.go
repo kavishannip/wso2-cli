@@ -95,7 +95,7 @@ func TestEveryExampleRunsAsWritten(t *testing.T) {
 func TestTheFlagsACommandNeedsAreMarkedRequired(t *testing.T) {
 	want := map[string][]string{
 		"integration create":          {"type", "runtime", "repo", "branch"},
-		"integration deploy":          {"env"},
+		"integration deploy":          nil,
 		"integration promote":         {"from", "to"},
 		"integration stop":            {"env"},
 		"integration redeploy":        {"env"},

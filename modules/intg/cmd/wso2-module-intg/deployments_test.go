@@ -191,6 +191,51 @@ func TestIntegrationDeployOfASucceededBuildSendsItsName(t *testing.T) {
 	}
 }
 
+// --env can only ever name where the pipeline starts, so it defaults to it.
+func TestIntegrationDeployWithoutAnEnvironmentGoesWhereThePipelineStarts(t *testing.T) {
+	stub := newPlatformStub(t, deploymentRoutes(map[string]stubRoute{
+		"POST /components/order-api/deployments": {status: http.StatusOK, body: `{"message":"order-api-r4"}`},
+	}))
+
+	outcome := run([]string{"integration", "deploy"}, []string{"order-api", "--project", "orders"},
+		stub.endpoint(), &testkit.Access{Token: "t"})
+
+	if outcome.Err != nil || outcome.Problem != nil {
+		t.Fatalf("integration deploy failed: %v %v", outcome.Err, outcome.Problem)
+	}
+	if sent := decodeBody(t, stub.body); sent["environmentId"] != "development" {
+		t.Errorf("sent %v, want the deploy to go to development, where the pipeline starts", sent)
+	}
+	if field(outcome, "environment") != "development" {
+		t.Errorf("result = %+v", outcome.Result.Fields)
+	}
+}
+
+// Without a pipeline, or with one that has no promotion paths, nothing says
+// where a deploy goes, so --env must.
+func TestIntegrationDeployWithoutAnEnvironmentOrAPipelineStartIsRefused(t *testing.T) {
+	for name, extra := range map[string]map[string]stubRoute{
+		"no pipeline": {
+			"/projects/orders": {status: http.StatusOK, body: `{"id":"orders","defaultDeploymentPipelineId":""}`},
+		},
+		"no promotion paths": {
+			"/deploymentpipelines/default": {status: http.StatusOK, body: `{"name":"default","promotionPaths":[]}`},
+		},
+	} {
+		stub := newPlatformStub(t, deploymentRoutes(extra))
+
+		outcome := run([]string{"integration", "deploy"}, []string{"order-api", "--project", "orders"},
+			stub.endpoint(), &testkit.Access{Token: "t"})
+
+		assertProblem(t, outcome, "intg.invalid_argument", problem.CategoryUsage)
+		if !strings.Contains(outcome.Problem.Message, "--env is required") ||
+			!strings.Contains(outcome.Problem.Recovery, "wso2 intg integration deploy order-api --env <environment>") {
+			t.Errorf("%s: problem = %q / %q", name, outcome.Problem.Message, outcome.Problem.Recovery)
+		}
+		assertNoWrite(t, stub)
+	}
+}
+
 // The API falls back to the current image when a build cannot be resolved and
 // still reports success, so a build that cannot be deployed is refused first.
 func TestIntegrationDeployRefusesABuildThatDidNotSucceed(t *testing.T) {
@@ -368,11 +413,20 @@ func TestStopAndRedeployWhereNothingIsDeployedNameTheDeployments(t *testing.T) {
 	}
 }
 
-// --env is marked required, so the SDK refuses a command line without it
-// before the handler runs; an empty --env, which Cobra counts as given, is the
-// handler's own refusal.
+// --env is marked required on the commands that act on any environment, so
+// the SDK refuses a command line without it before the handler runs; an empty
+// --env, which Cobra counts as given, is the handler's own refusal. deploy
+// defaults --env, but still refuses it given empty.
 func TestDeploymentCommandsNeedAnEnvironment(t *testing.T) {
-	for _, command := range [][]string{{"integration", "deploy"}, {"integration", "stop"}, {"integration", "redeploy"},
+	stub := newPlatformStub(t, nil)
+	outcome := run([]string{"integration", "deploy"}, []string{"order-api", "--env", ""}, stub.endpoint(),
+		&testkit.Access{Token: "t"})
+	assertProblem(t, outcome, "intg.invalid_argument", problem.CategoryUsage)
+	if stub.calls != 0 {
+		t.Errorf("deploy with an empty --env reached the API (%v)", stub.paths)
+	}
+
+	for _, command := range [][]string{{"integration", "stop"}, {"integration", "redeploy"},
 		{"integration", "deployment", "show"}} {
 		stub := newPlatformStub(t, nil)
 

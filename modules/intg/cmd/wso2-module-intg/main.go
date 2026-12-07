@@ -196,18 +196,18 @@ func commands() *cobratree.Tree {
 
 	integrationDeployCommand := newCommand("deploy <integration>",
 		"Deploy an integration where its project's pipeline starts.",
-		"wso2 intg integration deploy <integration> --env <environment>")
+		"wso2 intg integration deploy <integration>")
 	cobratree.ResultFields(integrationDeployCommand, "integration", "environment", "build", "release", "status",
 		NextField)
 	deployFlags := &integrationDeployFlags{}
 	integrationDeployCommand.Flags().StringVar(&deployFlags.env, "env", "",
-		"The environment to deploy to; wso2 intg environment list shows the ids.")
+		"The environment to deploy to. Only where the project's pipeline starts, which is the default; "+
+			"required when the project has no pipeline. wso2 intg environment list shows the ids.")
 	integrationDeployCommand.Flags().StringVar(&deployFlags.build, "build", "",
 		"A succeeded build whose image to deploy; wso2 intg integration build list shows the names. "+
 			"Defaults to the integration's current image.")
 	integrationDeployCommand.Flags().StringVar(&deployFlags.project, "project", "",
 		"The project the integration is in. Defaults to the context's project, or the one the integration listing reports.")
-	markRequired(integrationDeployCommand, "env")
 	deployFlags.bind(integrationDeployCommand, "the new release is running")
 	cobratree.WithTimeout(integrationDeployCommand, waitDeadline)
 	integrationPromoteCommand := newCommand("promote <integration>",

@@ -360,20 +360,25 @@ type integrationDeployFlags struct {
 	waitFlags
 }
 
-// integrationDeploy answers "wso2 intg integration deploy <integration> --env <environment>".
+// integrationDeploy answers "wso2 intg integration deploy <integration> [--env <environment>]".
 //
 // A deploy goes where the project's deployment pipeline starts, as the console
 // does; later environments are reached by promotion, which is what the
-// pipeline exists to enforce. The API itself accepts any environment.
+// pipeline exists to enforce. The API itself accepts any environment. --env
+// can only ever name the start, so it defaults to it, and is required only
+// when the project has no pipeline to start at.
 func integrationDeploy(command *cobra.Command, flags *integrationDeployFlags) module.Handler {
 	return func(ctx context.Context, request module.Request) (result.Result, error) {
-		recovery := "Run wso2 intg integration deploy <integration> --env <environment> [--build <build>]."
+		recovery := "Run wso2 intg integration deploy <integration> [--env <environment>] [--build <build>]."
 		integrationID, err := exactlyOneArgument(command.Flags().Args(), "name the integration to deploy", "wso2 intg integration list", recovery)
 		if err != nil {
 			return result.Result{}, err
 		}
-		if err := requireFlag(flags.env, "--env", recovery); err != nil {
-			return result.Result{}, err
+		// An --env given empty is a mistake, not a request for the default.
+		if command.Flags().Changed("env") {
+			if err := requireFlag(flags.env, "--env", recovery); err != nil {
+				return result.Result{}, err
+			}
 		}
 		if err := flags.validate(); err != nil {
 			return result.Result{}, err
@@ -387,15 +392,25 @@ func integrationDeploy(command *cobra.Command, flags *integrationDeployFlags) mo
 		if err != nil {
 			return result.Result{}, err
 		}
-		env, err := resolveEnvironment(environments, flags.env, "--env")
-		if err != nil {
-			return result.Result{}, err
-		}
 		project, err := integrationProject(ctx, client, integrationID, projectOf(flags.project, request), endpoint)
 		if err != nil {
 			return result.Result{}, err
 		}
 		_, entry, err := pipelineOf(ctx, client, project, endpoint)
+		if err != nil {
+			return result.Result{}, err
+		}
+		ref := flags.env
+		if ref == "" {
+			if entry == "" {
+				return result.Result{}, usageProblem("--env is required: the project "+project+
+					" has no deployment pipeline to say where a deploy goes",
+					listThen("wso2 intg environment list", "Run wso2 intg integration deploy "+integrationID+
+						" --env <environment>."))
+			}
+			ref = entry
+		}
+		env, err := resolveEnvironment(environments, ref, "--env")
 		if err != nil {
 			return result.Result{}, err
 		}
