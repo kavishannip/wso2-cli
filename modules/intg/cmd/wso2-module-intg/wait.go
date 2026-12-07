@@ -214,6 +214,11 @@ func waitUntilActive(ctx context.Context, client platform.Client, integrationID,
 			return false, nil
 		}
 	})
+	// A wait that runs out on a failed status, before failedSettle has passed,
+	// ends on that failure: the logs say more than where things stand.
+	if errors.Is(err, errWaitTimeout) && want.matches(current) && slices.Contains(want.failed, current.Status) {
+		return current, rolloutFailed(integrationID, environmentID, current)
+	}
 	if errors.Is(err, errWaitTimeout) {
 		return current, problem.New(problem.CategoryProductService, "intg.wait_timeout",
 			integrationID+" was not running in "+environmentID+" within "+limit.String()).

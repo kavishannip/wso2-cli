@@ -490,3 +490,18 @@ func TestIntegrationDeployWaitStopsAtAReleaseThatStaysFailed(t *testing.T) {
 
 	assertProblem(t, outcome, "intg.deployment_failed", problem.CategoryProductService)
 }
+
+// A wait that runs out while the release reads ERROR, before failedSettle has
+// passed, still reports the failure: it names the logs, not deployment show.
+func TestIntegrationDeployWaitThatRunsOutOnAFailedReleaseReportsTheFailure(t *testing.T) {
+	fastPolling(t)
+	failedSettle = time.Hour
+	routes := rollout("development", "order-api-r4", "ERROR")
+	routes["POST /components/order-api/deployments"] = stubRoute{status: http.StatusOK, body: `{"message":"order-api-r4"}`}
+	stub := newPlatformStub(t, deploymentRoutes(routes))
+
+	outcome := run([]string{"integration", "deploy"}, []string{"order-api", "--env", "development", "--project", "orders",
+		"--wait", "--wait-timeout", "50ms"}, stub.endpoint(), &testkit.Access{Token: "t"})
+
+	assertProblem(t, outcome, "intg.deployment_failed", problem.CategoryProductService)
+}
