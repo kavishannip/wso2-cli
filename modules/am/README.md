@@ -78,13 +78,14 @@ ws context product add am --url <agent management API URL> --gateway <observer U
 | `wso2 am agent llm list <agent>` / `show <agent> <name>` | Lists the agent's LLM bindings, or shows one by name: the provider, the environments and the variables it injects. |
 | `wso2 am agent mcp create <agent> --name <NAME> --proxy <proxy-id>` | Binds an MCP proxy to the agent where the project's pipeline starts. Agent Management injects `<NAME>_URL` and `<NAME>_API_KEY`. A project's proxy must be `Deployed` in that environment first. It takes effect on the next `agent deploy`. |
 | `wso2 am agent mcp list <agent>` / `show <agent> <name>` | Lists the agent's MCP bindings, or shows one by name. |
-| `wso2 am agent chat <agent> --message <text>` | Sends one message to a running chat agent and shows its reply, as the console's Try It does: it issues the caller's short-lived test API key for the environment and posts `{session_id, message, context}` to the agent's `/chat` with the key in `X-API-Key`. The key is never shown, and the agent is never sent the platform token. `--session <id>` continues a conversation; without it the command starts a new one and shows its id. `--env` names the environment, by default where the pipeline starts. |
-| `wso2 am agent logs <agent>` | Shows what the agent logged in one environment (`--env`, by default where the pipeline starts), read from the observer. `--since <duration>` (default `1h`, at most 14 days) sets the window, and `--tail <n>` (default 100; 0 for every line, up to 1000) keeps the newest lines. |
+| `wso2 am agent chat <agent> --message <text>` | Sends one message to a running chat agent and shows its reply, as the console's Try It does: it issues the caller's short-lived test API key for the environment and posts `{session_id, message, context}` to the agent's `/chat` with the key in `X-API-Key`. The key is never shown, and the agent is never sent the platform token. `--session <id>` continues a conversation; without it the command starts a new one and shows its id. `--env` names the environment, by default where the pipeline starts. While the gateway cannot reach the agent (502 or 503) the message is sent again; a 504 means the agent got it and was slow to answer, so it is not sent again, and the agent's logs show what it did. |
+| `wso2 am agent logs <agent>` | Shows what the agent logged in one environment (`--env`, by default where the pipeline starts), read from the observer. `--since <duration>` (default `1h`, at most 14 days) sets the window, and `--tail <n>` (default 100; 0 for every line, up to 1000) keeps the newest lines, at most 1000. |
 
 `deployment show` reports a `state` of `building`, `deploying`, `running`,
 `failed` or `stopped`, judged as the console's sample deploy judges it: a failed
 newest build or a failed gateway route is `failed`, and a running build is
-`building`. `needsDeploy` is true when an LLM or MCP binding changed after the
+`building`. An environment past the pipeline's start that the agent was never
+deployed to is `not-deployed`, since no deploy lands there. `needsDeploy` is true when an LLM or MCP binding changed after the
 environment was last deployed, so the agent does not have it yet; then the next
 step is `wso2 am agent deploy <agent> --wait`.
 
