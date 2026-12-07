@@ -115,8 +115,8 @@ if ($Purge -and (Test-Path -LiteralPath $stateRoot -PathType Container)) {
     }
 }
 
-# The binary, under the name the installer recorded; an install from before
-# the record was named wso2.
+# The binary, under the name the installer recorded; an install without
+# the record is taken to be choreo.
 $nameRecord = Join-Path $binDir '.cli-name'
 $cliName = 'choreo'
 if (Test-Path -LiteralPath $nameRecord) {
@@ -139,7 +139,7 @@ if (Test-Path -LiteralPath $installed) {
 
 # The name record, and any staging file an interrupted install left beside the binary.
 Remove-Item -LiteralPath $nameRecord -Force -ErrorAction SilentlyContinue
-Get-ChildItem -LiteralPath $binDir -Filter '.wso2.install.*' -Force -ErrorAction SilentlyContinue |
+Get-ChildItem -LiteralPath $binDir -Filter '.choreo.install.*' -Force -ErrorAction SilentlyContinue |
     ForEach-Object { Remove-Item -LiteralPath $_.FullName -Force -ErrorAction SilentlyContinue }
 
 # Only if it is empty. A directory holding something this installer did not put
@@ -246,7 +246,7 @@ foreach ($profilePath in ($profiles | Select-Object -Unique)) {
         continue
     }
 
-    $staged = "$profilePath.wso2-uninstall.$PID"
+    $staged = "$profilePath.choreo-uninstall.$PID"
     [System.IO.File]::WriteAllBytes($staged, $encoding.GetBytes($kept -join "`n"))
     Move-Item -LiteralPath $staged -Destination $profilePath -Force
     Write-Output "Removed the choreo block from $profilePath"

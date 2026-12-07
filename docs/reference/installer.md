@@ -72,6 +72,8 @@ To upgrade, run the installer again.
 | --- | --- |
 | `CHOREO_HOME` | State root. Default `~/.choreo`. The binary goes in `$CHOREO_HOME/bin`. |
 | `CHOREO_CLI_NO_PROFILE=1` | Don't edit your shell profile (Unix) or user environment (Windows), and don't set up tab completion. The installer prints what to set. |
+| `CHOREO_REPLACE_OLD_CLI=1` | Remove an earlier Choreo CLI found in the state root without asking. See [The earlier Choreo CLI](#the-earlier-choreo-cli). |
+| `CHOREO_NO_INPUT=1` | Ask nothing. An earlier Choreo CLI then stops the install unless `CHOREO_REPLACE_OLD_CLI=1` is set. |
 
 On Unix the installer adds this block to your shell profile, here for bash:
 
@@ -82,6 +84,30 @@ export PATH="/home/you/.choreo/bin:$PATH"
 [ -x '/home/you/.choreo/bin/choreo' ] && eval "$('/home/you/.choreo/bin/choreo' completion bash)"
 # <<< choreo cli <<<
 ```
+
+## The earlier Choreo CLI
+
+An earlier Choreo CLI, installed from `cli.choreo.dev`, lives at the same path
+as this one: `~/.choreo/bin/choreo`. Its replacement is the WSO2 Developer
+Platform CLI, `wdp` ([wso2/wdp-cli](https://github.com/wso2/wdp-cli)).
+
+Before downloading anything, the installers look for it in the state root,
+without running it: `bin/choreo` (`bin\choreo.exe` on Windows) with `.auth/`
+or `last-update-check.json` beside it, and no `cli/` folder, which only this
+CLI writes. When they find it, they ask whether to remove it, through the
+terminal even under `curl | bash`. On yes they delete its binary, its
+completion script, its sign-in (`.auth/`) and `last-update-check.json`. On Unix
+they also remove the lines its installer added to your shell profile, where
+they match exactly, and keep a copy of the profile beside it as
+`<profile>.choreo-old-cli.<time>.bak`. On Windows the user `PATH` entry stays,
+since it names the same folder; a `choreo.exe` link the earlier installer made
+as an administrator is named, with the command to remove it, not removed.
+
+Either way the installers print the command that installs `wdp`; they don't
+install it. On no, nothing is changed and nothing is installed. With no one to
+ask (no terminal, or `CHOREO_NO_INPUT=1`), they stop the same way unless
+`CHOREO_REPLACE_OLD_CLI=1` is set. The `choreo` binary itself does not look for
+the earlier CLI: if you install without the scripts, remove it by hand.
 
 ## Tab completion
 

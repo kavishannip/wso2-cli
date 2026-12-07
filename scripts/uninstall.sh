@@ -102,8 +102,8 @@ if [ "$PURGE" -eq 1 ] && [ -d "$state_root" ]; then
 	fi
 fi
 
-# The binary, under the name the installer recorded (an install from before
-# the record was named choreo), and any staging file an interrupted install left
+# The binary, under the name the installer recorded (choreo when there
+# is no record), and any staging file an interrupted install left
 # beside it.
 cli_name="$(cat "${bin_dir}/.cli-name" 2>/dev/null || printf 'choreo')"
 case "$cli_name" in
@@ -114,7 +114,7 @@ if [ -e "${bin_dir}/${cli_name}" ]; then
 	printf 'Removed %s\n' "${bin_dir}/${cli_name}"
 	removed=1
 fi
-rm -f "${bin_dir}/.cli-name" "${bin_dir}"/.wso2.install.* 2>/dev/null || true
+rm -f "${bin_dir}/.cli-name" "${bin_dir}"/.choreo.install.* 2>/dev/null || true
 
 # Only if it is empty. A directory holding something this installer did not put
 # there is not this script's to delete.
@@ -159,7 +159,7 @@ for profile in "$HOME/.bashrc" "$HOME/.bash_profile" "$HOME/.zshrc" "$HOME/.zpro
 	# Markers that only appear as part of longer lines are not a block.
 	grep -qxF "$BLOCK_BEGIN" "$profile" || continue
 
-	staged="${profile}.wso2-uninstall.$$"
+	staged="${profile}.choreo-uninstall.$$"
 	# Only the lines between the markers go. Everything else is written back
 	# byte for byte, through a temporary file beside the profile so an interrupted
 	# run cannot truncate it.

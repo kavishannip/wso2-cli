@@ -49,12 +49,18 @@ Environment variables it reads:
                                stable release.
   CHOREO_CLI_NO_PROFILE=1        Install without changing any environment
                                variable or setting up tab completion.
+  CHOREO_REPLACE_OLD_CLI=1       Remove an earlier Choreo CLI found in the state
+                               root without asking.
+  CHOREO_NO_INPUT=1              Ask nothing; an earlier Choreo CLI then stops
+                               the install unless CHOREO_REPLACE_OLD_CLI=1.
   CHOREO_CLI_RELEASE_BASE_URL    Where releases are downloaded from.
   CHOREO_CLI_RELEASE_API_URL
   CHOREO_CLI_POWERSHELL_PROFILE  The PowerShell profile tab completion is set up
                                in, in place of $PROFILE.
+  CHOREO_CLI_TTY                 A file a question is answered from, in place of
+                               the console.
 
-  The last three are overridden by the tests; users have no reason to set them.
+  The last four are overridden by the tests; users have no reason to set them.
 #>
 param(
     [string] $Version
@@ -282,6 +288,103 @@ function Add-TabCompletion {
     }
 }
 
+# The earlier Choreo CLI, installed from cli.choreo.dev, lives at the path this
+# one installs to, ~\.choreo\bin\choreo.exe, and its replacement is the WSO2
+# Developer Platform CLI (wdp). See docs/adr/0030-the-cli-is-rebranded-as-choreo.md.
+$WdpInstallCommand = 'iwr https://raw.githubusercontent.com/wso2/wdp-cli/main/scripts/install.ps1 -useb | iex'
+
+# Test-OldChoreoCli reports whether the earlier Choreo CLI is installed in the
+# state root. It reads the disk rather than running the binary: only the earlier
+# CLI writes .auth and last-update-check.json, and only this one writes cli.
+function Test-OldChoreoCli {
+    param([string] $Root)
+    if (-not (Test-Path -LiteralPath (Join-Path $Root 'bin\choreo.exe') -PathType Leaf)) { return $false }
+    if (Test-Path -LiteralPath (Join-Path $Root 'cli')) { return $false }
+    return (Test-Path -LiteralPath (Join-Path $Root '.auth')) -or
+        (Test-Path -LiteralPath (Join-Path $Root 'last-update-check.json') -PathType Leaf)
+}
+
+# Write-WdpExplanation names the earlier Choreo CLI's replacement and how to
+# install it. It does not install it: that is the person's choice.
+function Write-WdpExplanation {
+    Write-Output ''
+    Write-Output 'The WSO2 Developer Platform CLI (wdp) replaces the earlier Choreo CLI. To install it:'
+    Write-Output ''
+    Write-Output "    $WdpInstallCommand"
+    Write-Output ''
+}
+
+# Remove-OldChoreoCli deletes the earlier Choreo CLI's binary, completion
+# script, sign-in and update check. The user PATH entry it added names the same
+# bin folder this install uses, so it stays. A link the earlier installer made
+# as an administrator is explained rather than removed: removing it needs the
+# rights this script does not ask for.
+function Remove-OldChoreoCli {
+    param([string] $Root)
+    foreach ($relative in @('bin\choreo.exe', 'bin\choreo-completion', 'last-update-check.json', '.auth')) {
+        $target = Join-Path $Root $relative
+        if (Test-Path -LiteralPath $target) {
+            Remove-Item -LiteralPath $target -Recurse -Force
+        }
+    }
+    Write-Output "Removed the earlier Choreo CLI from $Root."
+    $links = @((Join-Path $Root 'choreo.exe'))
+    if ($env:windir) { $links += (Join-Path $env:windir 'choreo.exe') }
+    foreach ($link in $links) {
+        if (Test-Path -LiteralPath $link) {
+            Write-Output "The earlier installer also made $link as an administrator. Remove it from an administrator PowerShell:"
+            Write-Output "    Remove-Item -LiteralPath '$link'"
+        }
+    }
+}
+
+# Read-OldChoreoCliAnswer asks whether to remove the earlier Choreo CLI and
+# reports the answer, or $null when there is no one to ask.
+function Read-OldChoreoCliAnswer {
+    if ($env:CHOREO_NO_INPUT -eq '1') { return $null }
+    $prompt = 'Remove the earlier Choreo CLI and continue? [y/N]'
+    if ($env:CHOREO_CLI_TTY) {
+        if (-not (Test-Path -LiteralPath $env:CHOREO_CLI_TTY -PathType Leaf)) { return $null }
+        [Console]::Error.Write("$prompt ")
+        $line = Get-Content -LiteralPath $env:CHOREO_CLI_TTY -TotalCount 1
+        if ($null -eq $line) { return '' }
+        return [string] $line
+    }
+    if (-not [Environment]::UserInteractive -or [Console]::IsInputRedirected) { return $null }
+    return Read-Host $prompt
+}
+
+# Invoke-OldChoreoCliReplacement runs before anything is downloaded. When the
+# earlier Choreo CLI is in the state root, this install would overwrite its
+# binary, so a person is asked first. With no one to ask, the install stops and
+# deletes nothing, unless CHOREO_REPLACE_OLD_CLI=1 says to go ahead.
+function Invoke-OldChoreoCliReplacement {
+    param([string] $Root)
+    if (-not (Test-OldChoreoCli -Root $Root)) { return }
+
+    Write-Output ''
+    Write-Output "An earlier Choreo CLI, installed from cli.choreo.dev, is at $(Join-Path $Root 'bin\choreo.exe')."
+    Write-Output 'This Choreo CLI installs to the same path, so the earlier one is removed first:'
+    Write-Output 'its binary, completion script, sign-in and update check.'
+
+    if ($env:CHOREO_REPLACE_OLD_CLI -eq '1') {
+        Remove-OldChoreoCli -Root $Root
+        Write-WdpExplanation
+        return
+    }
+    $answer = Read-OldChoreoCliAnswer
+    if ($null -eq $answer) {
+        Write-WdpExplanation
+        Stop-WithError 'there was no one to ask before removing the earlier Choreo CLI, so nothing was changed. Run again in a terminal, or with CHOREO_REPLACE_OLD_CLI=1 to remove it without asking.'
+    }
+    if ($answer.Trim() -notin @('y', 'Y', 'yes', 'Yes', 'YES')) {
+        Write-WdpExplanation
+        Stop-WithError 'the earlier Choreo CLI was left in place, so nothing was installed.'
+    }
+    Remove-OldChoreoCli -Root $Root
+    Write-WdpExplanation
+}
+
 function Invoke-Install {
     param([string] $Requested)
 
@@ -290,6 +393,7 @@ function Invoke-Install {
 
     $stateRoot = if ($env:CHOREO_HOME) { $env:CHOREO_HOME } else { Join-Path $HOME '.choreo' }
     $binDir = Join-Path $stateRoot 'bin'
+    Invoke-OldChoreoCliReplacement -Root $stateRoot
     $archiveName = "choreo-cli-$tag-windows-$arch.zip"
     $url = "$(Get-ReleaseBaseUrl)/download/$tag/$archiveName"
 
@@ -297,7 +401,7 @@ function Invoke-Install {
 
     # Everything downloaded lands in a directory removed however this script
     # exits, so a failed verification leaves nothing behind to run.
-    $tempDir = Join-Path ([System.IO.Path]::GetTempPath()) ("wso2-install-" + [guid]::NewGuid().ToString('N'))
+    $tempDir = Join-Path ([System.IO.Path]::GetTempPath()) ("choreo-install-" + [guid]::NewGuid().ToString('N'))
     New-Item -ItemType Directory -Path $tempDir -Force | Out-Null
 
     try {
@@ -335,7 +439,7 @@ function Invoke-Install {
         # failed move from leaving a half-written executable where the finished one
         # belongs. The staging name carries this process id so two runs at once
         # cannot stage onto each other.
-        $staged = Join-Path $binDir (".wso2.install.$PID.exe")
+        $staged = Join-Path $binDir (".choreo.install.$PID.exe")
         Move-Item -LiteralPath $extracted -Destination $staged -Force
         $installed = Join-Path $binDir "$cliName.exe"
         try {
@@ -348,8 +452,8 @@ function Invoke-Install {
 
         # An earlier install under another name would otherwise stay on PATH and
         # never be updated again. The name installed is recorded so the
-        # uninstaller knows what to remove; an install from before the record
-        # was named wso2.
+        # uninstaller knows what to remove; an install without the record is
+        # taken to be choreo.
         $nameRecord = Join-Path $binDir '.cli-name'
         $previousName = 'choreo'
         if (Test-Path -LiteralPath $nameRecord) {

@@ -43,7 +43,7 @@ set -eu
 repo_root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 cd "$repo_root"
 
-work=$(mktemp -d 2>/dev/null || mktemp -d -t wso2-previous-protocol)
+work=$(mktemp -d 2>/dev/null || mktemp -d -t choreo-previous-protocol)
 trap 'rm -rf "$work"' EXIT INT TERM
 
 stage() {

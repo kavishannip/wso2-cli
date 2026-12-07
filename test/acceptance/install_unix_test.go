@@ -452,7 +452,7 @@ func TestInstalledCompletionIgnoresAnEarlierSameNamedCommand(t *testing.T) {
 	command := exec.Command("bash", "-c", `source "$HOME/.bashrc" && complete -p choreo`)
 	command.Env = []string{"HOME=" + install.home, "PATH=" + os.Getenv("PATH")}
 	if registered, err := command.CombinedOutput(); err != nil {
-		t.Fatalf("a new bash did not register completion for wso2: %v\n%s", err, registered)
+		t.Fatalf("a new bash did not register completion for choreo: %v\n%s", err, registered)
 	}
 	if _, err := os.Stat(ran); err == nil {
 		t.Error("a new terminal ran the same-named command earlier on PATH")
@@ -496,7 +496,7 @@ func TestInstallScriptSetsUpTabCompletion(t *testing.T) {
 	command.Env = []string{"HOME=" + install.home, "PATH=" + os.Getenv("PATH")}
 	registered, err := command.CombinedOutput()
 	if err != nil {
-		t.Fatalf("a new bash did not register completion for wso2: %v\n%s", err, registered)
+		t.Fatalf("a new bash did not register completion for choreo: %v\n%s", err, registered)
 	}
 	if !strings.Contains(string(registered), "choreo") {
 		t.Errorf("complete -p choreo = %q", registered)
@@ -521,7 +521,7 @@ func TestInstallScriptSetsUpTabCompletionForZsh(t *testing.T) {
 	command.Env = []string{"HOME=" + install.home, "PATH=" + os.Getenv("PATH")}
 	registered, err := command.CombinedOutput()
 	if err != nil || strings.TrimSpace(string(registered)) != "_choreo" {
-		t.Fatalf("a new zsh did not register completion for wso2: %v\n%s\nprofile:\n%s",
+		t.Fatalf("a new zsh did not register completion for choreo: %v\n%s\nprofile:\n%s",
 			err, registered, install.readProfile(t))
 	}
 }

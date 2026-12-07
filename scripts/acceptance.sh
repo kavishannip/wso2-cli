@@ -45,11 +45,11 @@ cd "$repo_root"
 # Every other CHOREO_ variable is cleared for the same reason. The credential the
 # proof uses is supplied by the harness under a name it owns, so an ambient one
 # can only make a run pass for a reason the gate did not intend.
-isolated_state=$(mktemp -d 2>/dev/null || mktemp -d -t wso2-acceptance)
+isolated_state=$(mktemp -d 2>/dev/null || mktemp -d -t choreo-acceptance)
 # Build output goes somewhere else entirely. The state root is meant to stay
 # empty unless a run wrote to it wrongly, and an executable dropped there by
 # this script would be the first thing to hide that.
-build_output=$(mktemp -d 2>/dev/null || mktemp -d -t wso2-acceptance-build)
+build_output=$(mktemp -d 2>/dev/null || mktemp -d -t choreo-acceptance-build)
 trap 'rm -rf "$isolated_state" "$build_output"' EXIT INT TERM
 for variable in $(env | sed -n 's/^\(CHOREO_[A-Za-z0-9_]*\)=.*/\1/p'); do
 	unset "$variable"
