@@ -389,11 +389,18 @@ func resolveCloudProduct(namespace string, descriptor *modules.ProductDescriptor
 		product.Audience = spec.URL
 	}
 	if spec.Gateway != nil && descriptor != nil {
-		return product, resolveGateway(namespace, descriptor, spec, target, &product)
-	}
-	if spec.Gateway != nil {
+		if err := resolveGateway(namespace, descriptor, spec, target, &product); err != nil {
+			return contexts.Product{}, err
+		}
+	} else if spec.Gateway != nil {
 		product.Gateway = &contexts.Gateway{Endpoint: spec.Gateway.URL, Audience: spec.Gateway.Audience,
 			Scopes: spec.Gateway.Scopes}
+	}
+	// A gateway under the product's own resource server accepts the product's
+	// token, so it carries the product's scopes rather than none: a sibling
+	// authorization for no scopes would grant it nothing to check.
+	if gateway := product.Gateway; gateway != nil && gateway.Scopes == nil && gateway.Audience == product.Audience {
+		gateway.Scopes = slices.Clone(product.Scopes)
 	}
 	return product, nil
 }

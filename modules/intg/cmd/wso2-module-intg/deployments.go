@@ -164,23 +164,6 @@ func currentDeployment(ctx context.Context, client platform.Client, integrationI
 	return found, nil
 }
 
-// integrationProject is the project integrationID is in: the one --project names,
-// or the one the integration listing reports when none is given.
-func integrationProject(ctx context.Context, client platform.Client, integrationID, project, endpoint string) (string, error) {
-	if project != "" {
-		return project, nil
-	}
-	found, err := integrationsOf(ctx, client, "", endpoint)
-	if err != nil {
-		return "", err
-	}
-	c, err := findIntegration(found, integrationID, "")
-	if err != nil {
-		return "", err
-	}
-	return c.Project, nil
-}
-
 // pipelineOf reads the project's deployment pipeline and where it starts: the
 // promotion source that is never itself a target, as the API picks it for a
 // first deploy. Both are empty for a project with no pipeline, and entry is
@@ -265,9 +248,9 @@ func environmentList(command *cobra.Command) module.Handler {
 
 // deploymentList answers "wso2 intg integration deployment list <integration>": what the
 // integration runs in every environment, one read per environment.
-func deploymentList(command *cobra.Command) module.Handler {
+func deploymentList(command *cobra.Command, flags *projectFlag) module.Handler {
 	return func(ctx context.Context, request module.Request) (result.Result, error) {
-		integrationID, err := exactlyOneArgument(command.Flags().Args(), "name the integration whose deployments to list", "wso2 intg integration list",
+		ref, err := exactlyOneArgument(command.Flags().Args(), "name the integration whose deployments to list", "wso2 intg integration list",
 			"Run wso2 intg integration deployment list <integration>.")
 		if err != nil {
 			return result.Result{}, err
@@ -276,6 +259,11 @@ func deploymentList(command *cobra.Command) module.Handler {
 		if err != nil {
 			return result.Result{}, err
 		}
+		resolved, err := resolveIntegration(ctx, client, ref, projectOf(flags.project, request), request.Context.Endpoint)
+		if err != nil {
+			return result.Result{}, err
+		}
+		integrationID := resolved.ID
 		environments, err := listEnvironments(ctx, client, request.Context.Endpoint)
 		if err != nil {
 			return result.Result{}, err
@@ -305,11 +293,18 @@ type environmentFlag struct {
 	env string
 }
 
+// integrationEnvironmentFlags are the options of a command that acts on one
+// integration in one environment.
+type integrationEnvironmentFlags struct {
+	environmentFlag
+	projectFlag
+}
+
 // deploymentShow answers "wso2 intg integration deployment show <integration> --env <environment>".
-func deploymentShow(command *cobra.Command, flags *environmentFlag) module.Handler {
+func deploymentShow(command *cobra.Command, flags *integrationEnvironmentFlags) module.Handler {
 	return func(ctx context.Context, request module.Request) (result.Result, error) {
 		recovery := "Run wso2 intg integration deployment show <integration> --env <environment>."
-		integrationID, err := exactlyOneArgument(command.Flags().Args(), "name the integration whose deployment to show", "wso2 intg integration list",
+		ref, err := exactlyOneArgument(command.Flags().Args(), "name the integration whose deployment to show", "wso2 intg integration list",
 			recovery)
 		if err != nil {
 			return result.Result{}, err
@@ -329,6 +324,11 @@ func deploymentShow(command *cobra.Command, flags *environmentFlag) module.Handl
 		if err != nil {
 			return result.Result{}, err
 		}
+		resolved, err := resolveIntegration(ctx, client, ref, projectOf(flags.project, request), request.Context.Endpoint)
+		if err != nil {
+			return result.Result{}, err
+		}
+		integrationID := resolved.ID
 		d, err := currentDeployment(ctx, client, integrationID, env.ID, request.Context.Endpoint)
 		if err != nil {
 			return result.Result{}, err
@@ -360,17 +360,15 @@ type integrationDeployFlags struct {
 	waitFlags
 }
 
-// integrationDeploy answers "wso2 intg integration deploy <integration> [--env <environment>]".
+// integrationDeploy answers "wso2 intg integration deploy <integration> --env <environment>".
 //
 // A deploy goes where the project's deployment pipeline starts, as the console
 // does; later environments are reached by promotion, which is what the
-// pipeline exists to enforce. The API itself accepts any environment. --env
-// can only ever name the start, so it defaults to it, and is required only
-// when the project has no pipeline to start at.
+// pipeline exists to enforce. The API itself accepts any environment.
 func integrationDeploy(command *cobra.Command, flags *integrationDeployFlags) module.Handler {
 	return func(ctx context.Context, request module.Request) (result.Result, error) {
 		recovery := "Run wso2 intg integration deploy <integration> [--env <environment>] [--build <build>]."
-		integrationID, err := exactlyOneArgument(command.Flags().Args(), "name the integration to deploy", "wso2 intg integration list", recovery)
+		ref, err := exactlyOneArgument(command.Flags().Args(), "name the integration to deploy", "wso2 intg integration list", recovery)
 		if err != nil {
 			return result.Result{}, err
 		}
@@ -392,25 +390,26 @@ func integrationDeploy(command *cobra.Command, flags *integrationDeployFlags) mo
 		if err != nil {
 			return result.Result{}, err
 		}
-		project, err := integrationProject(ctx, client, integrationID, projectOf(flags.project, request), endpoint)
+		resolved, err := resolveIntegration(ctx, client, ref, projectOf(flags.project, request), endpoint)
 		if err != nil {
 			return result.Result{}, err
 		}
+		integrationID, project := resolved.ID, resolved.Project
 		_, entry, err := pipelineOf(ctx, client, project, endpoint)
 		if err != nil {
 			return result.Result{}, err
 		}
-		ref := flags.env
-		if ref == "" {
+		envRef := flags.env
+		if envRef == "" {
 			if entry == "" {
 				return result.Result{}, usageProblem("--env is required: the project "+project+
 					" has no deployment pipeline to say where a deploy goes",
 					listThen("wso2 intg environment list", "Run wso2 intg integration deploy "+integrationID+
 						" --env <environment>."))
 			}
-			ref = entry
+			envRef = entry
 		}
-		env, err := resolveEnvironment(environments, ref, "--env")
+		env, err := resolveEnvironment(environments, envRef, "--env")
 		if err != nil {
 			return result.Result{}, err
 		}
@@ -421,7 +420,14 @@ func integrationDeploy(command *cobra.Command, flags *integrationDeployFlags) mo
 					", then wso2 intg integration promote " + integrationID + " --from " + entry + " --to " + env.ID + ".")
 		}
 		built := "current image"
-		if flags.build != "" {
+		if flags.build == "" {
+			// The platform refuses a deploy that names no build once one has
+			// succeeded, so as not to release a build nobody chose. It is
+			// refused here first, naming the newest succeeded build to give.
+			if err := requireNoSucceededBuild(ctx, client, integrationID, env.ID, endpoint); err != nil {
+				return result.Result{}, err
+			}
+		} else {
 			// The API falls back to the current image when a build cannot be
 			// resolved and still reports success, so the build is checked here.
 			var b build
@@ -479,6 +485,26 @@ func integrationDeploy(command *cobra.Command, flags *integrationDeployFlags) mo
 	}
 }
 
+// requireNoSucceededBuild refuses a deploy that names no build of an
+// integration with a build that succeeded, as the platform does. The listing
+// is newest first, so the first succeeded build is the one to suggest.
+func requireNoSucceededBuild(ctx context.Context, client platform.Client, integrationID, environmentID,
+	endpoint string) error {
+	builds, err := listBuilds(ctx, client, integrationID, endpoint)
+	if err != nil {
+		return err
+	}
+	for _, b := range builds {
+		if strings.EqualFold(b.Status, "Succeeded") {
+			return problem.New(problem.CategoryUsage, "intg.build_required",
+				integrationID+" has builds that succeeded, so the deploy must name the one to deploy").
+				WithRecovery("Run wso2 intg integration deploy " + integrationID + " --env " + environmentID +
+					" --build " + b.Name + " to deploy the newest. " + buildListRecovery(integrationID))
+		}
+	}
+	return nil
+}
+
 // integrationPromoteFlags are the options of "wso2 intg integration promote".
 type integrationPromoteFlags struct {
 	from    string
@@ -494,7 +520,7 @@ type integrationPromoteFlags struct {
 func integrationPromote(command *cobra.Command, flags *integrationPromoteFlags) module.Handler {
 	return func(ctx context.Context, request module.Request) (result.Result, error) {
 		recovery := "Run wso2 intg integration promote <integration> --from <environment> --to <environment>."
-		integrationID, err := exactlyOneArgument(command.Flags().Args(), "name the integration to promote", "wso2 intg integration list", recovery)
+		ref, err := exactlyOneArgument(command.Flags().Args(), "name the integration to promote", "wso2 intg integration list", recovery)
 		if err != nil {
 			return result.Result{}, err
 		}
@@ -527,10 +553,11 @@ func integrationPromote(command *cobra.Command, flags *integrationPromoteFlags) 
 		if from.ID == to.ID {
 			return result.Result{}, usageProblem("--from and --to both name "+from.ID, recovery)
 		}
-		project, err := integrationProject(ctx, client, integrationID, projectOf(flags.project, request), endpoint)
+		resolved, err := resolveIntegration(ctx, client, ref, projectOf(flags.project, request), endpoint)
 		if err != nil {
 			return result.Result{}, err
 		}
+		integrationID, project := resolved.ID, resolved.Project
 		source, err := currentDeployment(ctx, client, integrationID, from.ID, endpoint)
 		if err != nil {
 			return result.Result{}, err
@@ -598,39 +625,45 @@ func integrationPromote(command *cobra.Command, flags *integrationPromoteFlags) 
 }
 
 // resolvedEnvironment is the first steps every one-environment change shares:
-// the command line, the access, and the environment --env names.
-func resolvedEnvironment(ctx context.Context, command *cobra.Command, request module.Request, flags *environmentFlag,
-	verb string) (string, platform.Client, environment, error) {
+// the command line, the access, the environment --env names, and the
+// integration the argument names in the project in use.
+func resolvedEnvironment(ctx context.Context, command *cobra.Command, request module.Request,
+	flags *integrationEnvironmentFlags, verb string) (integration, platform.Client, environment, error) {
 	recovery := "Run wso2 intg integration " + verb + " <integration> --env <environment>."
-	integrationID, err := exactlyOneArgument(command.Flags().Args(), "name the integration to "+verb, "wso2 intg integration list", recovery)
+	ref, err := exactlyOneArgument(command.Flags().Args(), "name the integration to "+verb, "wso2 intg integration list", recovery)
 	if err != nil {
-		return "", platform.Client{}, environment{}, err
+		return integration{}, platform.Client{}, environment{}, err
 	}
 	if err := requireFlag(flags.env, "--env", recovery); err != nil {
-		return "", platform.Client{}, environment{}, err
+		return integration{}, platform.Client{}, environment{}, err
 	}
 	client, err := clientFor(ctx, request)
 	if err != nil {
-		return "", platform.Client{}, environment{}, err
+		return integration{}, platform.Client{}, environment{}, err
 	}
 	environments, err := listEnvironments(ctx, client, request.Context.Endpoint)
 	if err != nil {
-		return "", platform.Client{}, environment{}, err
+		return integration{}, platform.Client{}, environment{}, err
 	}
 	env, err := resolveEnvironment(environments, flags.env, "--env")
-	return integrationID, client, env, err
+	if err != nil {
+		return integration{}, platform.Client{}, environment{}, err
+	}
+	resolved, err := resolveIntegration(ctx, client, ref, projectOf(flags.project, request), request.Context.Endpoint)
+	return resolved, client, env, err
 }
 
 // integrationStop answers "wso2 intg integration stop <integration> --env <environment>".
 //
 // The integration no longer runs there, but its deployment is kept, so a
 // redeploy starts it again.
-func integrationStop(command *cobra.Command, flags *environmentFlag) module.Handler {
+func integrationStop(command *cobra.Command, flags *integrationEnvironmentFlags) module.Handler {
 	return func(ctx context.Context, request module.Request) (result.Result, error) {
-		integrationID, client, env, err := resolvedEnvironment(ctx, command, request, flags, "stop")
+		resolved, client, env, err := resolvedEnvironment(ctx, command, request, flags, "stop")
 		if err != nil {
 			return result.Result{}, err
 		}
+		integrationID := resolved.ID
 		var accepted struct {
 			Message string `json:"message"`
 		}
@@ -650,7 +683,7 @@ func integrationStop(command *cobra.Command, flags *environmentFlag) module.Hand
 
 // integrationRedeployFlags are the options of "wso2 intg integration redeploy".
 type integrationRedeployFlags struct {
-	environmentFlag
+	integrationEnvironmentFlags
 	waitFlags
 }
 
@@ -665,11 +698,12 @@ func integrationRedeploy(command *cobra.Command, flags *integrationRedeployFlags
 		if err := flags.validate(); err != nil {
 			return result.Result{}, err
 		}
-		integrationID, client, env, err := resolvedEnvironment(ctx, command, request, &flags.environmentFlag,
+		resolved, client, env, err := resolvedEnvironment(ctx, command, request, &flags.integrationEnvironmentFlags,
 			"redeploy")
 		if err != nil {
 			return result.Result{}, err
 		}
+		integrationID := resolved.ID
 		endpoint := request.Context.Endpoint
 		// Whether the release was running decides what --wait can see: a
 		// running one reads ACTIVE before its restart as well as after it.

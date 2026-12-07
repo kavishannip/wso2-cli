@@ -32,9 +32,15 @@ const twoEnvironments = `{"items":[
 const activeDeployment = `{"releaseId":"order-api-r3","deploymentStatusV2":"ACTIVE","cron":"",
   "build":{"buildId":"order-api-workflow-b2","deployedAt":"2026-10-27T11:00:00Z","commit":{"sha":"01234567"}}}`
 
+// orderAPIBuildsWithASuccess lists order-api's builds newest first: b2 is the
+// newest that succeeded.
+const orderAPIBuildsWithASuccess = `{"items":[{"name":"b3","status":"Running"},
+  {"name":"b2","status":"Succeeded","image":"registry.example/order-api:b2"},{"name":"b1","status":"Failed"}]}`
+
 // deploymentRoutes is a deployment of order-api, in the project orders, whose
 // pipeline promotes development to production. order-api runs in development
-// and is not deployed in production; its build b2 succeeded and b1 failed.
+// and is not deployed in production; its build b3 is running, b2 succeeded
+// and b1 failed.
 func deploymentRoutes(extra map[string]stubRoute) map[string]stubRoute {
 	routes := map[string]stubRoute{
 		"/environments":                {status: http.StatusOK, body: twoEnvironments},
@@ -44,9 +50,27 @@ func deploymentRoutes(extra map[string]stubRoute) map[string]stubRoute {
 		"GET /components/order-api/deployments?environmentId=production":  {status: http.StatusOK, body: ``},
 		"/components/order-api/builds/b2":                                 {status: http.StatusOK, body: `{"name":"b2","status":"Succeeded","image":"registry.example/order-api:b2"}`},
 		"/components/order-api/builds/b1":                                 {status: http.StatusOK, body: `{"name":"b1","status":"Failed","image":""}`},
+		"/components/order-api/builds":                                    {status: http.StatusOK, body: orderAPIBuildsWithASuccess},
 	}
 	for path, route := range extra {
 		routes[path] = route
+	}
+	return withOrdersListing(routes)
+}
+
+// withOrdersListing adds to routes an organization of the one project orders,
+// whose integrations are ordersIntegrations, so a command can resolve
+// order-api in the project in use or, with none, in every project. A route
+// routes already has is kept.
+func withOrdersListing(routes map[string]stubRoute) map[string]stubRoute {
+	listing := map[string]stubRoute{
+		"/projects":                   {status: http.StatusOK, body: `{"items":[{"id":"orders"}]}`},
+		"/projects/orders/components": {status: http.StatusOK, body: ordersIntegrations},
+	}
+	for path, route := range listing {
+		if _, given := routes[path]; !given {
+			routes[path] = route
+		}
 	}
 	return routes
 }
@@ -147,8 +171,11 @@ func TestAnUnknownEnvironmentIsRefusedNamingTheEnvironments(t *testing.T) {
 
 // --- integration deploy -----------------------------------------------------
 
-func TestIntegrationDeployReleasesTheCurrentImageWhereThePipelineStarts(t *testing.T) {
+// With no build that succeeded there is none to name, so the platform
+// releases the current image, as the console offers to.
+func TestIntegrationDeployReleasesTheCurrentImageWhenNoBuildSucceeded(t *testing.T) {
 	stub := newPlatformStub(t, deploymentRoutes(map[string]stubRoute{
+		"/components/order-api/builds":           {status: http.StatusOK, body: `{"items":[{"name":"b3","status":"Running"},{"name":"b1","status":"Failed"}]}`},
 		"POST /components/order-api/deployments": {status: http.StatusOK, body: `{"message":"order-api-r4"}`},
 	}))
 
@@ -191,13 +218,32 @@ func TestIntegrationDeployOfASucceededBuildSendsItsName(t *testing.T) {
 	}
 }
 
+// The platform refuses a deploy that names no build once one has succeeded,
+// so that it never releases a build nobody chose. It is refused here first, to
+// name the build to give.
+func TestIntegrationDeployRefusesToGuessABuildOnceOneSucceeded(t *testing.T) {
+	stub := newPlatformStub(t, deploymentRoutes(nil))
+
+	outcome := run([]string{"integration", "deploy"}, []string{"order-api", "--env", "development", "--project", "orders"},
+		stub.endpoint(), &testkit.Access{Token: "t"})
+
+	assertProblem(t, outcome, "intg.build_required", problem.CategoryUsage)
+	for _, want := range []string{"wso2 intg integration deploy order-api --env development --build b2",
+		"wso2 intg integration build list order-api"} {
+		if !strings.Contains(outcome.Problem.Recovery, want) {
+			t.Errorf("recovery = %q, want it to name %q", outcome.Problem.Recovery, want)
+		}
+	}
+	assertNoWrite(t, stub)
+}
+
 // --env can only ever name where the pipeline starts, so it defaults to it.
 func TestIntegrationDeployWithoutAnEnvironmentGoesWhereThePipelineStarts(t *testing.T) {
 	stub := newPlatformStub(t, deploymentRoutes(map[string]stubRoute{
 		"POST /components/order-api/deployments": {status: http.StatusOK, body: `{"message":"order-api-r4"}`},
 	}))
 
-	outcome := run([]string{"integration", "deploy"}, []string{"order-api", "--project", "orders"},
+	outcome := run([]string{"integration", "deploy"}, []string{"order-api", "--project", "orders", "--build", "b2"},
 		stub.endpoint(), &testkit.Access{Token: "t"})
 
 	if outcome.Err != nil || outcome.Problem != nil {
@@ -273,8 +319,8 @@ func TestIntegrationDeployFindsTheProjectWhenNoneIsGiven(t *testing.T) {
 		"POST /components/order-api/deployments": {status: http.StatusOK, body: `{"message":"order-api-r4"}`},
 	}))
 
-	outcome := run([]string{"integration", "deploy"}, []string{"order-api", "--env", "development"}, stub.endpoint(),
-		&testkit.Access{Token: "t"})
+	outcome := run([]string{"integration", "deploy"}, []string{"order-api", "--env", "development", "--build", "b2"},
+		stub.endpoint(), &testkit.Access{Token: "t"})
 
 	if outcome.Err != nil || outcome.Problem != nil {
 		t.Fatalf("integration deploy failed: %v %v", outcome.Err, outcome.Problem)
@@ -454,8 +500,13 @@ func TestDeploymentCommandsNeedAnEnvironment(t *testing.T) {
 func assertNoWrite(t *testing.T, stub *platformStub) {
 	t.Helper()
 	for _, call := range stub.paths {
-		if !strings.HasPrefix(call, "GET ") {
+		if isWrite(call) {
 			t.Errorf("a refused command made the write %s", call)
 		}
 	}
+}
+
+// isWrite reports whether a recorded call is anything but a read.
+func isWrite(call string) bool {
+	return !strings.HasPrefix(call, "GET ")
 }

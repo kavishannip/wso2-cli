@@ -23,6 +23,7 @@ go 1.26.11
 use (
 	.
 	./modules/example
+	./modules/am
 	./modules/intg
 	./sdk
 )
