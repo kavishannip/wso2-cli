@@ -33,6 +33,7 @@ import (
 	"io/fs"
 	"path"
 	"sort"
+	"sync"
 )
 
 // Name is the skill's name: its folder in every coding agent's skills
@@ -84,6 +85,15 @@ func Embedded() (Source, error) {
 		return Source{}, fmt.Errorf("skill: embedded/source.json: %w", err)
 	}
 	return source, nil
+}
+
+var embeddedHash = sync.OnceValues(func() (string, error) { return Hash(Files()) })
+
+// EmbeddedHash is Hash over the files this binary carries: what every folder
+// it writes holds. It equals Source.Hash, which a test checks; the files
+// themselves are what a written folder is compared with.
+func EmbeddedHash() (string, error) {
+	return embeddedHash()
 }
 
 // Hash is the SHA-256 of a manifest of the folder's regular files: one

@@ -229,12 +229,12 @@ func TestSkillUpdateRewritesAnOlderCopy(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	source, err := skill.Embedded()
+	embedded, err := skill.EmbeddedHash()
 	if err != nil {
 		t.Fatal(err)
 	}
 	if err := os.WriteFile(recordPath,
-		[]byte(strings.ReplaceAll(string(record), source.Hash, older)), 0o600); err != nil {
+		[]byte(strings.ReplaceAll(string(record), embedded, older)), 0o600); err != nil {
 		t.Fatal(err)
 	}
 
@@ -395,7 +395,7 @@ func TestDoctorReportsAnOlderSkill(t *testing.T) {
 	if status, _, _ := doctorSkill(); status != "pass" {
 		t.Fatalf("a current skill reports %q, want pass", status)
 	}
-	source, err := skill.Embedded()
+	embedded, err := skill.EmbeddedHash()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -405,7 +405,7 @@ func TestDoctorReportsAnOlderSkill(t *testing.T) {
 		t.Fatal(err)
 	}
 	if err := os.WriteFile(recordPath,
-		[]byte(strings.ReplaceAll(string(record), source.Hash, "older")), 0o600); err != nil {
+		[]byte(strings.ReplaceAll(string(record), embedded, "older")), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	if status, recovery, _ := doctorSkill(); status != "differs" || recovery != "Run choreo skill update." {

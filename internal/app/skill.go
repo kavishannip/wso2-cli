@@ -218,9 +218,11 @@ func (s Shell) skillDeleteCommand() *cobra.Command {
 type skillPlan struct {
 	userHome string
 	source   skill.Source
-	version  string
-	agents   []string
-	record   skillRecord
+	// hash is the hash of the embedded files, which every folder written holds.
+	hash    string
+	version string
+	agents  []string
+	record  skillRecord
 	// claudePlugin is a choreo-cli plugin Claude Code already has, which
 	// makes a copy in its skills folder load the skill twice.
 	claudePlugin string
@@ -237,7 +239,11 @@ func (s Shell) skillPlan() (skillPlan, error) {
 	if err != nil {
 		return skillPlan{}, err
 	}
-	plan := skillPlan{userHome: userHome, source: source, version: shellversion.Current().Shell}
+	hash, err := skill.EmbeddedHash()
+	if err != nil {
+		return skillPlan{}, err
+	}
+	plan := skillPlan{userHome: userHome, source: source, hash: hash, version: shellversion.Current().Shell}
 	for _, agent := range codingAgents {
 		if isDir(agent.home(userHome)) {
 			plan.agents = append(plan.agents, agent.id)
@@ -439,14 +445,14 @@ func (p skillPlan) folderState(path string) (status string, owned bool, err erro
 	if !recorded || hashErr != nil || current != install.Hash {
 		return skillInstalled, false, nil
 	}
-	if current == p.source.Hash {
+	if current == p.hash {
 		return skillUnchanged, true, nil
 	}
 	return skillUpdated, true, nil
 }
 
 func (p *skillPlan) remember(target, path string) {
-	install := skillInstall{Skill: skill.Name, Agent: target, Path: path, Hash: p.source.Hash,
+	install := skillInstall{Skill: skill.Name, Agent: target, Path: path, Hash: p.hash,
 		Commit: p.source.Commit, Version: p.version}
 	for i := range p.record.Installs {
 		if p.record.Installs[i].Skill == skill.Name && p.record.Installs[i].Path == path {
@@ -677,7 +683,7 @@ func (s Shell) skillStatus(root string) (installed bool, stale []skillInstall, e
 	if err != nil {
 		return false, nil, err
 	}
-	source, err := skill.Embedded()
+	hash, err := skill.EmbeddedHash()
 	if err != nil {
 		return false, nil, err
 	}
@@ -686,7 +692,7 @@ func (s Shell) skillStatus(root string) (installed bool, stale []skillInstall, e
 			continue
 		}
 		installed = true
-		if install.Hash != source.Hash {
+		if install.Hash != hash {
 			stale = append(stale, install)
 		}
 	}

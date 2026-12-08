@@ -66,7 +66,7 @@ func TestInstallScriptUpdatesAnInstalledSkill(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	source, err := skill.Embedded()
+	embedded, err := skill.EmbeddedHash()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -75,7 +75,7 @@ func TestInstallScriptUpdatesAnInstalledSkill(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(recordPath, []byte(strings.ReplaceAll(string(record), source.Hash, older)), 0o600); err != nil {
+	if err := os.WriteFile(recordPath, []byte(strings.ReplaceAll(string(record), embedded, older)), 0o600); err != nil {
 		t.Fatal(err)
 	}
 
