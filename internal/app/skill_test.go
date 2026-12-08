@@ -148,7 +148,7 @@ func TestSkillInstallFollowsClaudeConfigDir(t *testing.T) {
 
 func TestSkillInstallSkipsClaudeCodeWhenItHasTheChoreoPlugin(t *testing.T) {
 	home := skillHome(t, ".claude/plugins")
-	plugins := `{"version":2,"plugins":{"choreo-cli@wso2-demo":[{"scope":"user"}]}}`
+	plugins := `{"version":2,"plugins":{"choreo-cli@choreolabs-agent-skills":[{"scope":"user"}]}}`
 	if err := os.WriteFile(filepath.Join(home, ".claude", "plugins", "installed_plugins.json"),
 		[]byte(plugins), 0o644); err != nil {
 		t.Fatal(err)
@@ -161,7 +161,7 @@ func TestSkillInstallSkipsClaudeCodeWhenItHasTheChoreoPlugin(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(home, ".claude", "skills", skill.Name)); !os.IsNotExist(err) {
 		t.Fatalf("Claude Code's folder was written beside its plugin: %v", err)
 	}
-	if !strings.Contains(lastSkillStreams[1], "choreo-cli@wso2-demo") {
+	if !strings.Contains(lastSkillStreams[1], "choreo-cli@choreolabs-agent-skills") {
 		t.Fatalf("stderr does not name the plugin: %s", lastSkillStreams[1])
 	}
 }
