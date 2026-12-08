@@ -58,6 +58,7 @@ const (
 	checkCatalog     = "catalog"
 	checkLastRun     = "last-run"
 	checkRunLog      = "run-log"
+	checkSkill       = "skill"
 )
 
 // The outcomes a check reports.
@@ -377,6 +378,9 @@ func (s Shell) doctor(command *cobra.Command, online bool) error {
 		}
 	}
 
+	if finding, installed := s.skillFinding(root); installed {
+		findings = append(findings, finding)
+	}
 	if finding, failed := s.lastRunFinding(root); failed {
 		findings = append(findings, finding)
 	}
@@ -597,4 +601,28 @@ func (s Shell) runLogFinding(root string) (doctorFinding, bool) {
 		Detail:   fmt.Sprintf("runs are not recorded, because %s cannot be written (%s)", target, reason),
 		Recovery: recovery,
 	}, true
+}
+
+// skillFinding reports whether the choreo-cli skill choreo skill install wrote
+// is the version this CLI ships. It is reported only once a skill is
+// installed, and an older one is not a failure: the agent still has a skill,
+// one command from current.
+func (s Shell) skillFinding(root string) (doctorFinding, bool) {
+	installed, stale, err := s.skillStatus(root)
+	if err != nil {
+		return failFinding(checkSkill, doctorProblem(err)), true
+	}
+	if !installed {
+		return doctorFinding{}, false
+	}
+	if len(stale) == 0 {
+		return passFinding(checkSkill, "the installed choreo-cli skill is the version this CLI ships"), true
+	}
+	paths := make([]string, 0, len(stale))
+	for _, install := range stale {
+		paths = append(paths, install.Path)
+	}
+	return doctorFinding{Check: checkSkill, Status: statusDiffers,
+		Detail:   "the choreo-cli skill in " + strings.Join(paths, ", ") + " is older than this CLI",
+		Recovery: "Run choreo skill update."}, true
 }

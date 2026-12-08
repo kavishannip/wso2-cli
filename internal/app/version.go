@@ -20,12 +20,13 @@ import (
 	"fmt"
 
 	"github.com/wso2/wso2-cli/internal/output"
+	"github.com/wso2/wso2-cli/internal/skill"
 	shellversion "github.com/wso2/wso2-cli/internal/version"
 	"github.com/wso2/wso2-cli/sdk/problem"
 )
 
-// version reports the shell, protocol, platform, and installed module
-// versions from local state.
+// version reports the shell, protocol, platform, embedded skill, and installed
+// module versions from local state.
 //
 // It reads receipts only. It never launches a module and never opens a network
 // connection, so inventory is safe and works offline. A broken installation
@@ -39,13 +40,18 @@ func (s Shell) version(args []string, mode output.Mode) error {
 	}
 
 	info := shellversion.Current()
+	embedded, err := skill.Embedded()
+	if err != nil {
+		return err
+	}
 	if mode == output.ModeJSON {
-		return s.versionJSON(info)
+		return s.versionJSON(info, embedded)
 	}
 	if err := output.Fields(s.Streams.Out, [][2]string{
 		{"Choreo CLI", info.Shell},
 		{"Protocol", info.Protocol},
 		{"Platform", info.Platform},
+		{"Skill", fmt.Sprintf("%s from agent-skills@%s", skill.Name, embedded.ShortCommit())},
 	}); err != nil {
 		return err
 	}
@@ -87,7 +93,15 @@ type versionReport struct {
 	Shell    string          `json:"shell"`
 	Protocol string          `json:"protocol"`
 	Platform string          `json:"platform"`
+	Skill    versionSkill    `json:"skill"`
 	Modules  []versionModule `json:"modules"`
+}
+
+// versionSkill is the choreo-cli skill this binary ships, which choreo skill
+// install writes: the agent-skills commit it was copied from.
+type versionSkill struct {
+	Name   string `json:"name"`
+	Commit string `json:"commit"`
 }
 
 type versionModule struct {
@@ -96,9 +110,9 @@ type versionModule struct {
 	Platform string `json:"platform"`
 }
 
-func (s Shell) versionJSON(info shellversion.Info) error {
+func (s Shell) versionJSON(info shellversion.Info, embedded skill.Source) error {
 	report := versionReport{Shell: info.Shell, Protocol: info.Protocol, Platform: info.Platform,
-		Modules: []versionModule{}}
+		Skill: versionSkill{Name: skill.Name, Commit: embedded.Commit}, Modules: []versionModule{}}
 	store, err := s.store()
 	if err != nil {
 		return err
