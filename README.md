@@ -40,6 +40,17 @@ installation, pinned versions, completion, and removal options.
 Stock releases install the command as `choreo`. The installer prints the command
 name if a release uses a different one.
 
+### Coding agents
+
+To let a coding agent (Claude Code, Codex, Cursor, ...) run the CLI for you,
+install its skill:
+
+```sh
+choreo skill install
+```
+
+The skill ships inside the CLI, and running the installer again updates both.
+
 ### Tab completion
 
 The installers set up tab completion for your shell. To set it up yourself, for

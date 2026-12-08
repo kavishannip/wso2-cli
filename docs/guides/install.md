@@ -75,6 +75,21 @@ Use `--context <name>` on a command to target another context without changing
 the selected one. Run `choreo context show` to check which context is selected and
 which product endpoints it records.
 
+## Let your coding agent use Choreo
+
+A coding agent such as Claude Code, Codex or Cursor runs `choreo` for you once
+it has the `choreo-cli` skill. The CLI carries the skill and copies it into the
+coding agents it finds on this machine:
+
+```sh
+choreo skill install
+```
+
+Restart your coding agent, then ask it to deploy a Choreo Cloud sample. Running
+the installer again to update the CLI updates the skill too; `choreo skill
+update` does it by hand, and `choreo doctor` says when the skill is older than
+the CLI.
+
 ## Update
 
 ```sh
@@ -89,8 +104,8 @@ when you finish using a context. For more commands and flags, see the
 
 ## Uninstall
 
-Run `choreo logout` first if you signed in. Then run the uninstaller for your
-platform:
+Run `choreo logout` first if you signed in, and `choreo skill delete` if you
+installed the skill. Then run the uninstaller for your platform:
 
 ```sh
 curl -fsSL https://wso2.github.io/wso2-cli/uninstall.sh | bash
