@@ -93,6 +93,8 @@ help:
 	@echo '  make smoke-build          Compile the live runs without executing them.'
 	@echo '  make release-check        Validate the release configuration.'
 	@echo '  make release-snapshot     Build every release artifact into dist/, publishing nothing.'
+	@echo '  make sync-skill [SKILL_COMMIT=<commit>]'
+	@echo '                           Copy the choreo-cli skill from wso2/agent-skills at a pinned commit.'
 	@echo ''
 	@echo 'Working on one product module:'
 	@echo '  make new-module NAMESPACE=<namespace>    Create modules/<namespace>, ready to build.'
@@ -299,6 +301,19 @@ acceptance:
 .PHONY: release-snapshot
 release-snapshot:
 	$(GORELEASER) release --snapshot --clean
+
+# The choreo-cli skill the shell installs into coding agents is edited in
+# wso2/agent-skills and copied into internal/skill/embedded from one pinned
+# commit (ADR 0031). Without SKILL_COMMIT the recorded commit is copied again.
+# SKILL_REPOSITORY may name a local clone that holds the commit.
+# internal/skill's tests fail when the copy is edited by hand.
+SKILL_COMMIT ?= $(shell sed -n 's/.*"commit": "\([0-9a-f]*\)".*/\1/p' internal/skill/embedded/source.json)
+SKILL_REPOSITORY ?= https://github.com/wso2/agent-skills.git
+
+.PHONY: sync-skill
+sync-skill:
+	$(GO) run ./internal/skill/sync -commit '$(SKILL_COMMIT)' -repository '$(SKILL_REPOSITORY)'
+	$(GO) test -count=1 ./internal/skill/
 
 # Checks .goreleaser.yaml without building anything.
 .PHONY: release-check
