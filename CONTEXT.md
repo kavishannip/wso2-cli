@@ -170,6 +170,20 @@ a Cloud login records on the product as `console`. A console is a place a
 result links to, never a service the shell or a module calls (ADR 0029).
 _Avoid_: Portal, UI, dashboard, console URL for an API endpoint
 
+**Coding agent**:
+An AI assistant that runs commands for a person, such as Claude Code, Codex,
+Cursor, Gemini CLI or Copilot. It runs `choreo` the way a person does and
+learns how from the skill.
+_Avoid_: Agent (alone: in `choreo am` an agent is what Agent Management
+deploys), AI, assistant, bot
+
+**Skill**:
+The `choreo-cli` folder of instructions a coding agent reads before it runs
+`choreo`. It is edited in `wso2/agent-skills`, embedded in the shell, and
+copied into a coding agent's skills folder by `choreo skill install`; the
+shell owns only the copies its record names (ADR 0031).
+_Avoid_: Plugin (the marketplace package that also carries it), prompt, rules
+
 **API access**:
 The access a module is granted, for one command, to call one API its product
 serves the way a consumer would: exchanged from the login session for the

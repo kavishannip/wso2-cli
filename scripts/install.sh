@@ -478,6 +478,36 @@ replace_old_choreo_cli() {
 	esac
 }
 
+# The skill a coding agent reads to run this CLI is never installed by this
+# script: that is choreo skill install, which the user runs. Once they have, an
+# upgrade updates it, so the skill stays the version this binary ships. It is
+# installed when skills.json, the record of what choreo skill install wrote, is
+# in the state root (docs/adr/0031-an-embedded-skill-copied-into-coding-agents.md).
+#
+# A failure is a warning: the CLI is installed either way, and the update is
+# one command away. Standard input is closed, so a skill folder changed since
+# it was installed is refused rather than asked about.
+skill_step() {
+	local state_root="$1" binary="$2" cli_name="$3" result
+	if [ ! -f "${state_root}/skills.json" ]; then
+		printf '\nTo let your coding agent (Claude Code, Codex, Cursor, ...) use Choreo, run:\n'
+		printf '    %s skill install\n' "$cli_name"
+		return 0
+	fi
+	if ! result="$(CHOREO_HOME="$state_root" "$binary" skill update --no-input --output json </dev/null 2>/dev/null)"; then
+		printf 'warning: the choreo-cli skill was not updated. Update it with: %s skill update\n' "$cli_name" >&2
+		return 0
+	fi
+	case "$result" in
+	*'"status": "updated"'* | *'"status": "installed"'*)
+		printf '\nUpdated the choreo-cli skill for your coding agents. Restart them to load it.\n'
+		;;
+	*)
+		printf '\nThe choreo-cli skill for your coding agents is already this version.\n'
+		;;
+	esac
+}
+
 main() {
 	require_tools
 
@@ -601,6 +631,8 @@ main() {
 			printf '\nOpen a new terminal, or run: source %s\n' "$profile"
 		fi
 	fi
+
+	skill_step "$state_root" "${bin_dir}/${cli_name}" "$cli_name"
 
 	printf '\nThe Choreo CLI %s is installed. Run: %s --help\n' "$version" "$cli_name"
 }

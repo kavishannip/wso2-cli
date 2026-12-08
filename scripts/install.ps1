@@ -288,6 +288,43 @@ function Add-TabCompletion {
     }
 }
 
+# The skill a coding agent reads to run this CLI is never installed by this
+# script: that is choreo skill install, which the user runs. Once they have, an
+# upgrade updates it, so the skill stays the version this binary ships. It is
+# installed when skills.json, the record of what choreo skill install wrote, is
+# in the state root (docs/adr/0031-an-embedded-skill-copied-into-coding-agents.md).
+#
+# A failure is a warning: the CLI is installed either way. --no-input refuses a
+# skill folder changed since it was installed rather than asking about it.
+function Update-AgentSkill {
+    param([string] $StateRoot, [string] $Binary, [string] $CliName)
+
+    if (-not (Test-Path -LiteralPath (Join-Path $StateRoot 'skills.json'))) {
+        Write-Output ''
+        Write-Output 'To let your coding agent (Claude Code, Codex, Cursor, ...) use Choreo, run:'
+        Write-Output "    $CliName skill install"
+        return
+    }
+    $previousHome = $env:CHOREO_HOME
+    $env:CHOREO_HOME = $StateRoot
+    try {
+        $result = (& $Binary skill update --no-input --output json 2>$null) -join "`n"
+        $failed = $LASTEXITCODE -ne 0
+    } finally {
+        $env:CHOREO_HOME = $previousHome
+    }
+    if ($failed) {
+        [Console]::Error.WriteLine("warning: the choreo-cli skill was not updated. Update it with: $CliName skill update")
+        return
+    }
+    Write-Output ''
+    if ($result -match '"status": "(updated|installed)"') {
+        Write-Output 'Updated the choreo-cli skill for your coding agents. Restart them to load it.'
+    } else {
+        Write-Output 'The choreo-cli skill for your coding agents is already this version.'
+    }
+}
+
 # The earlier Choreo CLI, installed from cli.choreo.dev, lives at the path this
 # one installs to, ~\.choreo\bin\choreo.exe, and its replacement is the WSO2
 # Developer Platform CLI (wdp). See docs/adr/0030-the-cli-is-rebranded-as-choreo.md.
@@ -482,6 +519,8 @@ function Invoke-Install {
             Add-ToUserPath -Directory $binDir
             Add-TabCompletion -Binary $installed -CliName $cliName
         }
+
+        Update-AgentSkill -StateRoot $stateRoot -Binary $installed -CliName $cliName
 
         Write-Output ''
         Write-Output "The Choreo CLI $tag is installed. Run: $cliName --help"

@@ -1,0 +1,3 @@
+# The embedded skill is hashed byte for byte (internal/skill), so a checkout
+# must not change its line endings.
+internal/skill/embedded/** -text
