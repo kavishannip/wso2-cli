@@ -47,7 +47,7 @@ fi
 work="$(mktemp -d)"
 trap 'rm -rf "${work}"' EXIT
 
-archive="wso2-cli-${tag}-linux-amd64.tar.gz"
+archive="choreo-cli-${tag}-linux-amd64.tar.gz"
 gh release download "${tag}" --repo "${repository}" --pattern "${archive}" --dir "${work}"
 mkdir "${work}/unpacked"
 tar -xzf "${work}/${archive}" -C "${work}/unpacked"
@@ -74,8 +74,8 @@ fi
 
 # The state root is redirected so that reading the module inventory cannot touch
 # the runner's home directory.
-WSO2_HOME="${work}/state"
-export WSO2_HOME
+CHOREO_HOME="${work}/state"
+export CHOREO_HOME
 reported="$("${shell}" version)"
 
 window="$(printf '%s\n' "${reported}" | awk '$1 == "Protocol" { sub(/^Protocol[[:space:]]+/, ""); print }')"
@@ -83,7 +83,7 @@ if [ -z "${window}" ] || [ "${window}" = "unavailable" ]; then
 	echo "the released shell ${tag} reported no protocol window" >&2
 	exit 1
 fi
-# `wso2 version` renders the window for a reader, as "v2, v1". The gate parses
+# `choreo version` renders the window for a reader, as "v2, v1". The gate parses
 # it with sdk/protocol.ParseVersions, which takes plain integers and silently
 # skips anything else -- so passing the display form through would hand the
 # workflow an empty window rather than fail loudly. Drop the display "v".

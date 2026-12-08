@@ -56,7 +56,7 @@ func TestInstallScriptInstallsTheShellAndWiresThePath(t *testing.T) {
 		t.Fatalf("install.sh failed: %v\nstdout:\n%s\nstderr:\n%s", err, stdout, stderr)
 	}
 
-	binary := filepath.Join(install.stateRoot, "bin", "wso2")
+	binary := filepath.Join(install.stateRoot, "bin", "choreo")
 	info, statErr := os.Stat(binary)
 	if statErr != nil {
 		t.Fatalf("expected an installed binary at %s: %v", binary, statErr)
@@ -67,7 +67,11 @@ func TestInstallScriptInstallsTheShellAndWiresThePath(t *testing.T) {
 
 	// The point of installing a binary is being able to run it. A file with the
 	// right name that cannot execute would satisfy every assertion above.
-	reported, runErr := exec.Command(binary, "version").CombinedOutput()
+	// Run with a state root of its own: with the developer's environment it
+	// would write its run log into their real ~/.choreo.
+	run := exec.Command(binary, "version")
+	run.Env = shellEnvironment(t.TempDir())
+	reported, runErr := run.CombinedOutput()
 	if runErr != nil {
 		t.Fatalf("the installed binary did not run: %v\noutput:\n%s", runErr, reported)
 	}
@@ -95,7 +99,7 @@ func TestInstallScriptIsIdempotent(t *testing.T) {
 	if _, stderr, err := install.run(); err != nil {
 		t.Fatalf("first install failed: %v\nstderr:\n%s", err, stderr)
 	}
-	binary := filepath.Join(install.stateRoot, "bin", "wso2")
+	binary := filepath.Join(install.stateRoot, "bin", "choreo")
 	if err := os.WriteFile(binary, []byte("stale"), 0o755); err != nil {
 		t.Fatalf("could not stale the installed binary: %v", err)
 	}
@@ -138,7 +142,7 @@ func TestInstallScriptRefusesAnArchiveThatFailsItsChecksum(t *testing.T) {
 	}
 	// Nothing may survive a failed verification: an executable installed from an
 	// archive that failed its checksum is the whole risk this check exists for.
-	if _, statErr := os.Stat(filepath.Join(install.stateRoot, "bin", "wso2")); !os.IsNotExist(statErr) {
+	if _, statErr := os.Stat(filepath.Join(install.stateRoot, "bin", "choreo")); !os.IsNotExist(statErr) {
 		t.Error("a binary was installed from an archive that failed verification")
 	}
 	if profile := install.readProfile(t); strings.Contains(profile, installBlockMarker) {
@@ -154,7 +158,9 @@ func TestInstallScriptInstallsAPinnedVersion(t *testing.T) {
 		t.Fatalf("install.sh failed for a pinned version: %v\nstdout:\n%s\nstderr:\n%s", err, stdout, stderr)
 	}
 
-	reported, runErr := exec.Command(filepath.Join(install.stateRoot, "bin", "wso2"), "version").CombinedOutput()
+	run := exec.Command(filepath.Join(install.stateRoot, "bin", "choreo"), "version")
+	run.Env = shellEnvironment(t.TempDir())
+	reported, runErr := run.CombinedOutput()
 	if runErr != nil {
 		t.Fatalf("the installed binary did not run: %v", runErr)
 	}
@@ -181,7 +187,7 @@ func TestInstallScriptResolvesAPrereleaseOnlyWhenAsked(t *testing.T) {
 
 	t.Run("the opt-in resolves the newest prerelease", func(t *testing.T) {
 		install := newInstallHarness(t)
-		install.environment = append(install.environment, "WSO2_CLI_PRERELEASE=true")
+		install.environment = append(install.environment, "CHOREO_CLI_PRERELEASE=true")
 
 		if _, stderr, err := install.run(); err != nil {
 			t.Fatalf("install.sh failed: %v\nstderr:\n%s", err, stderr)
@@ -207,7 +213,7 @@ func TestInstallScriptReadsTheChecksumLineForTheArchiveItDownloaded(t *testing.T
 		t.Fatalf("install.sh refused a valid archive because another line was listed first: %v\nstdout:\n%s\nstderr:\n%s",
 			err, stdout, stderr)
 	}
-	if _, statErr := os.Stat(filepath.Join(install.stateRoot, "bin", "wso2")); statErr != nil {
+	if _, statErr := os.Stat(filepath.Join(install.stateRoot, "bin", "choreo")); statErr != nil {
 		t.Errorf("no binary was installed: %v", statErr)
 	}
 }
@@ -226,7 +232,7 @@ func TestInstallScriptRefusesAnArchiveWithNoPublishedChecksum(t *testing.T) {
 		t.Errorf("refusal does not say the checksum file lacked the archive:\nstdout:\n%s\nstderr:\n%s",
 			stdout, stderr)
 	}
-	if _, statErr := os.Stat(filepath.Join(install.stateRoot, "bin", "wso2")); !os.IsNotExist(statErr) {
+	if _, statErr := os.Stat(filepath.Join(install.stateRoot, "bin", "choreo")); !os.IsNotExist(statErr) {
 		t.Error("a binary was installed without a published checksum to verify it")
 	}
 }
@@ -235,7 +241,7 @@ func TestInstallScriptExportsTheStateRootItInstalledInto(t *testing.T) {
 	install := newInstallHarness(t)
 	elsewhere := filepath.Join(t.TempDir(), "custom-root")
 	install.stateRoot = elsewhere
-	install.environment = append(install.environment, "WSO2_HOME="+elsewhere)
+	install.environment = append(install.environment, "CHOREO_HOME="+elsewhere)
 
 	if _, stderr, err := install.run(); err != nil {
 		t.Fatalf("install.sh failed: %v\nstderr:\n%s", err, stderr)
@@ -244,7 +250,7 @@ func TestInstallScriptExportsTheStateRootItInstalledInto(t *testing.T) {
 	// Without the export, a shell installed under a non-default root would read
 	// its state from the default one: the binary and its state would disagree.
 	profile := install.readProfile(t)
-	if want := "export WSO2_HOME=\"" + elsewhere + "\""; !strings.Contains(profile, want) {
+	if want := "export CHOREO_HOME=\"" + elsewhere + "\""; !strings.Contains(profile, want) {
 		t.Errorf("profile does not export the state root it installed into (%s):\n%s", want, profile)
 	}
 }
@@ -261,7 +267,7 @@ func TestInstallScriptReplacesABlockPointingSomewhereElse(t *testing.T) {
 	elsewhere := filepath.Join(t.TempDir(), "second-root")
 	first := filepath.Join(install.stateRoot, "bin")
 	install.stateRoot = elsewhere
-	install.environment = append(install.environment, "WSO2_HOME="+elsewhere)
+	install.environment = append(install.environment, "CHOREO_HOME="+elsewhere)
 	if _, stderr, err := install.run(); err != nil {
 		t.Fatalf("second install failed: %v\nstderr:\n%s", err, stderr)
 	}
@@ -304,7 +310,7 @@ func TestInstallScriptRefusesAnUnsupportedArchitecture(t *testing.T) {
 
 func TestInstallScriptLeavesTheProfileAloneWhenAsked(t *testing.T) {
 	install := newInstallHarness(t)
-	install.environment = append(install.environment, "WSO2_CLI_NO_PROFILE=1")
+	install.environment = append(install.environment, "CHOREO_CLI_NO_PROFILE=1")
 
 	stdout, stderr, err := install.run()
 	if err != nil {
@@ -312,7 +318,7 @@ func TestInstallScriptLeavesTheProfileAloneWhenAsked(t *testing.T) {
 	}
 
 	// The opt-out suppresses the edit, not the install.
-	if _, statErr := os.Stat(filepath.Join(install.stateRoot, "bin", "wso2")); statErr != nil {
+	if _, statErr := os.Stat(filepath.Join(install.stateRoot, "bin", "choreo")); statErr != nil {
 		t.Errorf("the opt-out suppressed the install itself: %v", statErr)
 	}
 	if profile := install.readProfile(t); strings.Contains(profile, installBlockMarker) {
@@ -343,7 +349,7 @@ func TestInstallScriptInstallsWhenTheProfileCannotBeWritten(t *testing.T) {
 	// The binary is installed before the profile is touched. Abandoning the run
 	// at an unwritable file would throw away a working install, and report it as
 	// a bare permission error rather than as something the user can act on.
-	if _, statErr := os.Stat(filepath.Join(install.stateRoot, "bin", "wso2")); statErr != nil {
+	if _, statErr := os.Stat(filepath.Join(install.stateRoot, "bin", "choreo")); statErr != nil {
 		t.Errorf("a read-only profile prevented the install itself: %v", statErr)
 	}
 	if !strings.Contains(stdout, "not writable") {
@@ -364,7 +370,7 @@ func TestInstallScriptRefusesAStateRootThatWouldInjectIntoTheProfile(t *testing.
 	install := newInstallHarness(t)
 	injected := filepath.Join(t.TempDir(), "root\nexport EVIL=1")
 	install.stateRoot = injected
-	install.environment = append(install.environment, "WSO2_HOME="+injected)
+	install.environment = append(install.environment, "CHOREO_HOME="+injected)
 
 	stdout, stderr, err := install.run()
 	if err == nil {
@@ -387,7 +393,7 @@ func TestInstallScriptSucceedsWhenNoProfileCanBeDetected(t *testing.T) {
 		t.Fatalf("install.sh failed with no profile present: %v\nstdout:\n%s\nstderr:\n%s", err, stdout, stderr)
 	}
 
-	if _, statErr := os.Stat(filepath.Join(install.stateRoot, "bin", "wso2")); statErr != nil {
+	if _, statErr := os.Stat(filepath.Join(install.stateRoot, "bin", "choreo")); statErr != nil {
 		t.Errorf("no binary was installed: %v", statErr)
 	}
 	// With nowhere safe to write, the lines the user must add themselves are the
@@ -401,16 +407,16 @@ func TestInstallScriptHonoursTheStateRootVariable(t *testing.T) {
 	install := newInstallHarness(t)
 	elsewhere := filepath.Join(t.TempDir(), "elsewhere")
 	install.stateRoot = elsewhere
-	install.environment = append(install.environment, "WSO2_HOME="+elsewhere)
+	install.environment = append(install.environment, "CHOREO_HOME="+elsewhere)
 
 	if _, stderr, err := install.run(); err != nil {
 		t.Fatalf("install.sh failed: %v\nstderr:\n%s", err, stderr)
 	}
 
-	// The shell reads WSO2_HOME to find its state. An installer that ignored it
+	// The shell reads CHOREO_HOME to find its state. An installer that ignored it
 	// would put the binary somewhere the shell it installed does not look.
-	if _, statErr := os.Stat(filepath.Join(elsewhere, "bin", "wso2")); statErr != nil {
-		t.Errorf("the binary was not installed under WSO2_HOME: %v", statErr)
+	if _, statErr := os.Stat(filepath.Join(elsewhere, "bin", "choreo")); statErr != nil {
+		t.Errorf("the binary was not installed under CHOREO_HOME: %v", statErr)
 	}
 }
 
@@ -434,7 +440,7 @@ func TestInstalledCompletionIgnoresAnEarlierSameNamedCommand(t *testing.T) {
 
 	hostile := t.TempDir()
 	ran := filepath.Join(t.TempDir(), "hostile-ran")
-	if err := os.WriteFile(filepath.Join(hostile, "wso2"), []byte("#!/bin/sh\ntouch '"+ran+"'\n"), 0o755); err != nil {
+	if err := os.WriteFile(filepath.Join(hostile, "choreo"), []byte("#!/bin/sh\ntouch '"+ran+"'\n"), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	// Something in the profile puts the other command first on PATH before the
@@ -449,10 +455,10 @@ func TestInstalledCompletionIgnoresAnEarlierSameNamedCommand(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	command := exec.Command("bash", "-c", `source "$HOME/.bashrc" && complete -p wso2`)
+	command := exec.Command("bash", "-c", `source "$HOME/.bashrc" && complete -p choreo`)
 	command.Env = []string{"HOME=" + install.home, "PATH=" + os.Getenv("PATH")}
 	if registered, err := command.CombinedOutput(); err != nil {
-		t.Fatalf("a new bash did not register completion for wso2: %v\n%s", err, registered)
+		t.Fatalf("a new bash did not register completion for choreo: %v\n%s", err, registered)
 	}
 	if _, err := os.Stat(ran); err == nil {
 		t.Error("a new terminal ran the same-named command earlier on PATH")
@@ -492,14 +498,14 @@ func TestInstallScriptSetsUpTabCompletion(t *testing.T) {
 
 	// What a new terminal does: read the profile, which puts the installed
 	// binary on PATH and registers its completion.
-	command := exec.Command("bash", "-c", `source "$HOME/.bashrc" && complete -p wso2`)
+	command := exec.Command("bash", "-c", `source "$HOME/.bashrc" && complete -p choreo`)
 	command.Env = []string{"HOME=" + install.home, "PATH=" + os.Getenv("PATH")}
 	registered, err := command.CombinedOutput()
 	if err != nil {
-		t.Fatalf("a new bash did not register completion for wso2: %v\n%s", err, registered)
+		t.Fatalf("a new bash did not register completion for choreo: %v\n%s", err, registered)
 	}
-	if !strings.Contains(string(registered), "wso2") {
-		t.Errorf("complete -p wso2 = %q", registered)
+	if !strings.Contains(string(registered), "choreo") {
+		t.Errorf("complete -p choreo = %q", registered)
 	}
 }
 
@@ -516,12 +522,12 @@ func TestInstallScriptSetsUpTabCompletionForZsh(t *testing.T) {
 		t.Fatalf("install.sh failed: %v\nstdout:\n%s\nstderr:\n%s", err, stdout, stderr)
 	}
 	// A plain zsh profile never runs compinit, so the block has to, and the
-	// script it loads has to have registered wso2 once it has.
-	command := exec.Command(zsh, "-c", `source "$HOME/.zshrc" && print -r -- "${_comps[wso2]}"`)
+	// script it loads has to have registered choreo once it has.
+	command := exec.Command(zsh, "-c", `source "$HOME/.zshrc" && print -r -- "${_comps[choreo]}"`)
 	command.Env = []string{"HOME=" + install.home, "PATH=" + os.Getenv("PATH")}
 	registered, err := command.CombinedOutput()
-	if err != nil || strings.TrimSpace(string(registered)) != "_wso2" {
-		t.Fatalf("a new zsh did not register completion for wso2: %v\n%s\nprofile:\n%s",
+	if err != nil || strings.TrimSpace(string(registered)) != "_choreo" {
+		t.Fatalf("a new zsh did not register completion for choreo: %v\n%s\nprofile:\n%s",
 			err, registered, install.readProfile(t))
 	}
 }
@@ -566,8 +572,8 @@ func (i *installHarness) run(args ...string) (string, string, error) {
 		"HOME=" + i.home,
 		"PATH=" + path,
 		"SHELL=/bin/bash",
-		"WSO2_CLI_RELEASE_BASE_URL=" + i.server.URL + "/releases",
-		"WSO2_CLI_RELEASE_API_URL=" + i.server.URL + "/releases",
+		"CHOREO_CLI_RELEASE_BASE_URL=" + i.server.URL + "/releases",
+		"CHOREO_CLI_RELEASE_API_URL=" + i.server.URL + "/releases",
 	}, i.environment...)
 
 	var stdout, stderr strings.Builder

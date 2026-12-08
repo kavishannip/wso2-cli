@@ -27,7 +27,7 @@ import (
 	"github.com/wso2/wso2-cli/internal/auth/trustedhttp"
 )
 
-// EndSession describes the browser session wso2 logout asks a provider to
+// EndSession describes the browser session choreo logout asks a provider to
 // end, and where.
 type EndSession struct {
 	// Issuer is the OpenID provider whose end-session endpoint is read from

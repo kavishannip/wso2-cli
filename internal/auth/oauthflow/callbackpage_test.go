@@ -117,7 +117,7 @@ func TestAcceptedCallbackWithoutProduct(t *testing.T) {
 		return url.Values{"code": {code}, "state": {state}}
 	})
 
-	if !strings.Contains(page.body, "The WSO2 CLI can now run commands for you.") {
+	if !strings.Contains(page.body, "The Choreo CLI can now run commands for you.") {
 		t.Fatalf("the accepted page without a product lost its sentence:\n%s", page.body)
 	}
 	if strings.Contains(page.body, "<strong>") {

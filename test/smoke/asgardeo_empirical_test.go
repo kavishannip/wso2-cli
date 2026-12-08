@@ -53,8 +53,8 @@ func TestAsgardeoEmpirical(t *testing.T) {
 			"(see test/smoke/RUNNING.md)", smoke.EmpiricalVar)
 	}
 
-	t.Setenv("WSO2_CONTEXT", "")
-	t.Setenv("WSO2_NO_INPUT", "")
+	t.Setenv("CHOREO_CONTEXT", "")
+	t.Setenv("CHOREO_NO_INPUT", "")
 
 	t.Run("any-port-loopback", func(t *testing.T) { experimentAnyPortLoopback(t, config) })
 	t.Run("refresh-narrowing", func(t *testing.T) { experimentRefreshNarrowing(t, config) })
@@ -112,7 +112,7 @@ func experimentAnyPortLoopback(t *testing.T, config smoke.Config) {
 // refresh grant handler implements.
 //
 // It signs in for every configured permission, stores that session exactly as
-// `wso2 login` would, and then asks the broker for one permission out of the
+// `choreo login` would, and then asks the broker for one permission out of the
 // set. The broker's own verification decides the verdict: it proves the issued
 // token carries exactly what was asked for and refuses when it cannot, so the
 // three outcomes RFC 6749 allows arrive here as a grant or as one of the

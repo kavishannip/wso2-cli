@@ -205,7 +205,7 @@ func (s Shell) invokeModule(namespace string, resolved modules.Resolved, args []
 		launcher.Environment = append(launcher.Environment, NoInputEnvVar+"=1")
 	}
 	// The module learns that diagnostics are on through the variable the SDK
-	// reads, whichever of --verbose and WSO2_DEBUG asked, and is given room
+	// reads, whichever of --verbose and CHOREO_DEBUG asked, and is given room
 	// for them: the ordinary limit is sized for a warning, not a log.
 	if s.log.Enabled() {
 		launcher.Environment = append(launcher.Environment, diag.EnvVar+"=1")
@@ -287,7 +287,7 @@ func (s Shell) sessionEstablisher(selection contexts.Selection, namespace string
 }
 
 // selection resolves the context this invocation runs against: the --context
-// flag wins over the WSO2_CONTEXT environment variable, which wins over the
+// flag wins over the CHOREO_CONTEXT environment variable, which wins over the
 // document's default context.
 //
 // A shell with no context document still runs commands: the selection is then
@@ -302,7 +302,7 @@ func (s Shell) selection(flagName string) (contexts.Selection, error) {
 // was resolved from.
 //
 // A command that has to reason about contexts other than the selected one — such
-// as wso2 logout, which names every context sharing the ended session — reads
+// as choreo logout, which names every context sharing the ended session — reads
 // them from this document rather than loading it a second time. Two reads of a
 // file a user can edit can disagree, and a command that reported one answer
 // about the selection and another about its neighbours would be reporting a
@@ -310,7 +310,7 @@ func (s Shell) selection(flagName string) (contexts.Selection, error) {
 func (s Shell) selectionAndDocument(flagName string) (contexts.Selection, contexts.Document, error) {
 	name := flagName
 	if name == "" {
-		name = os.Getenv("WSO2_CONTEXT")
+		name = os.Getenv("CHOREO_CONTEXT")
 	}
 	root, err := s.stateRoot()
 	if err != nil {
@@ -406,7 +406,7 @@ func missingContextValue(recovery string) problem.Problem {
 func missingOutputValue(namespace, flag string) problem.Problem {
 	return problem.New(problem.CategoryUsage, "shell.missing_flag_value",
 		fmt.Sprintf("%s needs a value", flag)).
-		WithRecovery(fmt.Sprintf("Run wso2 %s --output %s.", namespace, output.ModeTable))
+		WithRecovery(fmt.Sprintf("Run choreo %s --output %s.", namespace, output.ModeTable))
 }
 
 func unknownOutputMode(namespace, value string) problem.Problem {
@@ -416,7 +416,7 @@ func unknownOutputMode(namespace, value string) problem.Problem {
 	}
 	return problem.New(problem.CategoryUsage, "shell.unknown_output_mode",
 		fmt.Sprintf("%q is not an output mode this shell renders", value)).
-		WithRecovery(fmt.Sprintf("Run wso2 %s --output %s.", namespace, strings.Join(supported, " or --output ")))
+		WithRecovery(fmt.Sprintf("Run choreo %s --output %s.", namespace, strings.Join(supported, " or --output ")))
 }
 
 // credentialVariables names every environment variable the identity reads a

@@ -16,7 +16,7 @@
 
 syntax = "proto3";
 
-// Package wso2.cli.module.v1 is version 1 of the WSO2 CLI module contract: the
+// Package wso2.cli.module.v1 is version 1 of the Choreo CLI module contract: the
 // messages the shell and a product module exchange over the module process's
 // inherited standard input and standard output.
 //
@@ -122,7 +122,7 @@ message Invoke {
   string namespace = 1;
 
   // command_path is the command within the namespace, without the namespace
-  // itself. "wso2 reference status" arrives as ["status"].
+  // itself. "choreo reference status" arrives as ["status"].
   repeated string command_path = 2;
 
   // arguments are the remaining user arguments, unparsed by the shell.
@@ -191,7 +191,7 @@ message InvocationContext {
   // never a service to call. Empty when unknown.
   string console_endpoint = 6;
   // organization_handle is the handle that names the organization in a
-  // console's addresses: on WSO2 Cloud, the login session's ouHandle. Empty
+  // console's addresses: on Choreo Cloud, the login session's ouHandle. Empty
   // when unknown.
   string organization_handle = 7;
 }
@@ -277,7 +277,7 @@ message Confirm {
 message Confirmed {}
 
 // ConfirmationRefused answers Confirm in every other case: the person answered
-// no or cancelled, or nothing could be asked because --no-input, WSO2_NO_INPUT
+// no or cancelled, or nothing could be asked because --no-input, CHOREO_NO_INPUT
 // or a standard input that is not a terminal forbade it.
 //
 // The problem is the shell's, not the module's: the shell owns prompting

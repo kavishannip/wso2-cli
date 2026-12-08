@@ -181,9 +181,9 @@ func TestSetupCommandsAskNothingWhenTheyMayNot(t *testing.T) {
 			}
 		})
 	}
-	t.Run("create under WSO2_NO_INPUT", func(t *testing.T) {
+	t.Run("create under CHOREO_NO_INPUT", func(t *testing.T) {
 		shell, _, _ := newContextShell(t)
-		t.Setenv("WSO2_NO_INPUT", "1")
+		t.Setenv("CHOREO_NO_INPUT", "1")
 		shell.Reader = failIfReadReader{t}
 		code, _, errOut := run(t, shell, "context", "create", "local")
 		if code != exit.Usage || !strings.Contains(errOut, "shell.missing_required_flag") {
@@ -270,7 +270,7 @@ func TestContextCreateWizardPrintsTheCommandLinesItRan(t *testing.T) {
 	ran := 0
 	for _, line := range strings.Split(strings.TrimSpace(printed), "\n") {
 		words := strings.Fields(line)
-		if len(words) == 0 || words[0] != "wso2" {
+		if len(words) == 0 || words[0] != "choreo" {
 			break
 		}
 		mustRun(t, byLines, append(words[1:], "--no-input")...)

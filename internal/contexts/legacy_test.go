@@ -38,7 +38,7 @@ func validV1() string {
       "name": "reference-local",
       "organizationId": "reference-org",
       "endpoint": "https://service.example.test",
-      "auth": {"method": "development-credential", "credentialVariable": "WSO2_REFERENCE_DEV_CREDENTIAL"}
+      "auth": {"method": "development-credential", "credentialVariable": "CHOREO_REFERENCE_DEV_CREDENTIAL"}
     }
   ]
 }`
@@ -60,7 +60,7 @@ func TestLegacyReadMapsToSyntheticIdentity(t *testing.T) {
 	if identity.Auth.Kind != contexts.MethodDevelopmentCredential {
 		t.Fatalf("kind = %q", identity.Auth.Kind)
 	}
-	if identity.Auth.CredentialVariable != "WSO2_REFERENCE_DEV_CREDENTIAL" {
+	if identity.Auth.CredentialVariable != "CHOREO_REFERENCE_DEV_CREDENTIAL" {
 		t.Fatalf("credential variable = %q", identity.Auth.CredentialVariable)
 	}
 	if identity.Products["example"].Endpoint != "https://service.example.test" {
@@ -174,7 +174,7 @@ func TestTheLegacyFixtureStillWritesAReadableV1Document(t *testing.T) {
 			Endpoint:       "https://service.example.test",
 			Auth: fixture.LegacyAuth{
 				Method:             contexts.MethodDevelopmentCredential,
-				CredentialVariable: "WSO2_REFERENCE_DEV_CREDENTIAL",
+				CredentialVariable: "CHOREO_REFERENCE_DEV_CREDENTIAL",
 			},
 		}},
 	}); err != nil {
@@ -206,13 +206,13 @@ func TestTheLegacyFixtureRefusesToWriteIntoRealWSO2State(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
 	t.Setenv("USERPROFILE", home)
-	t.Setenv("WSO2_HOME", "")
+	t.Setenv("CHOREO_HOME", "")
 
-	if err := fixture.Install(filepath.Join(home, ".wso2"), fixture.LegacyDocument{
+	if err := fixture.Install(filepath.Join(home, ".choreo"), fixture.LegacyDocument{
 		SchemaVersion:  contexts.SchemaVersionLegacy,
 		DefaultContext: "",
 	}); err == nil {
-		t.Fatal("the fixture wrote into the developer's real WSO2 state")
+		t.Fatal("the fixture wrote into the developer's real Choreo state")
 	}
 }
 

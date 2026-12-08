@@ -252,7 +252,7 @@ func (d DeviceLogin) present(authorization *oauth2.DeviceAuthResponse) error {
 		authorization.VerificationURI, authorization.UserCode)
 	if err != nil {
 		return notCompleted("the shell could not print the instructions this login needs",
-			"Run wso2 login with its diagnostic output attached to your terminal.")
+			"Run choreo login with its diagnostic output attached to your terminal.")
 	}
 	// The complete URI carries the code already, so it saves typing on a device
 	// that can follow a link. It is offered second and never alone: it cannot be
@@ -338,25 +338,25 @@ func approvalFailed(err error) error {
 		switch refusal.ErrorCode {
 		case "access_denied":
 			return notCompleted("the login was declined at the identity provider",
-				"Run wso2 login again and approve the request, checking that the code shown in the "+
+				"Run choreo login again and approve the request, checking that the code shown in the "+
 					"terminal is the one on the approval screen.")
 		case "expired_token":
 			return notCompleted("the approval window closed before this login was approved",
-				"Run wso2 login again and approve the request promptly. The code is short-lived by "+
+				"Run choreo login again and approve the request promptly. The code is short-lived by "+
 					"design.")
 		}
 		return notCompleted("the identity provider refused to complete this device login",
-			"Retry wso2 login. If it keeps failing, confirm the client identifier and that the OAuth "+
+			"Retry choreo login. If it keeps failing, confirm the client identifier and that the OAuth "+
 				"application is registered for the device authorization grant.")
 	}
 	// The library turns an elapsed deadline into the context's own error. The
 	// user is where an expired code leaves them, and is told the same thing.
 	if errors.Is(err, context.DeadlineExceeded) || errors.Is(err, context.Canceled) {
 		return notCompleted("this login was not approved in time",
-			"Run wso2 login again and approve the request promptly. The code is short-lived by design.")
+			"Run choreo login again and approve the request promptly. The code is short-lived by design.")
 	}
 	return notCompleted("the shell lost contact with the identity provider while waiting for approval",
-		"Check that this machine can reach the issuer of the selected context, then retry wso2 login.")
+		"Check that this machine can reach the issuer of the selected context, then retry choreo login.")
 }
 
 // scopes asks for the same permissions a browser login asks for, so a session
@@ -395,14 +395,14 @@ func deviceAuthorizationRefused(err error) error {
 		return DeviceGrantNotAllowed{problem: notCompleted(
 			"the OAuth application this context signs in as is not registered for the device "+
 				"authorization grant (unauthorized_client)",
-			"Run wso2 context edit and set kind: oauth-browser in the selected context's login to sign "+
+			"Run choreo context edit and set kind: oauth-browser in the selected context's login to sign "+
 				"in through the browser, or ask the identity provider's administrator to allow the device "+
 				"code grant for the application.")}
 	}
 	return notCompleted(
 		"the identity provider would not start a device authorization for this login",
 		"Confirm the client identifier in the selected context, and that its OAuth application is "+
-			"registered for the device authorization grant, then retry wso2 login.")
+			"registered for the device authorization grant, then retry choreo login.")
 }
 
 // httpClient wraps the caller's client so a key set is read for its keys and

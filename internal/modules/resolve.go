@@ -74,7 +74,7 @@ func (s Store) Resolve(namespace string, shell ShellIdentity) (Resolved, error) 
 	if !namespacePattern.MatchString(namespace) {
 		return Resolved{}, problem.New(problem.CategoryUsage, "modules.invalid_namespace",
 			fmt.Sprintf("%q is not a valid product namespace", namespace)).
-			WithRecovery("Run wso2 version to see the installed products.")
+			WithRecovery("Run choreo version to see the installed products.")
 	}
 
 	active, err := s.ReadActive(namespace)
@@ -240,7 +240,7 @@ func negotiateProtocol(receipt Receipt, shell ShellIdentity) (int, error) {
 	return 0, problem.New(problem.CategoryModuleTrust, "modules.incompatible_protocol",
 		fmt.Sprintf("the %q module supports module-contract protocol %s, and this shell speaks %s",
 			receipt.Namespace, formatVersions(receipt.Compatibility.ProtocolVersions), formatVersions(shell.ProtocolVersions))).
-		WithRecovery("Update the module or the WSO2 CLI so both support one protocol version.")
+		WithRecovery("Update the module or the Choreo CLI so both support one protocol version.")
 }
 
 func checkShellCompatibility(receipt Receipt, shell ShellIdentity) error {
@@ -252,9 +252,9 @@ func checkShellCompatibility(receipt Receipt, shell ShellIdentity) error {
 	}
 	if !supported.Contains(shell.Version) {
 		return problem.New(problem.CategoryModuleTrust, "modules.incompatible_shell",
-			fmt.Sprintf("the %q module requires a WSO2 CLI shell matching %q, and this shell is %s",
+			fmt.Sprintf("the %q module requires a Choreo CLI shell matching %q, and this shell is %s",
 				receipt.Namespace, supported.String(), shell.Version)).
-			WithRecovery("Update the module or the WSO2 CLI so the shell version is supported.")
+			WithRecovery("Update the module or the Choreo CLI so the shell version is supported.")
 	}
 	return nil
 }

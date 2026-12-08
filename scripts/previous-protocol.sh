@@ -43,7 +43,7 @@ set -eu
 repo_root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 cd "$repo_root"
 
-work=$(mktemp -d 2>/dev/null || mktemp -d -t wso2-previous-protocol)
+work=$(mktemp -d 2>/dev/null || mktemp -d -t choreo-previous-protocol)
 trap 'rm -rf "$work"' EXIT INT TERM
 
 stage() {
@@ -222,12 +222,12 @@ stage "Build the example module against SDK $resolved"
 # runs this gate on an uncommitted change is told about that change.
 module_source="$work/module"
 cp -R modules/example "$module_source"
-module_binary="$work/wso2-module-example"
+module_binary="$work/choreo-module-example"
 (
 	cd "$module_source"
 	GOWORK=off go mod edit -require "github.com/wso2/wso2-cli/sdk@$resolved"
 	GOWORK=off GOFLAGS=-mod=mod go mod tidy
-	GOWORK=off go build -o "$module_binary" ./cmd/wso2-module-example
+	GOWORK=off go build -o "$module_binary" ./cmd/choreo-module-example
 ) || {
 	printf '\nFAILED: the example module does not build against SDK %s, '\
 		"$resolved"
@@ -240,9 +240,9 @@ module_binary="$work/wso2-module-example"
 #    module subprocess under a real shell; the in-process test kit would prove
 #    the SDK's server loop rather than the shell's handshake.
 stage "Run the conformance suite for protocol v$previous"
-WSO2_PREVIOUS_PROTOCOL_MODULE="$module_binary" \
-	WSO2_PREVIOUS_PROTOCOL_SDK="$resolved" \
-	WSO2_PREVIOUS_PROTOCOL_VERSION="$previous" \
+CHOREO_PREVIOUS_PROTOCOL_MODULE="$module_binary" \
+	CHOREO_PREVIOUS_PROTOCOL_SDK="$resolved" \
+	CHOREO_PREVIOUS_PROTOCOL_VERSION="$previous" \
 	go test ./test/acceptance/ -count=1 -v \
 	-run '^TestAModuleBuiltAgainstThePreviousProtocolSDKRunsUnderThisShell$' \
 	>"$work/conformance.log" 2>&1 || {

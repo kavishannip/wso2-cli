@@ -54,7 +54,7 @@ const (
 	fixtureStableTag   = "v1.2.3"
 	fixturePreleaseTag = "v1.3.0-rc.1"
 	fixtureOlderTag    = "v1.1.0"
-	installBlockMarker = "# >>> wso2 cli >>>"
+	installBlockMarker = "# >>> choreo cli >>>"
 )
 
 // Building the shell three times over is worth avoiding, and every test in the
@@ -66,7 +66,7 @@ var (
 
 // installedBinaryName is what the archive holds and what the script installs.
 func installedBinaryName() string {
-	return "wso2" + executableSuffix()
+	return "choreo" + executableSuffix()
 }
 
 // standInShell reports the bytes of a shell built to report the given tag as its
@@ -84,7 +84,7 @@ func standInShell(t *testing.T, tag string) []byte {
 	// what is injected is the tag without it — exactly as the release does.
 	build(t, repoRoot(t), binary,
 		"-X github.com/wso2/wso2-cli/internal/version.shellVersion="+strings.TrimPrefix(tag, "v"),
-		"./cmd/wso2")
+		"./cmd/choreo")
 	contents, err := os.ReadFile(binary)
 	if err != nil {
 		t.Fatalf("reading the built shell returned %v", err)
@@ -139,7 +139,7 @@ func newInstallHarness(t *testing.T) *installHarness {
 	install := &installHarness{
 		t:            t,
 		home:         home,
-		stateRoot:    filepath.Join(home, ".wso2"),
+		stateRoot:    filepath.Join(home, ".choreo"),
 		profilePath:  filepath.Join(home, ".bashrc"),
 		writeProfile: true,
 		profileMode:  0o644,
@@ -235,7 +235,7 @@ func (i *installHarness) archiveName(tag string) string {
 	if runtime.GOOS == "darwin" || runtime.GOOS == "windows" {
 		extension = "zip"
 	}
-	return fmt.Sprintf("wso2-cli-%s-%s-%s.%s", tag, runtime.GOOS, runtime.GOARCH, extension)
+	return fmt.Sprintf("choreo-cli-%s-%s-%s.%s", tag, runtime.GOOS, runtime.GOARCH, extension)
 }
 
 // archiveBytes builds the archive this platform's release would carry: the shell
@@ -250,7 +250,7 @@ func (i *installHarness) archiveBytes(tag string) []byte {
 	}{
 		{installedBinaryName(), standInShell(i.t, tag), 0o755},
 		{"LICENSE", []byte("Apache License 2.0\n"), 0o644},
-		{"NOTICE", []byte("WSO2 CLI\n"), 0o644},
+		{"NOTICE", []byte("Choreo CLI\n"), 0o644},
 	}
 
 	var buffer strings.Builder

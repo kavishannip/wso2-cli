@@ -34,17 +34,17 @@ func TestAMissingArgumentNamesTheCommandThatListsItsValues(t *testing.T) {
 		flags   []string
 		lister  string
 	}{
-		{[]string{"context", "use"}, nil, "wso2 context list"},
-		{[]string{"context", "delete"}, nil, "wso2 context list"},
-		{[]string{"context", "rename"}, nil, "wso2 context list"},
-		{[]string{"context", "product", "remove"}, nil, "wso2 context show"},
-		{[]string{"context", "product", "add"}, []string{"--no-input"}, "wso2 product list"},
-		{[]string{"config", "get"}, nil, "wso2 config list"},
-		{[]string{"config", "set"}, nil, "wso2 config list"},
-		{[]string{"config", "unset"}, nil, "wso2 config list"},
-		{[]string{"product", "install"}, nil, "wso2 product list"},
-		{[]string{"product", "remove"}, nil, "wso2 product list"},
-		{[]string{"product", "update"}, nil, "wso2 product list"},
+		{[]string{"context", "use"}, nil, "choreo context list"},
+		{[]string{"context", "delete"}, nil, "choreo context list"},
+		{[]string{"context", "rename"}, nil, "choreo context list"},
+		{[]string{"context", "product", "remove"}, nil, "choreo context show"},
+		{[]string{"context", "product", "add"}, []string{"--no-input"}, "choreo product list"},
+		{[]string{"config", "get"}, nil, "choreo config list"},
+		{[]string{"config", "set"}, nil, "choreo config list"},
+		{[]string{"config", "unset"}, nil, "choreo config list"},
+		{[]string{"product", "install"}, nil, "choreo product list"},
+		{[]string{"product", "remove"}, nil, "choreo product list"},
+		{[]string{"product", "update"}, nil, "choreo product list"},
 	} {
 		t.Run(strings.Join(test.command, " "), func(t *testing.T) {
 			shell, out, _ := newShell(t)
@@ -67,7 +67,7 @@ func TestAMissingArgumentNamesTheCommandThatListsItsValues(t *testing.T) {
 			if len(document.Error.Next) < 2 || document.Error.Next[0] != test.lister {
 				t.Errorf("next = %q, want %q first and the command after it", document.Error.Next, test.lister)
 			}
-			refused := "wso2 " + strings.Join(test.command, " ") + " "
+			refused := "choreo " + strings.Join(test.command, " ") + " "
 			if !slices.ContainsFunc(document.Error.Next[1:], func(line string) bool {
 				return strings.HasPrefix(line, refused)
 			}) {

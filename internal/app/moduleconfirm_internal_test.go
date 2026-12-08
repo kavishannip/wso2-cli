@@ -29,7 +29,7 @@ import (
 
 const (
 	confirmQuestion    = "Delete the API abc and every deployment of it? This cannot be undone."
-	confirmCommandLine = "wso2 apim api delete abc"
+	confirmCommandLine = "choreo apim api delete abc"
 )
 
 // answering builds a shell whose prompts read from input, as a test that
@@ -103,7 +103,7 @@ func TestAModuleQuestionWithNoAnswerAtAllIsCancelled(t *testing.T) {
 
 // TestAModuleQuestionIsRefusedWhereNothingMayBeAsked covers the three
 // controls in the order mayPrompt consults them, and that the refusal is the
-// same shell.non_interactive ws product remove returns: the parsed command as
+// same shell.non_interactive choreo product remove returns: the parsed command as
 // its subject, --yes beside the one way out that applies. The negative
 // assertions are the load-bearing half: a recovery listing every way out
 // would satisfy the positive ones alone.
@@ -123,7 +123,7 @@ func TestAModuleQuestionIsRefusedWhereNothingMayBeAsked(t *testing.T) {
 			wantAbsent:   []string{NoInputEnvVar, "terminal"},
 		},
 		{
-			name: "WSO2_NO_INPUT", env: "1",
+			name: "CHOREO_NO_INPUT", env: "1",
 			wantReason:   NoInputEnvVar + " asked that nothing prompt",
 			wantRecovery: "Pass --yes to proceed without a prompt, or unset " + NoInputEnvVar + " to be asked.",
 			wantAbsent:   []string{"--no-input to be asked", "terminal"},
@@ -174,13 +174,13 @@ func TestTheProductCommandLineIsReadBackAsItWasTyped(t *testing.T) {
 		arguments []string
 		want      string
 	}{
-		{[]string{"abc", "--yes"}, "wso2 apim project delete abc --yes"},
-		{[]string{"my project", "--force"}, "wso2 apim project delete 'my project' --force"},
-		{[]string{"$HOME"}, "wso2 apim project delete '$HOME'"},
-		{[]string{"`id`"}, "wso2 apim project delete '`id`'"},
-		{[]string{`a\\b"c`}, `wso2 apim project delete 'a\\b"c'`},
-		{[]string{"it's"}, `wso2 apim project delete 'it'\''s'`},
-		{[]string{""}, "wso2 apim project delete ''"},
+		{[]string{"abc", "--yes"}, "choreo apim project delete abc --yes"},
+		{[]string{"my project", "--force"}, "choreo apim project delete 'my project' --force"},
+		{[]string{"$HOME"}, "choreo apim project delete '$HOME'"},
+		{[]string{"`id`"}, "choreo apim project delete '`id`'"},
+		{[]string{`a\\b"c`}, `choreo apim project delete 'a\\b"c'`},
+		{[]string{"it's"}, `choreo apim project delete 'it'\''s'`},
+		{[]string{""}, "choreo apim project delete ''"},
 	} {
 		got := productCommandLine("apim", []string{"project", "delete"}, testCase.arguments)
 		if got != testCase.want {

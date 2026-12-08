@@ -87,7 +87,7 @@ func TestAWSO2CloudContextCannotRecordAProductUnderThePlatformsKey(t *testing.T)
 	root := t.TempDir()
 	err := contexts.Save(root, document)
 	if err == nil || !strings.Contains(err.Error(), "platform") {
-		t.Errorf("saving a cloud product on a WSO2 Cloud context: %v, want a refusal naming the platform", err)
+		t.Errorf("saving a cloud product on a Choreo Cloud context: %v, want a refusal naming the platform", err)
 	}
 }
 

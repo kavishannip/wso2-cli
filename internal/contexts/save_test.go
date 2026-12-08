@@ -371,7 +371,7 @@ func installV1(t *testing.T) (root string, written []byte) {
 			Endpoint:       "https://service.example.test",
 			Auth: fixture.LegacyAuth{
 				Method:             contexts.MethodDevelopmentCredential,
-				CredentialVariable: "WSO2_REFERENCE_DEV_CREDENTIAL",
+				CredentialVariable: "CHOREO_REFERENCE_DEV_CREDENTIAL",
 			},
 		}},
 	}); err != nil {

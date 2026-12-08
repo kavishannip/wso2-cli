@@ -40,7 +40,7 @@ const (
 const devPlatformList = `{
   "version": 1,
   "platforms": [
-    { "id": "cloud-console", "name": "WSO2 Cloud", "url": "/" },
+    { "id": "cloud-console", "name": "Choreo Cloud", "url": "/" },
     { "id": "agent-manager", "name": "Agent Management", "url": "` + amConsole + `" },
     { "id": "api-platform", "name": "API Management", "url": "https://console.example/api-management/" },
     { "id": "integration-platform", "name": "Integration", "url": "` + intgConsole + `/" }

@@ -19,7 +19,7 @@ package app
 import "testing"
 
 func TestProductLabelNamesTheSummaryWhenThereIsOne(t *testing.T) {
-	if got := productLabel("api", "WSO2 API Platform"); got != "api — WSO2 API Platform" {
+	if got := productLabel("api", "Choreo API Management"); got != "api — Choreo API Management" {
 		t.Fatalf("label = %q", got)
 	}
 	if got := productLabel("api", ""); got != "api" {

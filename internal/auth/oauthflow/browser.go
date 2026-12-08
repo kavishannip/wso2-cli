@@ -25,7 +25,7 @@ import (
 // NoBrowserEnvVar suppresses the browser-open attempt when it is set to a
 // non-empty value. The authorization URL is printed either way, so suppressing
 // the browser changes how a login starts and never whether it can finish.
-const NoBrowserEnvVar = "WSO2_NO_BROWSER"
+const NoBrowserEnvVar = "CHOREO_NO_BROWSER"
 
 // Open opens a URL in the user's default browser, best effort.
 //

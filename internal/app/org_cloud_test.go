@@ -171,8 +171,8 @@ func TestOrgUseOnCloudWhoseSignInFailsKeepsThePreviousOrganization(t *testing.T)
 			t.Errorf("session %s survived a failed switch", ref)
 		}
 	}
-	if refusal := login.errOut.String(); !strings.Contains(refusal, "wso2 login") || !strings.Contains(refusal, "ended") {
-		t.Errorf("the refusal does not say the sessions ended and wso2 login restores them:\n%s", refusal)
+	if refusal := login.errOut.String(); !strings.Contains(refusal, "choreo login") || !strings.Contains(refusal, "ended") {
+		t.Errorf("the refusal does not say the sessions ended and choreo login restores them:\n%s", refusal)
 	}
 }
 
@@ -183,7 +183,7 @@ func TestOrgListRefusesNamingWhyAndTheWayToChoose(t *testing.T) {
 		t.Fatal("org list succeeded with no source of organizations")
 	}
 	refusal := login.errOut.String()
-	if !strings.Contains(refusal, "shell.organization_list_unavailable") || !strings.Contains(refusal, "`wso2 org use` with no argument") {
+	if !strings.Contains(refusal, "shell.organization_list_unavailable") || !strings.Contains(refusal, "`choreo org use` with no argument") {
 		t.Errorf("org list refusal:\n%s", refusal)
 	}
 }
@@ -275,7 +275,7 @@ func TestOrgUseOnCloudWithNoArgumentLetsThePersonChooseInTheBrowser(t *testing.T
 func TestOrgUseOnCloudWithNoArgumentAndNoInputRefusesAndChangesNothing(t *testing.T) {
 	login := newSignedInCloudOrgsWith(t, fakeissuer.Options{ChosenOrganizationUnit: betaUnit.ID})
 	before := len(login.issuer.AuthorizationPaths())
-	t.Setenv("WSO2_NO_INPUT", "1")
+	t.Setenv("CHOREO_NO_INPUT", "1")
 	login.errOut.Reset()
 
 	if code := login.shell.Run([]string{"org", "use"}); code != exit.AuthPolicy {
@@ -317,7 +317,7 @@ func TestOrgUseOnCloudWithNoArgumentRefusesASignInIssuedInNoOrganization(t *test
 	}
 	refusal := login.errOut.String()
 	for _, want := range []string{"auth.organization_not_selected",
-		fmt.Sprintf("still names the %q organization", betaUnit.ID), "ended", "wso2 login"} {
+		fmt.Sprintf("still names the %q organization", betaUnit.ID), "ended", "choreo login"} {
 		if !strings.Contains(refusal, want) {
 			t.Errorf("the refusal does not say %q:\n%s", want, refusal)
 		}
@@ -379,7 +379,7 @@ func TestOrgUseOnADeviceCodeCloudContextRecordsTheOrganizationChosenOnThePage(t 
 	if !strings.Contains(login.errOut.String(), "choose the organization whose id is "+betaUnit.ID) {
 		t.Errorf("the instructions do not say which organization to choose:\n%s", login.errOut)
 	}
-	if !strings.Contains(login.errOut.String(), "open this URL there first to sign out of WSO2 Cloud:\n"+
+	if !strings.Contains(login.errOut.String(), "open this URL there first to sign out of Choreo Cloud:\n"+
 		login.issuer.URL) {
 		t.Errorf("the instructions do not print the sign-out URL:\n%s", login.errOut)
 	}

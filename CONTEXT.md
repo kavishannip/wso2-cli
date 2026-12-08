@@ -1,13 +1,13 @@
-# WSO2 CLI
+# Choreo CLI
 
-The WSO2 CLI provides one shell for independently released, WSO2-owned product
+The Choreo CLI provides one shell for independently released, WSO2-owned product
 command modules.
 
 ## Language
 
 **Shell**:
-The user-facing `wso2` command that owns shared policy and dispatches product
-commands.
+The user-facing `choreo` command, for Choreo Cloud, that owns shared policy and
+dispatches product commands (ADR 0030).
 _Avoid_: Root CLI, host CLI
 
 **Product module**:
@@ -28,8 +28,8 @@ _Avoid_: Pilot module, Agent module
 What a product module declares in its manifest about reaching its product:
 whether the product is an identity provider, how its issuer is named from a
 URL, how tokens are bound, the scopes its commands need, and the grant and
-machine strategies it accepts. `wso2 context create --login-product`,
-`wso2 context product add` and `wso2 context apply` fill a context's product
+machine strategies it accepts. `choreo context create --login-product`,
+`choreo context product add` and `choreo context apply` fill a context's product
 record in from it when the record is written; a module without one is
 recorded exactly as the user states it.
 _Avoid_: Product config, connect metadata
@@ -110,7 +110,7 @@ _Avoid_: Config file, contexts config
 
 **Input file**:
 A short, shareable description of contexts, in YAML or JSON, that
-`wso2 context apply` reads.
+`choreo context apply` reads.
 It leaves out whatever installed product descriptors know and never names a
 credential reference or a selection; applying it writes complete records into
 the context document.
@@ -150,20 +150,20 @@ through.
 _Avoid_: Master session, primary session, parent session
 
 **Project**:
-A WSO2 Cloud grouping of one organization's work across products, owned by
-WSO2 Cloud's platform service; products only read it. A context selects one
+A Choreo Cloud grouping of one organization's work across products, owned by
+Choreo Cloud's platform service; products only read it. A context selects one
 by its id, which the shell passes to every module (ADR 0028).
 _Avoid_: Workspace, apim project, intg project
 
 **Platform session**:
-The product session a WSO2 Cloud context holds for the platform service, under
-the reserved key `cloud`, which `ws project` commands are reached through. It
+The product session a Choreo Cloud context holds for the platform service, under
+the reserved key `cloud`, which `choreo project` commands are reached through. It
 is derived from the context rather than recorded in it, and ends with the
 context's other sessions.
 _Avoid_: Cloud product, console session
 
 **Console**:
-A WSO2 Cloud web console a person opens in a browser. The cloud console is
+A Choreo Cloud web console a person opens in a browser. The cloud console is
 the one the environment file names (`console`), which publishes where every
 product console is; a product console is where one product's pages are, which
 a Cloud login records on the product as `console`. A console is a place a

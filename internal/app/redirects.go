@@ -85,11 +85,11 @@ func movedAccountCommand(args []string) error {
 	var replacement string
 	switch verb {
 	case "", "help", "--help", "-h":
-		replacement = "wso2 context --help"
+		replacement = "choreo context --help"
 	case "list":
-		replacement = "wso2 context show"
+		replacement = "choreo context show"
 	case "create":
-		line := []string{"wso2 context create", arg(0, "<name>")}
+		line := []string{"choreo context create", arg(0, "<name>")}
 		if product := flags.value("product"); product != "" {
 			line = append(line, "--login-product", currentNamespace(product), "--url", flags.valueOr("endpoint", "<url>"))
 		} else {
@@ -100,23 +100,23 @@ func movedAccountCommand(args []string) error {
 		line = append(line, flags.renamed("scope", "scopes")...)
 		replacement = strings.Join(line, " ")
 	case "add-product":
-		line := []string{"wso2 context product add", currentNamespace(arg(1, "<product>")),
+		line := []string{"choreo context product add", currentNamespace(arg(1, "<product>")),
 			"--url", flags.valueOr("endpoint", "<url>")}
 		line = append(line, flags.passthrough("audience", "scopes", "replace")...)
 		line = append(line, "--context", arg(0, "<context>"))
 		replacement = strings.Join(line, " ")
 	case "remove-product":
-		replacement = strings.Join([]string{"wso2 context product remove", currentNamespace(arg(1, "<product>")),
+		replacement = strings.Join([]string{"choreo context product remove", currentNamespace(arg(1, "<product>")),
 			"--context", arg(0, "<context>")}, " ")
 	case "rename":
-		replacement = strings.Join([]string{"wso2 context rename", arg(0, "<name>"), arg(1, "<new-name>")}, " ")
+		replacement = strings.Join([]string{"choreo context rename", arg(0, "<name>"), arg(1, "<new-name>")}, " ")
 	default:
 		return nil
 	}
-	old := strings.TrimSpace("wso2 account " + verb)
+	old := strings.TrimSpace("choreo account " + verb)
 	return problem.New(problem.CategoryUsage, "shell.command_moved",
 		fmt.Sprintf("%s was removed: a context now holds its own login and products", old)).
-		WithRecovery(fmt.Sprintf("Run %s instead. See wso2 context --help.", replacement))
+		WithRecovery(fmt.Sprintf("Run %s instead. See choreo context --help.", replacement))
 }
 
 // renamedNamespaces maps a product namespace's retired word to the one its
@@ -132,7 +132,7 @@ func currentNamespace(word string) string {
 	return word
 }
 
-// movedConnect answers wso2 <namespace> connect with the context command that
+// movedConnect answers choreo <namespace> connect with the context command that
 // records the same thing.
 func movedConnect(namespace string, args []string, descriptor *modules.ProductDescriptor) error {
 	product := currentNamespace(namespace)
@@ -156,7 +156,7 @@ func movedConnect(namespace string, args []string, descriptor *modules.ProductDe
 		// replacement can only hold its place. --replace is there because the
 		// product was always recorded first, and adding the gateway replaces
 		// its record.
-		line = []string{"wso2 context product add", product, "--url", "<" + product + "-url>",
+		line = []string{"choreo context product add", product, "--url", "<" + product + "-url>",
 			"--gateway", url}
 		line = append(line, flags.renamed("audience", "gateway-audience")...)
 		line = append(line, flags.renamed("scopes", "gateway-scopes")...)
@@ -169,11 +169,11 @@ func movedConnect(namespace string, args []string, descriptor *modules.ProductDe
 		if name == "" {
 			name = "<name>"
 		}
-		line = []string{"wso2 context create", name, "--login-product", product, "--url", url}
+		line = []string{"choreo context create", name, "--login-product", product, "--url", url}
 		line = append(line, flags.passthrough("client-id", "client-secret-variable", "audience", "scopes")...)
 		line = append(line, "--use")
 	default:
-		line = []string{"wso2 context product add", product, "--url", url}
+		line = []string{"choreo context product add", product, "--url", url}
 		line = append(line, flags.passthrough("audience", "scopes", "client-id", "client-id-variable",
 			"client-secret-variable", "replace")...)
 		if context != "" {
@@ -181,8 +181,8 @@ func movedConnect(namespace string, args []string, descriptor *modules.ProductDe
 		}
 	}
 	return problem.New(problem.CategoryUsage, "shell.command_moved",
-		fmt.Sprintf("wso2 %s connect was removed: products are recorded on a context", namespace)).
-		WithRecovery(fmt.Sprintf("Run %s instead. See wso2 context --help.", strings.Join(line, " ")))
+		fmt.Sprintf("choreo %s connect was removed: products are recorded on a context", namespace)).
+		WithRecovery(fmt.Sprintf("Run %s instead. See choreo context --help.", strings.Join(line, " ")))
 }
 
 // declaresCommand reports whether an installed module declares the word as a

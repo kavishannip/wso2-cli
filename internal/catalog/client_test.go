@@ -78,7 +78,7 @@ func TestDownloadRefusesAnArchiveOverTheByteLimit(t *testing.T) {
 // kinds of URL refuse differently: an artifact lives wherever the catalog
 // points, which the "catalog-origin" preference does not govern, so a failed
 // download on a preference-configured client must not send the user to
-// wso2 config — that knob cannot turn this.
+// choreo config — that knob cannot turn this.
 func TestADownloadFailureNeverBlamesTheCatalogOriginPreference(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {}))
 	server.Close() // closed before use: nothing answers this host.
@@ -247,7 +247,7 @@ func TestUnreachableOriginMessageCarriesNoTransportInternals(t *testing.T) {
 
 // TestUnreachableOriginRecoveryFollowsWhereTheOriginCameFrom is fix round 2's
 // F3(b): a failure to reach an origin the "catalog-origin" preference chose is
-// a configuration to revisit, and the recovery must name wso2 config rather
+// a configuration to revisit, and the recovery must name choreo config rather
 // than blame the network; an origin nobody configured keeps the
 // network-focused recovery.
 func TestUnreachableOriginRecoveryFollowsWhereTheOriginCameFrom(t *testing.T) {
@@ -263,8 +263,8 @@ func TestUnreachableOriginRecoveryFollowsWhereTheOriginCameFrom(t *testing.T) {
 		if !strings.Contains(typed.Recovery, "Check network access") {
 			t.Errorf("recovery = %q, want the network-focused guidance", typed.Recovery)
 		}
-		if strings.Contains(typed.Recovery, "wso2 config") {
-			t.Errorf("recovery = %q, names wso2 config for an origin no preference chose", typed.Recovery)
+		if strings.Contains(typed.Recovery, "choreo config") {
+			t.Errorf("recovery = %q, names choreo config for an origin no preference chose", typed.Recovery)
 		}
 	})
 
@@ -276,7 +276,7 @@ func TestUnreachableOriginRecoveryFollowsWhereTheOriginCameFrom(t *testing.T) {
 			t.Fatalf("err = %v, want a problem", err)
 		}
 		for _, want := range []string{`"catalog-origin" preference`,
-			"wso2 config unset catalog-origin", "wso2 config set catalog-origin"} {
+			"choreo config unset catalog-origin", "choreo config set catalog-origin"} {
 			if !strings.Contains(typed.Recovery, want) {
 				t.Errorf("recovery = %q, want it to contain %q", typed.Recovery, want)
 			}

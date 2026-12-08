@@ -28,13 +28,13 @@ import (
 
 // The way back from delete's and rename's usage refusals.
 const (
-	contextDeleteUsage = "Run wso2 context delete <name> [--yes] [--dry-run]."
-	contextRenameUsage = "Run wso2 context rename <name> <new-name>."
+	contextDeleteUsage = "Run choreo context delete <name> [--yes] [--dry-run]."
+	contextRenameUsage = "Run choreo context rename <name> <new-name>."
 
-	contextDeleteMissing = "Run wso2 context list to see the configured contexts, " +
-		"then wso2 context delete <name> [--dry-run]."
-	contextRenameMissing = "Run wso2 context list to see the configured contexts, " +
-		"then wso2 context rename <name> <new-name>."
+	contextDeleteMissing = "Run choreo context list to see the configured contexts, " +
+		"then choreo context delete <name> [--dry-run]."
+	contextRenameMissing = "Run choreo context list to see the configured contexts, " +
+		"then choreo context rename <name> <new-name>."
 )
 
 func (s Shell) contextDeleteCommand() *cobra.Command {
@@ -185,7 +185,7 @@ func (s Shell) contextRename(command *cobra.Command, name, renamed string) error
 func contextNotFound(name string) problem.Problem {
 	return problem.New(problem.CategoryNotFound, "contexts.unknown_context",
 		fmt.Sprintf("no context named %q is configured", name)).
-		WithRecovery("Run wso2 context list to see the configured contexts.")
+		WithRecovery("Run choreo context list to see the configured contexts.")
 }
 
 // The results delete and rename report.
@@ -214,7 +214,7 @@ func (c contextDeleted) fields() [][2]string {
 
 func (c contextDeleted) next() string {
 	if c.WasSelected && !c.DryRun {
-		return "No context is selected now. Run wso2 context use <name> to select one."
+		return "No context is selected now. Run choreo context use <name> to select one."
 	}
 	return ""
 }

@@ -45,16 +45,16 @@ import (
 // where a script's operator looks for real trouble and a log the user did not
 // ask for is noise there.
 func TestWithoutVerboseNothingIsWritten(t *testing.T) {
-	t.Setenv("WSO2_DEBUG", "")
+	t.Setenv("CHOREO_DEBUG", "")
 	shell, out, errOut := newShell(t)
 	if code := shell.Run([]string{"version"}); code != exit.OK {
 		t.Fatalf("version failed: exit %d, stderr %s", code, errOut)
 	}
 	if errOut.Len() != 0 {
-		t.Fatalf("wso2 version wrote diagnostics without being asked:\n%s", errOut)
+		t.Fatalf("choreo version wrote diagnostics without being asked:\n%s", errOut)
 	}
 	if out.Len() == 0 {
-		t.Fatal("wso2 version wrote no result")
+		t.Fatal("choreo version wrote no result")
 	}
 }
 
@@ -224,7 +224,7 @@ const (
 	// holds it for the length of the invocation and the module must never see
 	// it, so neither may a diagnostic.
 	brokerCredential   = "canary-source-credential-2f8c-do-not-disclose"
-	brokerCredentialIn = "WSO2_REFERENCE_DEV_CREDENTIAL"
+	brokerCredentialIn = "CHOREO_REFERENCE_DEV_CREDENTIAL"
 	brokerContextName  = "reference-local"
 	brokerOrganization = "reference-org"
 	brokerAudience     = "reference-status"
@@ -324,7 +324,7 @@ func TestVerboseIsHonoredAfterTheCommandName(t *testing.T) {
 			t.Fatalf("login failed: exit %d, stderr %s", code, errOut)
 		}
 		if !strings.Contains(errOut.String(), "starting a login") {
-			t.Fatalf("wso2 login --verbose wrote no diagnostics:\n%s", errOut)
+			t.Fatalf("choreo login --verbose wrote no diagnostics:\n%s", errOut)
 		}
 	})
 
@@ -343,11 +343,11 @@ func TestVerboseIsHonoredAfterTheCommandName(t *testing.T) {
 			t.Fatalf("logout failed: exit %d, stderr %s", code, errOut)
 		}
 		if !strings.Contains(errOut.String(), "the shell started") {
-			t.Fatalf("wso2 logout --verbose wrote no diagnostics:\n%s", errOut)
+			t.Fatalf("choreo logout --verbose wrote no diagnostics:\n%s", errOut)
 		}
 	})
 
-	// wso2 product list takes no arguments, so before the strip this refused
+	// choreo product list takes no arguments, so before the strip this refused
 	// with shell.unexpected_argument — a message that describes the wrong
 	// mistake. Stripping the flag before the argument check settles both.
 	t.Run("product list", func(t *testing.T) {
@@ -357,7 +357,7 @@ func TestVerboseIsHonoredAfterTheCommandName(t *testing.T) {
 			t.Fatalf("module list failed: exit %d, stderr %s", code, errOut)
 		}
 		if !strings.Contains(errOut.String(), "the shell started") {
-			t.Fatalf("wso2 product list --verbose wrote no diagnostics:\n%s", errOut)
+			t.Fatalf("choreo product list --verbose wrote no diagnostics:\n%s", errOut)
 		}
 	})
 }
@@ -457,7 +457,7 @@ func TestVerboseTakesItsLastOccurrence(t *testing.T) {
 
 // TestVerboseFollowsAnOutputModeWrittenAfterTheCommandName covers the mode the
 // root never parsed. logout disables Cobra's flag parsing, so for
-// "wso2 logout --output json --verbose" the root's flag is still table while
+// "choreo logout --output json --verbose" the root's flag is still table while
 // the command's own parser renders JSON. Diagnostics interleaved with a
 // machine-readable result have to be machine-readable too, or the caller
 // parsing stderr hits prose.
@@ -513,7 +513,7 @@ func TestVerboseIsHonoredAfterAProductNamespace(t *testing.T) {
 
 	for _, expected := range []string{"the shell started", "resolved a product namespace"} {
 		if !strings.Contains(errOut.String(), expected) {
-			t.Fatalf("wso2 reference status --verbose is missing %q in:\n%s", expected, errOut)
+			t.Fatalf("choreo reference status --verbose is missing %q in:\n%s", expected, errOut)
 		}
 	}
 }

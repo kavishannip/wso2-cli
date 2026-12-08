@@ -37,7 +37,7 @@ const (
 // product's audience.
 //
 // It exists for a product whose deployment validates the login provider's
-// tokens directly — the WSO2 API Platform behind a ThunderID login, where the
+// tokens directly — the Choreo API Management behind a ThunderID login, where the
 // control plane, the gateway controller and the gateway all verify Thunder's
 // signature through its JWKS. Such a product authorizes nothing itself, so
 // there is nothing to authorize against: no second browser round trip, no
@@ -215,7 +215,7 @@ func (s exchangeSource) refusedExchange(err error) error {
 	return denial("auth.exchange_unavailable",
 		fmt.Sprintf("the identity provider refused to exchange this session for access to the %q product",
 			s.namespace),
-		fmt.Sprintf("Run wso2 login to establish the session again. If the refusal persists, the %q "+
+		fmt.Sprintf("Run choreo login to establish the session again. If the refusal persists, the %q "+
 			"application at %s is not registered to exchange for %q.",
 			s.login.clientID, s.login.issuer, s.audience))
 }

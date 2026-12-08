@@ -56,7 +56,7 @@ jobs:
       # The command the shell is published as. GoReleaser names the binary and
       # the shell's own text after it; the repository variable CLI_NAME renames
       # it without a code change.
-      CLI_NAME: ${{ vars.CLI_NAME || 'ws' }}
+      CLI_NAME: ${{ vars.CLI_NAME || 'choreo' }}
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -78,7 +78,7 @@ jobs:
       # the release carries a copy of the published catalog index (ADR 0015).
       # It is the published document rather than one generated here, the way
       # released-shell-protocols.sh reads the published shell: help must never
-      # advertise a product wso2 product install would then fail to find. The
+      # advertise a product choreo product install would then fail to find. The
       # origin is catalog.DefaultOrigin, which a catalog test holds this URL to.
       #
       # The copy is proven to read back before anything is published: a shell
@@ -94,9 +94,9 @@ jobs:
           encoded="$(printf '%s' "${index}" | base64 -w0)"
           go build -trimpath \
             -ldflags "-X github.com/wso2/wso2-cli/internal/catalog.releasedIndex=${encoded}" \
-            -o "${RUNNER_TEMP}/wso2-catalog-check" ./cmd/wso2
-          ./scripts/help-lists-released-catalog.sh "${RUNNER_TEMP}/wso2-catalog-check" "${encoded}"
-          echo "WSO2_RELEASED_CATALOG=${encoded}" >>"${GITHUB_ENV}"
+            -o "${RUNNER_TEMP}/choreo-catalog-check" ./cmd/choreo
+          ./scripts/help-lists-released-catalog.sh "${RUNNER_TEMP}/choreo-catalog-check" "${encoded}"
+          echo "CHOREO_RELEASED_CATALOG=${encoded}" >>"${GITHUB_ENV}"
 
       - name: Build and publish the release
         uses: goreleaser/goreleaser-action@a4f02ab5355a589de60d917a659ce617ed19b3de # v7.3.0
@@ -125,7 +125,7 @@ jobs:
           set -euo pipefail
 
           tag="${GITHUB_REF_NAME}"
-          archive="wso2-cli-${tag}-linux-amd64.tar.gz"
+          archive="choreo-cli-${tag}-linux-amd64.tar.gz"
 
           published="$(mktemp -d)"
           gh release download "${tag}" --dir "${published}" --repo "${GITHUB_REPOSITORY}"
@@ -160,7 +160,7 @@ jobs:
           # cannot touch the runner's real home directory.
           workdir="$(mktemp -d)"
           state="$(mktemp -d)"
-          export WSO2_HOME="${state}"
+          export CHOREO_HOME="${state}"
           tar -xzf "${archive}" -C "${workdir}"
 
           if [[ ! -x "${workdir}/${CLI_NAME}" ]]; then
@@ -198,7 +198,7 @@ jobs:
           # it never saw.
           protocol_field='$1 == "Protocol" { sub(/^Protocol[[:space:]]+/, ""); print }'
           released_protocol="$(awk "${protocol_field}" <<<"${reported}")"
-          source_protocol="$(cd "${GITHUB_WORKSPACE}" && go run ./cmd/wso2 version | awk "${protocol_field}")"
+          source_protocol="$(cd "${GITHUB_WORKSPACE}" && go run ./cmd/choreo version | awk "${protocol_field}")"
           if [[ -z "${released_protocol}" || -z "${source_protocol}" ]]; then
             echo "::error::no protocol version was reported, so nothing was compared"
             exit 1
@@ -212,7 +212,7 @@ jobs:
           # The same read-back the copy passed before the build, asked of the
           # published binary: it proves GoReleaser injected the copy, not only
           # that the copy was sound.
-          "${GITHUB_WORKSPACE}/scripts/help-lists-released-catalog.sh" "${workdir}/${CLI_NAME}" "${WSO2_RELEASED_CATALOG}"
+          "${GITHUB_WORKSPACE}/scripts/help-lists-released-catalog.sh" "${workdir}/${CLI_NAME}" "${CHOREO_RELEASED_CATALOG}"
 
       # The published files were compared with dist above. Bind their digests
       # to this release workflow's identity so users can authenticate them.

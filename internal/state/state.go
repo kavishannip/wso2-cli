@@ -30,10 +30,10 @@ import (
 
 // RootEnvVar names the environment variable that overrides the state root.
 // The acceptance harness sets it to a temporary directory.
-const RootEnvVar = "WSO2_HOME"
+const RootEnvVar = "CHOREO_HOME"
 
 // Root reports the shell-owned state root: the override when set, otherwise
-// ~/.wso2. An override that is not absolute is rejected, because resolving it
+// ~/.choreo. An override that is not absolute is rejected, because resolving it
 // against the working directory would make local state depend on where the
 // command was run.
 func Root() (string, error) {
@@ -48,7 +48,7 @@ func Root() (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("state: cannot locate the user home directory: %w", err)
 	}
-	return filepath.Join(home, ".wso2"), nil
+	return filepath.Join(home, ".choreo"), nil
 }
 
 // ModuleStore reports the managed module store inside the given state root.
@@ -84,16 +84,16 @@ func GuardIsolated(action, path string) error {
 	home, err := os.UserHomeDir()
 	if err != nil {
 		if len(protected) == 0 {
-			return fmt.Errorf("cannot locate real WSO2 state to protect it: %w", err)
+			return fmt.Errorf("cannot locate real Choreo state to protect it: %w", err)
 		}
 	} else {
-		protected = append(protected, filepath.Join(home, ".wso2"))
+		protected = append(protected, filepath.Join(home, ".choreo"))
 	}
 
 	for _, root := range protected {
 		if cleaned == root || within(root, cleaned) {
 			return fmt.Errorf(
-				"refusing to %s into WSO2 state at %s; pass an isolated directory such as one from t.TempDir()",
+				"refusing to %s into Choreo state at %s; pass an isolated directory such as one from t.TempDir()",
 				action, root)
 		}
 	}

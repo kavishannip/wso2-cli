@@ -32,12 +32,12 @@ import (
 	"github.com/wso2/wso2-cli/sdk/problem"
 )
 
-// CloudEnvVar names the WSO2 Cloud environment a login without a target signs
+// CloudEnvVar names the Choreo Cloud environment a login without a target signs
 // in to, such as dev, stage, prod-us or prod-eu. An environment's values are
 // read from a file under the state root, so no hostname lives in this source.
-const CloudEnvVar = "WSO2_CLOUD_ENV"
+const CloudEnvVar = "CHOREO_CLOUD_ENV"
 
-// cloudClientID is the public client WSO2 Cloud registers for this shell.
+// cloudClientID is the public client Choreo Cloud registers for this shell.
 const cloudClientID = "WSO2_CLI"
 
 var cloudEnvName = regexp.MustCompile(`^[a-z][a-z0-9-]{0,30}$`)
@@ -148,11 +148,11 @@ func (s Shell) selectContext(root, name string, written *contexts.Context) error
 	})
 }
 
-// prepareCloudLogin installs the WSO2 Cloud products a Cloud context's login
+// prepareCloudLogin installs the Choreo Cloud products a Cloud context's login
 // lacks and records the installed ones it does not record yet, for whichever
 // way the login names the context. The environment is the one the context
 // stores; a context written before it stored one is prepared only when
-// WSO2_CLOUD_ENV named it. Any other context is left alone.
+// CHOREO_CLOUD_ENV named it. Any other context is left alone.
 func (s Shell) prepareCloudLogin(flags loginFlags) error {
 	if flags.cloudPrepared {
 		return nil
@@ -183,17 +183,17 @@ func readCloudEnvironment(root, env string) (cloudEnvironment, error) {
 	data, err := os.ReadFile(path)
 	if errors.Is(err, fs.ErrNotExist) {
 		return cloudEnvironment{}, problem.New(problem.CategoryNotFound, "shell.cloud_environment_unknown",
-			fmt.Sprintf("no WSO2 Cloud %q environment is configured on this machine", env)).
+			fmt.Sprintf("no Choreo Cloud %q environment is configured on this machine", env)).
 			WithRecovery(fmt.Sprintf("Place the %s environment file at %s, or unset %s.", env, path, CloudEnvVar))
 	}
 	if err != nil {
 		return cloudEnvironment{}, problem.New(problem.CategoryUsage, "shell.input_unreadable",
-			fmt.Sprintf("the WSO2 Cloud %q environment file %s cannot be read", env, path)).
+			fmt.Sprintf("the Choreo Cloud %q environment file %s cannot be read", env, path)).
 			WithRecovery("Check that the file is readable.")
 	}
 	malformed := func(detail string) error {
 		return problem.New(problem.CategoryUsage, "shell.input_malformed",
-			fmt.Sprintf("the WSO2 Cloud environment file %s %s", path, detail)).
+			fmt.Sprintf("the Choreo Cloud environment file %s %s", path, detail)).
 			WithRecovery("State issuer, baseDomain and environment, and optionally clientId and console, then run " +
 				"the command again.")
 	}

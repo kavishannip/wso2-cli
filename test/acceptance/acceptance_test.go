@@ -77,11 +77,11 @@ func TestVersionReportsIndependentlyInjectedShellAndModuleVersions(t *testing.T)
 		"v" + testModuleVersion,
 	} {
 		if !strings.Contains(stdout, want) {
-			t.Errorf("wso2 version stdout does not contain %q:\n%s", want, stdout)
+			t.Errorf("choreo version stdout does not contain %q:\n%s", want, stdout)
 		}
 	}
 	if stderr != "" {
-		t.Errorf("wso2 version wrote diagnostics:\n%s", stderr)
+		t.Errorf("choreo version wrote diagnostics:\n%s", stderr)
 	}
 
 	// The module reports its own version and the SDK it was built against,
@@ -128,13 +128,13 @@ func TestVersionDoesNotLaunchTheInstalledModule(t *testing.T) {
 	stdout, stderr := runShell(t, shell, stateRoot, "version")
 
 	if _, err := os.Stat(marker); !os.IsNotExist(err) {
-		t.Fatalf("wso2 version launched the installed module: marker %s exists (stat error %v)", marker, err)
+		t.Fatalf("choreo version launched the installed module: marker %s exists (stat error %v)", marker, err)
 	}
 	if !strings.Contains(stdout, "v"+testModuleVersion) {
-		t.Fatalf("wso2 version did not report the module from its receipt:\n%s", stdout)
+		t.Fatalf("choreo version did not report the module from its receipt:\n%s", stdout)
 	}
 	if stderr != "" {
-		t.Errorf("wso2 version wrote diagnostics:\n%s", stderr)
+		t.Errorf("choreo version wrote diagnostics:\n%s", stderr)
 	}
 }
 
@@ -149,7 +149,7 @@ func TestACopiedAndModifiedExecutableIsRejectedBeforeLaunch(t *testing.T) {
 		t.Fatalf("cannot read the built module: %v", err)
 	}
 	if err := fixture.TamperExecutable(state.ModuleStore(stateRoot), "example", testModuleVersion,
-		"wso2-module-example", append(modified, 0x00)); err != nil {
+		"choreo-module-example", append(modified, 0x00)); err != nil {
 		t.Fatalf("TamperExecutable returned %v", err)
 	}
 
@@ -175,7 +175,7 @@ func TestACopiedAndModifiedExecutableIsRejectedBeforeLaunch(t *testing.T) {
 	}
 }
 
-// inventoryPackages are every package wso2 version reaches to answer. They are
+// inventoryPackages are every package choreo version reaches to answer. They are
 // listed rather than derived because the point is to pin the set: a package
 // that joins it has to be added here deliberately, in a change a reviewer sees.
 var inventoryPackages = []string{
@@ -187,9 +187,9 @@ func TestVersionResolvesInventoryWithoutNetworkAccessInItsDependencyGraph(t *tes
 	// "Works offline" is a property of the code, not of the test machine.
 	//
 	// This once asserted the whole shell binary carried no HTTP client, which
-	// held only while no shell command spoke to a network. wso2 login does, so
+	// held only while no shell command spoke to a network. choreo login does, so
 	// the binary-wide claim is now false for a good reason and the real
-	// invariant is stated directly instead: nothing wso2 version reaches to
+	// invariant is stated directly instead: nothing choreo version reaches to
 	// read local inventory may carry an HTTP client.
 	root := repoRoot(t)
 	command := exec.Command("go", append([]string{"list", "-deps"}, inventoryPackages...)...)
@@ -202,7 +202,7 @@ func TestVersionResolvesInventoryWithoutNetworkAccessInItsDependencyGraph(t *tes
 
 	for _, dependency := range strings.Fields(string(output)) {
 		if dependency == "net/http" {
-			t.Fatal("inventory resolution depends on net/http; wso2 version must resolve inventory from local state only")
+			t.Fatal("inventory resolution depends on net/http; choreo version must resolve inventory from local state only")
 		}
 	}
 }
@@ -237,13 +237,13 @@ func buildShell(t *testing.T) string {
 // place, which is what the window tests are about.
 func buildShellSpeaking(t *testing.T, protocolVersions string) string {
 	t.Helper()
-	binary := filepath.Join(t.TempDir(), "wso2"+executableSuffix())
+	binary := filepath.Join(t.TempDir(), "choreo"+executableSuffix())
 	ldflags := []string{"-X github.com/wso2/wso2-cli/internal/version.shellVersion=" + testShellVersion}
 	if protocolVersions != "" {
 		ldflags = append(ldflags,
 			"-X github.com/wso2/wso2-cli/internal/version.protocolVersion="+protocolVersions)
 	}
-	build(t, repoRoot(t), binary, strings.Join(ldflags, " "), "./cmd/wso2")
+	build(t, repoRoot(t), binary, strings.Join(ldflags, " "), "./cmd/choreo")
 	return binary
 }
 
@@ -259,14 +259,14 @@ func buildReferenceModule(t *testing.T) string {
 // is reproduced.
 func buildReferenceModuleSpeaking(t *testing.T, protocolVersion, moduleVersion string) string {
 	t.Helper()
-	binary := filepath.Join(t.TempDir(), "wso2-module-example"+executableSuffix())
+	binary := filepath.Join(t.TempDir(), "choreo-module-example"+executableSuffix())
 	ldflags := strings.Join([]string{
 		"-X main.moduleVersion=" + moduleVersion,
 		"-X github.com/wso2/wso2-cli/sdk/module.SDKVersion=" + testSDKVersion,
 		"-X github.com/wso2/wso2-cli/sdk/protocol.Version=" + protocolVersion,
 	}, " ")
 	build(t, filepath.Join(repoRoot(t), "modules", "example"), binary, ldflags,
-		"./cmd/wso2-module-example")
+		"./cmd/choreo-module-example")
 	return binary
 }
 
@@ -364,7 +364,7 @@ func TestMain(m *testing.M) {
 }
 
 // isolatedStateRoot returns a temporary shell state root. No test ever reads or
-// writes the developer's real WSO2 state.
+// writes the developer's real Choreo state.
 func isolatedStateRoot(t *testing.T) string {
 	t.Helper()
 	return filepath.Join(t.TempDir(), "state")
@@ -397,7 +397,7 @@ func runShell(t *testing.T, shell, stateRoot string, args ...string) (string, st
 	t.Helper()
 	stdout, stderr, err := runShellWith(shell, shellEnvironment(stateRoot), args...)
 	if err != nil {
-		t.Fatalf("wso2 %s failed: %v\nstdout:\n%s\nstderr:\n%s",
+		t.Fatalf("choreo %s failed: %v\nstdout:\n%s\nstderr:\n%s",
 			strings.Join(args, " "), err, stdout, stderr)
 	}
 	return stdout, stderr
@@ -427,7 +427,7 @@ func runShellWith(shell string, environment []string, args ...string) (string, s
 // it here is the point of the canary: it is present for every run, only the
 // shell may read it, and no run may disclose it. Additional variables are for
 // deployments whose identity names a different credential source. A module is
-// handed the WSO2_<NAMESPACE>_ variables the shell reads no credential from,
+// handed the CHOREO_<NAMESPACE>_ variables the shell reads no credential from,
 // so a deployment whose identity does not name the canary drops it (see
 // withoutVariable) rather than plant a value the module is entitled to.
 func shellEnvironment(stateRoot string, additional ...string) []string {

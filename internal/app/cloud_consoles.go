@@ -35,7 +35,7 @@ import (
 	"github.com/wso2/wso2-cli/internal/contexts"
 )
 
-// platformListPath is where a WSO2 Cloud console publishes the consoles of
+// platformListPath is where a Choreo Cloud console publishes the consoles of
 // its environment, the list every console's app switcher reads.
 const platformListPath = "/platforms.json"
 
@@ -72,7 +72,7 @@ func consoleAddress(address string) (string, bool) {
 	return strings.TrimSuffix(parsed.String(), "/"), true
 }
 
-// parsePlatformList reads a console list (WSO2 Cloud's platforms.json,
+// parsePlatformList reads a console list (Choreo Cloud's platforms.json,
 // version 1) into each console's address by id. An entry that is relative,
 // not served securely, or not shaped as an entry is left out; a document that
 // is not a version 1 list is refused whole.
@@ -199,7 +199,7 @@ func (s Shell) cloudConsoleOf(root string, selected contexts.Selection) string {
 	return environment.Console
 }
 
-// organizationHandleOf is the handle of the organization a WSO2 Cloud
+// organizationHandleOf is the handle of the organization a Choreo Cloud
 // context's login session acts in, from its token, or empty when the context
 // is not a Cloud one or no session names a handle.
 func organizationHandleOf(root string, selected contexts.Selection) string {

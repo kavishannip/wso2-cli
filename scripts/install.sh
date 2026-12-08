@@ -15,7 +15,7 @@
 # specific language governing permissions and limitations
 # under the License.
 
-# Installs the wso2 shell on macOS, Linux, and WSL.
+# Installs the choreo shell on macOS, Linux, and WSL.
 #
 #	curl -fsSL <install url> | bash            # newest stable release
 #	curl -fsSL <install url> | bash -s v0.1.0  # a pinned release
@@ -31,21 +31,29 @@
 #
 # Variables it reads:
 #
-#	WSO2_HOME                  State root to install into. Default ~/.wso2.
-#	WSO2_CLI_PRERELEASE=true   Resolve the newest prerelease, not the newest
+#	CHOREO_HOME                  State root to install into. Default ~/.choreo.
+#	CHOREO_CLI_PRERELEASE=true   Resolve the newest prerelease, not the newest
 #	                           stable release.
-#	WSO2_CLI_NO_PROFILE=1      Install without editing any shell profile or
+#	CHOREO_CLI_NO_PROFILE=1      Install without editing any shell profile or
 #	                           setting up tab completion.
-#	WSO2_CLI_RELEASE_BASE_URL  Where releases are downloaded from. Overridden by
-#	WSO2_CLI_RELEASE_API_URL   the tests; users have no reason to set either.
+#	CHOREO_REPLACE_OLD_CLI=1     Remove an earlier Choreo CLI found in the state
+#	                           root without asking.
+#	CHOREO_NO_INPUT=1            Ask nothing; an earlier Choreo CLI then stops
+#	                           the install unless CHOREO_REPLACE_OLD_CLI=1.
+#	CHOREO_CLI_RELEASE_BASE_URL  Where releases are downloaded from.
+#	CHOREO_CLI_RELEASE_API_URL
+#	CHOREO_CLI_TTY               Where a question is answered from. Default
+#	                           /dev/tty.
+#	                           The last three are overridden by the tests; users
+#	                           have no reason to set them.
 
 set -euo pipefail
 
-RELEASE_BASE_URL="${WSO2_CLI_RELEASE_BASE_URL:-https://github.com/wso2/wso2-cli/releases}"
-RELEASE_API_URL="${WSO2_CLI_RELEASE_API_URL:-https://api.github.com/repos/wso2/wso2-cli/releases}"
+RELEASE_BASE_URL="${CHOREO_CLI_RELEASE_BASE_URL:-https://github.com/wso2/wso2-cli/releases}"
+RELEASE_API_URL="${CHOREO_CLI_RELEASE_API_URL:-https://api.github.com/repos/wso2/wso2-cli/releases}"
 
-BLOCK_BEGIN='# >>> wso2 cli >>>'
-BLOCK_END='# <<< wso2 cli <<<'
+BLOCK_BEGIN='# >>> choreo cli >>>'
+BLOCK_END='# <<< choreo cli <<<'
 
 # The paths the cleanup removes are global rather than local to main, because the
 # EXIT trap runs after main's locals have gone out of scope: a local would leave
@@ -137,7 +145,7 @@ resolve_version() {
 	fi
 
 	local tag
-	if [ "${WSO2_CLI_PRERELEASE:-}" = "true" ]; then
+	if [ "${CHOREO_CLI_PRERELEASE:-}" = "true" ]; then
 		# The listing is newest first, and each release is read as the text between
 		# one "tag_name" key and the next: the tag is the first quoted value in that
 		# span and the release's own "prerelease" flag falls inside it. Splitting
@@ -253,7 +261,7 @@ detect_profile() {
 # future shells.
 #
 # The state root is exported, not just used: an installation under a non-default
-# WSO2_HOME would otherwise leave the installed shell reading its state from the
+# CHOREO_HOME would otherwise leave the installed shell reading its state from the
 # default root, so the binary and its state would disagree about where they live.
 #
 # The block is delimited and greppable so that a second run can recognise its own
@@ -272,12 +280,12 @@ wire_path() {
 			return
 		fi
 		remove_block "$profile"
-		printf 'Replaced an earlier wso2 block in %s.\n' "$profile"
+		printf 'Replaced an earlier choreo block in %s.\n' "$profile"
 	fi
 
 	{
 		printf '\n%s\n' "$BLOCK_BEGIN"
-		printf 'export WSO2_HOME="%s"\n' "$state_root"
+		printf 'export CHOREO_HOME="%s"\n' "$state_root"
 		printf 'export PATH="%s:$PATH"\n' "$bin_dir"
 		printf '%s\n' "$BLOCK_END"
 	} >>"$profile"
@@ -289,7 +297,7 @@ wire_path() {
 # file beside the profile so an interrupted run cannot truncate it.
 remove_block() {
 	local profile="$1" staged
-	staged="${profile}.wso2-install.$$"
+	staged="${profile}.choreo-install.$$"
 	awk -v begin="$BLOCK_BEGIN" -v end="$BLOCK_END" '
 		$0 == begin { inside = 1; next }
 		$0 == end { inside = 0; next }
@@ -300,8 +308,8 @@ remove_block() {
 print_manual_path_instructions() {
 	local state_root="$1" bin_dir="$2" reason="$3"
 	printf '\n%s\n' "$reason"
-	printf 'Add these lines to your shell profile to run the WSO2 CLI by name:\n\n'
-	printf '    export WSO2_HOME="%s"\n' "$state_root"
+	printf 'Add these lines to your shell profile to run the Choreo CLI by name:\n\n'
+	printf '    export CHOREO_HOME="%s"\n' "$state_root"
 	printf '    export PATH="%s:$PATH"\n' "$bin_dir"
 }
 
@@ -353,9 +361,121 @@ print_manual_completion_instructions() {
 set_up_completion() {
 	local state_root="$1" binary="$2" cli_name="$3"
 	printf '\n'
-	if ! WSO2_HOME="$state_root" "$binary" completion install </dev/null; then
+	if ! CHOREO_HOME="$state_root" "$binary" completion install </dev/null; then
 		printf 'warning: tab completion was not set up. Set it up later with: %s completion install\n' "$cli_name" >&2
 	fi
+}
+
+# The earlier Choreo CLI, installed from cli.choreo.dev, lives at the path this
+# one installs to, ~/.choreo/bin/choreo, and its replacement is the WSO2
+# Developer Platform CLI (wdp). See docs/adr/0030-the-cli-is-rebranded-as-choreo.md.
+WDP_INSTALL_COMMAND='curl -o- https://raw.githubusercontent.com/wso2/wdp-cli/main/scripts/install.sh | bash'
+# The completion line the earlier installer added, matched as it wrote it.
+# shellcheck disable=SC2016 # the variables are the profile's to expand.
+OLD_COMPLETION_LINE='[ -f $CHOREO_DIR/bin/choreo-completion ] && source $CHOREO_DIR/bin/choreo-completion'
+
+# old_choreo_cli_found reports whether the earlier Choreo CLI is installed in the
+# state root. It reads the disk rather than running the binary: only the earlier
+# CLI writes .auth/ and last-update-check.json, and only this one writes cli/.
+old_choreo_cli_found() {
+	local root="$1"
+	[ -f "${root}/bin/choreo" ] || return 1
+	[ -d "${root}/cli" ] && return 1
+	[ -d "${root}/.auth" ] || [ -f "${root}/last-update-check.json" ]
+}
+
+# explain_wdp names the earlier Choreo CLI's replacement and how to install it.
+# It does not install it: that is the person's choice.
+explain_wdp() {
+	printf '\nThe WSO2 Developer Platform CLI (wdp) replaces the earlier Choreo CLI. To install it:\n\n'
+	printf '    %s\n\n' "$WDP_INSTALL_COMMAND"
+}
+
+# remove_old_profile_lines deletes, from each shell profile the earlier
+# installer may have written, the three lines it added and the two comments
+# around them, where they match exactly. Every other line stays byte for byte,
+# and the profile is copied aside first.
+remove_old_profile_lines() {
+	local root="$1" profile backup staged
+	for profile in "$HOME/.bashrc" "$HOME/.bash_profile" "$HOME/.zshrc" "$HOME/.zprofile" "$HOME/.profile"; do
+		[ -f "$profile" ] || continue
+		grep -qxF "export CHOREO_DIR=${root}" "$profile" ||
+			grep -qxF "export PATH=${root}/bin:\$PATH" "$profile" ||
+			grep -qxF "${OLD_COMPLETION_LINE}" "$profile" ||
+			continue
+		if [ ! -w "$profile" ]; then
+			printf 'warning: %s is not writable; remove the earlier Choreo CLI'"'"'s lines from it yourself.\n' "$profile" >&2
+			continue
+		fi
+		backup="${profile}.choreo-old-cli.$(date +%Y%m%d%H%M%S).bak"
+		cp -p "$profile" "$backup"
+		staged="${profile}.choreo-install.$$"
+		# The two comments go only beside a line that goes, so a block the
+		# person commented out keeps its markers.
+		awk -v dir="export CHOREO_DIR=${root}" -v path="export PATH=${root}/bin:\$PATH" \
+			-v completion="${OLD_COMPLETION_LINE}" '
+			function ours(line) { return line == dir || line == path || line == completion }
+			{ line[NR] = $0 }
+			END {
+				for (n = 1; n <= NR; n++) {
+					if (ours(line[n])) continue
+					if (line[n] == "# choreo cli" && n < NR && ours(line[n + 1])) continue
+					if (line[n] == "# choreo cli end" && n > 1 && ours(line[n - 1])) continue
+					print line[n]
+				}
+			}' "$profile" >"$staged"
+		mv "$staged" "$profile"
+		printf 'Removed the earlier Choreo CLI'"'"'s lines from %s (a copy is at %s).\n' "$profile" "$backup"
+	done
+}
+
+
+# remove_old_choreo_cli deletes the earlier Choreo CLI's binary, completion
+# script, sign-in and update check, and its profile lines.
+remove_old_choreo_cli() {
+	local root="$1"
+	rm -f -- "${root}/bin/choreo" "${root}/bin/choreo-completion" "${root}/last-update-check.json"
+	rm -rf -- "${root}/.auth"
+	remove_old_profile_lines "$root"
+	printf 'Removed the earlier Choreo CLI from %s.\n' "$root"
+}
+
+# replace_old_choreo_cli runs before anything is downloaded. When the earlier
+# Choreo CLI is in the state root, this install would overwrite its binary, so a
+# person is asked first, through the terminal because under `curl | bash`
+# standard input is this script. With no one to ask, the install stops and
+# deletes nothing, unless CHOREO_REPLACE_OLD_CLI=1 says to go ahead.
+replace_old_choreo_cli() {
+	local root="$1" tty="${CHOREO_CLI_TTY:-/dev/tty}" answer=''
+	old_choreo_cli_found "$root" || return 0
+
+	printf '\nAn earlier Choreo CLI, installed from cli.choreo.dev, is at %s.\n' "${root}/bin/choreo"
+	printf 'This Choreo CLI installs to the same path, so the earlier one is removed first:\n'
+	printf 'its binary, completion script, sign-in and update check, and the lines its\n'
+	printf 'installer added to your shell profile.\n'
+
+	if [ "${CHOREO_REPLACE_OLD_CLI:-}" = 1 ]; then
+		remove_old_choreo_cli "$root"
+		explain_wdp
+		return 0
+	fi
+	if [ "${CHOREO_NO_INPUT:-}" = 1 ] || ! { : <"$tty"; } 2>/dev/null; then
+		explain_wdp
+		fail 'there was no one to ask before removing the earlier Choreo CLI, so nothing was changed. Run again in a terminal, or with CHOREO_REPLACE_OLD_CLI=1 to remove it without asking.'
+	fi
+
+	printf '\nRemove the earlier Choreo CLI and continue? [y/N] ' >&2
+	read -r answer <"$tty" || answer=''
+	case "$answer" in
+	y | Y | yes | Yes | YES)
+		remove_old_choreo_cli "$root"
+		explain_wdp
+		;;
+	*)
+		explain_wdp
+		fail 'the earlier Choreo CLI was left in place, so nothing was installed.'
+		;;
+	esac
 }
 
 main() {
@@ -367,7 +487,7 @@ main() {
 	extension="$(archive_extension "$os")"
 	version="$(resolve_version "${1:-}")"
 
-	state_root="${WSO2_HOME:-$HOME/.wso2}"
+	state_root="${CHOREO_HOME:-$HOME/.choreo}"
 	bin_dir="${state_root}/bin"
 
 	# The profile block quotes these paths, so a root containing a quote, a dollar
@@ -385,14 +505,16 @@ main() {
 	if [ "$state_root" != "$(printf '%s' "$state_root" | tr -d '\n\r')" ]; then
 		fail 'the state root contains a line break, which cannot be written into a shell profile safely.'
 	fi
-	archive="wso2-cli-${version}-${os}-${arch}.${extension}"
+	replace_old_choreo_cli "$state_root"
+
+	archive="choreo-cli-${version}-${os}-${arch}.${extension}"
 	url="${RELEASE_BASE_URL}/download/${version}/${archive}"
 
-	printf 'Installing the WSO2 CLI %s for %s/%s.\n' "$version" "$os" "$arch"
+	printf 'Installing the Choreo CLI %s for %s/%s.\n' "$version" "$os" "$arch"
 
 	# Everything downloaded lands in a temporary directory that is removed however
 	# this script exits, so a failed verification leaves nothing behind to run.
-	TEMP_DIR="$(mktemp -d 2>/dev/null || mktemp -d -t wso2-install)"
+	TEMP_DIR="$(mktemp -d 2>/dev/null || mktemp -d -t choreo-install)"
 	trap cleanup EXIT
 	trap on_signal INT TERM
 
@@ -429,7 +551,7 @@ main() {
 	# two runs at once cannot stage onto each other, and it is inside the
 	# destination directory so the rename is atomic rather than a copy across
 	# filesystems.
-	STAGED_BINARY="${bin_dir}/.wso2.install.$$"
+	STAGED_BINARY="${bin_dir}/.choreo.install.$$"
 	rm -rf "$STAGED_BINARY"
 	mv "${TEMP_DIR}/unpacked/${cli_name}" "$STAGED_BINARY"
 	chmod +x "$STAGED_BINARY"
@@ -439,11 +561,11 @@ main() {
 
 	# An earlier install under another name would otherwise stay on PATH and
 	# never be updated again. The name installed is recorded so the uninstaller
-	# knows what to remove; an install from before the record was named wso2.
+	# knows what to remove; an install without the record is taken to be choreo.
 	local previous_name
-	previous_name="$(cat "${bin_dir}/.cli-name" 2>/dev/null || printf 'wso2')"
+	previous_name="$(cat "${bin_dir}/.cli-name" 2>/dev/null || printf 'choreo')"
 	case "$previous_name" in
-	'' | */* | . | ..) previous_name=wso2 ;;
+	'' | */* | . | ..) previous_name=choreo ;;
 	esac
 	if [ "$previous_name" != "$cli_name" ] && [ -f "${bin_dir}/${previous_name}" ]; then
 		rm -f "${bin_dir}/${previous_name}"
@@ -451,7 +573,7 @@ main() {
 	fi
 	printf '%s\n' "$cli_name" >"${bin_dir}/.cli-name"
 
-	if [ -n "${WSO2_CLI_NO_PROFILE:-}" ]; then
+	if [ -n "${CHOREO_CLI_NO_PROFILE:-}" ]; then
 		print_manual_path_instructions "$state_root" "$bin_dir" \
 			'Left your shell profile untouched, as asked.'
 		print_manual_completion_instructions "${bin_dir}/${cli_name}"
@@ -480,7 +602,7 @@ main() {
 		fi
 	fi
 
-	printf '\nThe WSO2 CLI %s is installed. Run: %s --help\n' "$version" "$cli_name"
+	printf '\nThe Choreo CLI %s is installed. Run: %s --help\n' "$version" "$cli_name"
 }
 
 main "$@"

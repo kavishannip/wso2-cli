@@ -146,7 +146,7 @@ func TestTheCompletionScriptIsNamedAfterTheShell(t *testing.T) {
 	if code := shell.Run([]string{"completion", "zsh"}); code != exit.OK {
 		t.Fatalf("exit code = %d; stderr: %s", code, errOut)
 	}
-	if !strings.Contains(out.String(), "#compdef wso2") {
+	if !strings.Contains(out.String(), "#compdef choreo") {
 		t.Fatalf("the zsh script does not complete wso2:\n%.200s", out)
 	}
 }
@@ -190,7 +190,7 @@ func testExecutable(t *testing.T) string {
 func TestCompletionInstallRunsTheExecutableByPathNotByName(t *testing.T) {
 	profile := filepath.Join(completionHome(t, "/bin/bash"), ".bashrc")
 	hostile := t.TempDir()
-	if err := os.WriteFile(filepath.Join(hostile, "wso2"), []byte("#!/bin/sh\n"), 0o755); err != nil {
+	if err := os.WriteFile(filepath.Join(hostile, "choreo"), []byte("#!/bin/sh\n"), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	t.Setenv("PATH", hostile+string(os.PathListSeparator)+os.Getenv("PATH"))
@@ -199,7 +199,7 @@ func TestCompletionInstallRunsTheExecutableByPathNotByName(t *testing.T) {
 		t.Fatalf("exit %d; stderr: %s", code, errOut)
 	}
 	contents := readFile(t, profile)
-	if strings.Contains(contents, "$(wso2 ") || strings.Contains(contents, hostile) {
+	if strings.Contains(contents, "$(choreo ") || strings.Contains(contents, hostile) {
 		t.Errorf("the profile runs the command by name, or the one earlier on PATH:\n%s", contents)
 	}
 	if !strings.Contains(contents, "'"+testExecutable(t)+"' completion bash") {
@@ -224,7 +224,7 @@ func TestCompletionInstallAddsOneLineHoweverOftenItRuns(t *testing.T) {
 	if code != exit.OK {
 		t.Fatalf("exit %d; stderr: %s", code, errOut)
 	}
-	for _, want := range []string{"Tab completion added for zsh.", "Open a new terminal, then try: wso2 <TAB>", profile} {
+	for _, want := range []string{"Tab completion added for zsh.", "Open a new terminal, then try: choreo <TAB>", profile} {
 		if !strings.Contains(out, want) {
 			t.Errorf("output does not say %q:\n%s", want, out)
 		}
@@ -249,7 +249,7 @@ func TestCompletionInstallAddsOneLineHoweverOftenItRuns(t *testing.T) {
 func TestCompletionInstallJoinsTheInstallersBlock(t *testing.T) {
 	home := completionHome(t, "/bin/bash")
 	profile := filepath.Join(home, ".bashrc")
-	installed := "# mine\n\n# >>> wso2 cli >>>\nexport PATH=\"/x/bin:$PATH\"\n# <<< wso2 cli <<<\n"
+	installed := "# mine\n\n# >>> choreo cli >>>\nexport PATH=\"/x/bin:$PATH\"\n# <<< choreo cli <<<\n"
 	if err := os.WriteFile(profile, []byte(installed), 0o600); err != nil {
 		t.Fatal(err)
 	}
@@ -257,8 +257,8 @@ func TestCompletionInstallJoinsTheInstallersBlock(t *testing.T) {
 	if _, errOut, code := runInstall(t); code != exit.OK {
 		t.Fatalf("exit %d; stderr: %s", code, errOut)
 	}
-	want := "# mine\n\n# >>> wso2 cli >>>\nexport PATH=\"/x/bin:$PATH\"\n" +
-		"[ -x '" + testExecutable(t) + "' ] && eval \"$('" + testExecutable(t) + "' completion bash)\"\n# <<< wso2 cli <<<\n"
+	want := "# mine\n\n# >>> choreo cli >>>\nexport PATH=\"/x/bin:$PATH\"\n" +
+		"[ -x '" + testExecutable(t) + "' ] && eval \"$('" + testExecutable(t) + "' completion bash)\"\n# <<< choreo cli <<<\n"
 	if got := readFile(t, profile); got != want {
 		t.Errorf("profile =\n%s\nwant\n%s", got, want)
 	}
@@ -271,7 +271,7 @@ func TestCompletionInstallJoinsTheInstallersBlock(t *testing.T) {
 
 func TestCompletionInstallWritesAFishCompletionFile(t *testing.T) {
 	home := completionHome(t, "/usr/bin/fish")
-	file := filepath.Join(home, ".config", "fish", "completions", "wso2.fish")
+	file := filepath.Join(home, ".config", "fish", "completions", "choreo.fish")
 
 	if _, errOut, code := runInstall(t); code != exit.OK {
 		t.Fatalf("exit %d; stderr: %s", code, errOut)
@@ -286,7 +286,7 @@ func TestCompletionInstallWritesAFishCompletionFile(t *testing.T) {
 
 func TestCompletionInstallLeavesAFishFileItDidNotWrite(t *testing.T) {
 	home := completionHome(t, "/usr/bin/fish")
-	file := filepath.Join(home, ".config", "fish", "completions", "wso2.fish")
+	file := filepath.Join(home, ".config", "fish", "completions", "choreo.fish")
 	if err := os.MkdirAll(filepath.Dir(file), 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -310,8 +310,8 @@ func TestCompletionInstallEditsANamedPowerShellProfile(t *testing.T) {
 		t.Fatalf("exit %d; stderr: %s", code, errOut)
 	}
 	if got := readFile(t, profile); !strings.Contains(got, "& '"+testExecutable(t)+"' completion powershell | Out-String | Invoke-Expression") ||
-		!strings.Contains(got, "# >>> wso2 cli >>>") {
-		t.Errorf("the profile does not load the script inside the wso2 block:\n%s", got)
+		!strings.Contains(got, "# >>> choreo cli >>>") {
+		t.Errorf("the profile does not load the script inside the choreo block:\n%s", got)
 	}
 }
 

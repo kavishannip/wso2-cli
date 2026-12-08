@@ -14,7 +14,7 @@
 // specific language governing permissions and limitations
 // under the License.
 
-// The name wso2 login --url gives an account it creates (#175). The browser
+// The name choreo login --url gives an account it creates (#175). The browser
 // flow refuses under --no-input, so the silent default is driven through the
 // process's own standard input, which under go test is not a terminal, and
 // the prompt through an injected reader.
@@ -46,7 +46,7 @@ func TestLoginWithoutTheContextFlagNamesTheAccountAccountOne(t *testing.T) {
 		t.Errorf("asked with no terminal to answer:\n%s", errOut)
 	}
 	for _, expected := range []string{`Created context "context-1"`, "--context <name>",
-		"wso2 context rename context-1 <name>"} {
+		"choreo context rename context-1 <name>"} {
 		if !strings.Contains(out.String(), expected) {
 			t.Errorf("the report is missing %q in:\n%s", expected, out)
 		}

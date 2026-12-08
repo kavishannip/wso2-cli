@@ -29,11 +29,11 @@ import (
 	"github.com/wso2/wso2-cli/sdk/problem"
 )
 
-// cloudSharedResource is the resource server the WSO2 Cloud products that
+// cloudSharedResource is the resource server the Choreo Cloud products that
 // share one gateway are authorized under, each with its own scope tree.
 const cloudSharedResource = "urn:wso2:cloud"
 
-// cloudProduct is where one WSO2 Cloud product answers in an environment, and
+// cloudProduct is where one Choreo Cloud product answers in an environment, and
 // what its access is bound to.
 type cloudProduct struct {
 	host func(cloudEnvironment) string
@@ -41,7 +41,7 @@ type cloudProduct struct {
 	// audience is the resource server the product is authorized under, or
 	// empty when that is the product's own URL.
 	audience string
-	// scopes, when set, replace the module descriptor's on WSO2 Cloud.
+	// scopes, when set, replace the module descriptor's on Choreo Cloud.
 	scopes []string
 	// gateway, when set, is where the product's gateway answers, recorded
 	// beside it under the product's own audience and scopes.
@@ -59,20 +59,20 @@ func cloudAPIGateway(e cloudEnvironment) string {
 	return fmt.Sprintf("https://api-%s.gateway.%s", e.Environment, e.BaseDomain)
 }
 
-// cloudAgentObserver is Agent Management's observer, which serves agent
+// cloudAgentObserver is AI & Agent Management's observer, which serves agent
 // build and runtime logs beside the API and accepts the API's own token.
 func cloudAgentObserver(e cloudEnvironment) string {
 	return "https://agent-manager-observer.obs.dp." + e.BaseDomain
 }
 
-// cloudIntegrationObserver is WSO2 Cloud's observability proxy, which serves
+// cloudIntegrationObserver is Choreo Cloud's observability proxy, which serves
 // integration build and runtime logs and accepts the API's own token. It is
-// the address the Integration Platform console reads logs from.
+// the address the Integration console reads logs from.
 func cloudIntegrationObserver(e cloudEnvironment) string {
 	return "https://cloud-obs-proxy.obs.dp." + e.BaseDomain + "/wso2cloud-obs"
 }
 
-// cloudProducts are the products a WSO2 Cloud context records by itself, by
+// cloudProducts are the products a Choreo Cloud context records by itself, by
 // namespace.
 var cloudProducts = map[string]cloudProduct{
 	"apim": {host: cloudProductGateway, path: "/apip-platform-api-apip-platform-api-endpoint",
@@ -82,7 +82,7 @@ var cloudProducts = map[string]cloudProduct{
 	"am": {host: cloudProductGateway, path: "/agent-manager-service-agent-manager-api/api/v1",
 		audience: cloudSharedResource, gateway: cloudAgentObserver, console: "agent-manager"},
 	// The preview iam module declares the self-hosted permission system beside
-	// WSO2 Cloud's iam:system, and asks for whatever its record holds; Cloud
+	// Choreo Cloud's iam:system, and asks for whatever its record holds; Cloud
 	// knows only iam:system.
 	"iam": {host: cloudAPIGateway, path: "/iam/v1", scopes: []string{"iam:system"}},
 }
@@ -103,12 +103,12 @@ func (p cloudProduct) spec(e cloudEnvironment, installed *modules.ProductDescrip
 }
 
 // signsInAtThunderID reports whether an account's login provider is ThunderID,
-// which is what WSO2 Cloud and the device secret both depend on.
+// which is what Choreo Cloud and the device secret both depend on.
 func signsInAtThunderID(account contexts.Account) bool {
 	return account.Auth.Provider == contexts.ProviderThunder
 }
 
-// unrecordedCloudProducts are the installed WSO2 Cloud products a context
+// unrecordedCloudProducts are the installed Choreo Cloud products a context
 // does not record yet, in namespace order. A record already there, however it
 // got there, is the user's and is left as it is.
 func unrecordedCloudProducts(target contexts.Context, lookup descriptorLookup) []string {
@@ -122,7 +122,7 @@ func unrecordedCloudProducts(target contexts.Context, lookup descriptorLookup) [
 	return missing
 }
 
-// withCloudProducts records the named products on a WSO2 Cloud context, where
+// withCloudProducts records the named products on a Choreo Cloud context, where
 // the environment says they answer.
 func withCloudProducts(target contexts.Context, environment cloudEnvironment, namespaces []string,
 	lookup descriptorLookup) (contexts.Context, error) {
@@ -151,7 +151,7 @@ func cloudProductScopes(namespace string, descriptor *modules.ProductDescriptor)
 	return descriptor.Scopes
 }
 
-// staleCloudScopes are the recorded WSO2 Cloud products whose scopes differ
+// staleCloudScopes are the recorded Choreo Cloud products whose scopes differ
 // from what the installed module now asks for, in namespace order, among the
 // records a Cloud login wrote itself: those still at the URL and audience the
 // environment gives them. A record pointed anywhere else was edited by a
@@ -186,7 +186,7 @@ func writtenByCloudLogin(namespace string, recorded contexts.Product, environmen
 	return recorded.Endpoint == url && recorded.Audience == audience
 }
 
-// gatewaylessCloudProducts are the recorded WSO2 Cloud products, among the
+// gatewaylessCloudProducts are the recorded Choreo Cloud products, among the
 // records a Cloud login wrote itself, that record no gateway although the
 // environment gives the product one and the installed module declares it, in
 // namespace order: a record written before the product had a gateway.
@@ -207,7 +207,7 @@ func gatewaylessCloudProducts(target contexts.Context, environment cloudEnvironm
 	return missing
 }
 
-// recordCloudProducts records the installed WSO2 Cloud products an existing
+// recordCloudProducts records the installed Choreo Cloud products an existing
 // Cloud context lacks, before a login authorizes them, and brings the scopes
 // of the records it wrote itself up to what the installed modules ask for,
 // and their consoles up to the environment's console list when it can be
@@ -284,7 +284,7 @@ func (s Shell) recordCloudProducts(root, env string, target contexts.Context, lo
 	}
 	for _, namespace := range gatewayless {
 		if _, err := fmt.Fprintf(s.Streams.Err, "Recorded the %q product's gateway on the %q context, where "+
-			"WSO2 Cloud serves its logs.\n", namespace, name); err != nil {
+			"Choreo Cloud serves its logs.\n", namespace, name); err != nil {
 			return err
 		}
 	}
@@ -297,7 +297,7 @@ func (s Shell) recordCloudProducts(root, env string, target contexts.Context, lo
 	return nil
 }
 
-// installCloudProducts installs each WSO2 Cloud product that is not installed,
+// installCloudProducts installs each Choreo Cloud product that is not installed,
 // on every login to a Cloud context, one at a time, so one that cannot be
 // installed leaves the others and the sign-in standing. A product that failed
 // to install gets one line saying why; it is not recorded, and the next login

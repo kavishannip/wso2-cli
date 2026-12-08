@@ -52,7 +52,7 @@ func tokenEndpoint(ctx context.Context, client *http.Client, issuer, issuerID st
 }
 
 // ProbeIssuer reads an issuer's OpenID configuration and reports nothing
-// else about it. It is the check wso2 doctor --online runs, and it refuses
+// else about it. It is the check choreo doctor --online runs, and it refuses
 // exactly the way a product command's own discovery would, so the two never
 // disagree about a deployment. issuerID is as on tokenEndpoint.
 func ProbeIssuer(ctx context.Context, client *http.Client, issuer, issuerID string) error {

@@ -38,9 +38,9 @@ import (
 	"github.com/wso2/wso2-cli/internal/modules/fixture"
 )
 
-// TestContextCreateWizardLogsInAfterCreate proves the path from wso2 context
+// TestContextCreateWizardLogsInAfterCreate proves the path from choreo context
 // create's wizard into a login (#189): agreeing to "Log in now?" runs the
-// same wso2 login the person would have typed next, against the context the
+// same choreo login the person would have typed next, against the context the
 // wizard just wrote.
 func TestContextCreateWizardLogsInAfterCreate(t *testing.T) {
 	keyring.MockInit()
@@ -204,7 +204,7 @@ func TestContextProductAddWizardAcceptsAnEmptyGatewayAnswer(t *testing.T) {
 	if api.Gateway != nil {
 		t.Errorf("an empty answer recorded a gateway: %+v", api.Gateway)
 	}
-	if want := "The same without questions:\n  wso2 context product add api --url " + apiURL + " --context local\n"; !strings.Contains(errOut, want) {
+	if want := "The same without questions:\n  choreo context product add api --url " + apiURL + " --context local\n"; !strings.Contains(errOut, want) {
 		t.Errorf("stderr lacks %q:\n%s", want, errOut)
 	}
 }

@@ -241,7 +241,7 @@ func TestACommandWithNoHandlerIsNotServed(t *testing.T) {
 // command keeps, and the refusal hands over the line to paste.
 func TestARequiredFlagLeftOutIsRefusedWithTheExampleToRun(t *testing.T) {
 	root := &cobra.Command{Use: "reference"}
-	create := &cobra.Command{Use: "create", Example: "  wso2 reference create -f <file> --project <id>"}
+	create := &cobra.Command{Use: "create", Example: "  choreo reference create -f <file> --project <id>"}
 	create.Flags().StringP("file", "f", "", "The file.")
 	create.Flags().String("project", "", "The project.")
 	for _, name := range []string{"file", "project"} {
@@ -274,7 +274,7 @@ func TestARequiredFlagLeftOutIsRefusedWithTheExampleToRun(t *testing.T) {
 	if !strings.Contains(outcome.Problem.Message, "--project") || strings.Contains(outcome.Problem.Message, "--file") {
 		t.Errorf("message = %q, want it to name --project alone", outcome.Problem.Message)
 	}
-	if outcome.Problem.Recovery != "Run wso2 reference create -f <file> --project <id>." {
+	if outcome.Problem.Recovery != "Run choreo reference create -f <file> --project <id>." {
 		t.Errorf("recovery = %q, want the example to run", outcome.Problem.Recovery)
 	}
 

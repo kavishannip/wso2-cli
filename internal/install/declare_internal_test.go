@@ -47,7 +47,7 @@ type helperControl struct {
 // extension and never reads a shebang, so a script would not run at all and
 // every test here would quietly assert nothing.
 var buildHelper = sync.OnceValues(func() (string, error) {
-	directory, err := os.MkdirTemp("", "wso2-declare-helper-")
+	directory, err := os.MkdirTemp("", "choreo-declare-helper-")
 	if err != nil {
 		return "", err
 	}
@@ -81,7 +81,7 @@ func installHelper(t *testing.T, control helperControl) (versionDir, name string
 	}
 
 	versionDir = t.TempDir()
-	name = "wso2-module-reference" + executableSuffix()
+	name = "choreo-module-reference" + executableSuffix()
 	if err := os.WriteFile(filepath.Join(versionDir, name), content, 0o755); err != nil {
 		t.Fatalf("installing the stand-in module: %v", err)
 	}
@@ -209,16 +209,16 @@ func TestAnUnreadableDeclarationLeavesTheModuleWithoutATree(t *testing.T) {
 // invocation. The invocation path builds the child environment from nothing
 // because the shell decides what a module may see rather than filtering what it
 // must not. This path runs a binary that arrived seconds ago over an unsigned
-// catalog, so handing it the ambient environment — every WSO2_ variable, every
+// catalog, so handing it the ambient environment — every CHOREO_ variable, every
 // credential a CI runner exports — would be the worse of the two places to do
 // it.
 //
 // The stand-in reports what it can see by declaring it as a command name, which
 // is the only channel it has here.
 func TestTheDeclaringProcessInheritsNothing(t *testing.T) {
-	t.Setenv("WSO2_TEST_CREDENTIAL", "leaked")
+	t.Setenv("CHOREO_TEST_CREDENTIAL", "leaked")
 	versionDir, name := installHelper(t, helperControl{
-		Mode: "declare", Namespace: "reference", EchoEnvironment: "WSO2_TEST_CREDENTIAL",
+		Mode: "declare", Namespace: "reference", EchoEnvironment: "CHOREO_TEST_CREDENTIAL",
 	})
 
 	tree, err := declaredTree(t.Context(), "reference", versionDir, name)
@@ -240,9 +240,9 @@ func TestTheDeclaringProcessInheritsNothing(t *testing.T) {
 // catalog what commands it serves, and a secret exported for the module a user
 // meant to run must not reach whatever binary the catalog pointed at.
 func TestTheDeclaringProcessNeverSeesItsNamespaceVariables(t *testing.T) {
-	t.Setenv("WSO2_REFERENCE_SECRET", "leaked")
+	t.Setenv("CHOREO_REFERENCE_SECRET", "leaked")
 	versionDir, name := installHelper(t, helperControl{
-		Mode: "declare", Namespace: "reference", EchoEnvironment: "WSO2_REFERENCE_SECRET",
+		Mode: "declare", Namespace: "reference", EchoEnvironment: "CHOREO_REFERENCE_SECRET",
 	})
 
 	tree, err := declaredTree(t.Context(), "reference", versionDir, name)

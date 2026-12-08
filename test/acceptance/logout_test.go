@@ -29,7 +29,7 @@ import (
 	"github.com/wso2/wso2-cli/internal/exit"
 )
 
-// logout runs wso2 logout with the given extra arguments and requires success.
+// logout runs choreo logout with the given extra arguments and requires success.
 //
 // Every outcome this command reports is a success, including the ones where the
 // issuer refused or was never asked, so a test that allowed a non-zero exit
@@ -38,7 +38,7 @@ import (
 func (d *loginDeployment) logout(t *testing.T, args ...string) {
 	t.Helper()
 	if code := d.shell.Run(append([]string{"logout"}, args...)); code != exit.OK {
-		t.Fatalf("wso2 logout exited %d\nstdout:\n%s\nstderr:\n%s", code, d.out, d.errOut)
+		t.Fatalf("choreo logout exited %d\nstdout:\n%s\nstderr:\n%s", code, d.out, d.errOut)
 	}
 }
 
@@ -87,7 +87,7 @@ func TestAfterLogoutAModuleCommandIsRefusedWithLoginGuidance(t *testing.T) {
 	if !strings.Contains(refusal, "auth.login_required") {
 		t.Errorf("refusal does not carry auth.login_required:\n%s", refusal)
 	}
-	if !strings.Contains(refusal, "wso2 login") {
+	if !strings.Contains(refusal, "choreo login") {
 		t.Errorf("refusal does not name how to log in again:\n%s", refusal)
 	}
 }
@@ -238,7 +238,7 @@ func TestLogoutRendersJSON(t *testing.T) {
 	}
 }
 
-// TestLogoutOutputFlagAcceptsEverySpelling proves #89's claim for wso2 logout
+// TestLogoutOutputFlagAcceptsEverySpelling proves #89's claim for choreo logout
 // specifically: it is the one command that actually honours --output today
 // (TestEveryOutputFlagInterpreterAgrees, internal/app), so converting it off
 // its own hand-written scanner and onto the same declared root flag every
@@ -274,7 +274,7 @@ func TestLogoutOutputFlagAcceptsEverySpelling(t *testing.T) {
 				Session string `json:"session"`
 			}
 			if err := json.Unmarshal(deployment.out.Bytes(), &reported); err != nil {
-				t.Fatalf("wso2 logout %s did not render a JSON document: %v\n%s",
+				t.Fatalf("choreo logout %s did not render a JSON document: %v\n%s",
 					strings.Join(spelling, " "), err, deployment.out)
 			}
 			if reported.Context != referenceContextName {

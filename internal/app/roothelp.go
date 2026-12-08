@@ -46,9 +46,9 @@ const minimumNamePadding = 11
 // a reader who knows it scrolls past three lines.
 const startHere = `
 Start here
-   wso2 login                         Log in to the selected context.
-   wso2 product install <product>     Install a product's commands.
-   wso2 <product> status              Check the product is reachable and what to run first.
+   choreo login                         Log in to the selected context.
+   choreo product install <product>     Install a product's commands.
+   choreo <product> status              Check the product is reachable and what to run first.
 `
 
 // helpRow is one line of a root page section: a command or product name and
@@ -76,7 +76,7 @@ type helpProduct struct {
 // knew of it or not.
 //
 // Nothing is launched and nothing reaches the network. An installed product is
-// read from the same receipts wso2 version reports from, and a store that
+// read from the same receipts choreo version reports from, and a store that
 // cannot be read costs the page its marks, never the page: a broken state root
 // must not take help with it.
 func (s Shell) rootHelp(root *cobra.Command) (sections, footer string) {
@@ -146,7 +146,7 @@ func productRows(products []helpProduct, inventoryRead bool) ([]helpRow, string)
 		return rows, inventoryUnreadWarning + "\n"
 	}
 	if len(products) == 0 {
-		return []helpRow{{summary: "No products are installed. Run wso2 product list to see what can be."}}, ""
+		return []helpRow{{summary: "No products are installed. Run choreo product list to see what can be."}}, ""
 	}
 
 	rows := make([]helpRow, 0, len(products))
@@ -163,10 +163,10 @@ func productRows(products []helpProduct, inventoryRead bool) ([]helpRow, string)
 	}
 	var closing strings.Builder
 	if anyInstalled {
-		fmt.Fprintln(&closing, "Run wso2 <product> --help to see an installed product's commands.")
+		fmt.Fprintln(&closing, "Run choreo <product> --help to see an installed product's commands.")
 	}
 	if anyMissing {
-		fmt.Fprintln(&closing, "Run wso2 product install <product> to install one marked not installed.")
+		fmt.Fprintln(&closing, "Run choreo product install <product> to install one marked not installed.")
 	}
 	return rows, closing.String()
 }
@@ -175,7 +175,7 @@ func productRows(products []helpProduct, inventoryRead bool) ([]helpRow, string)
 // namespace, and whether the installed inventory could be read at all.
 //
 // A product the release's catalog copy knows is listed only when the copy
-// knows a stable version of it, because that is the channel wso2 product
+// knows a stable version of it, because that is the channel choreo product
 // install selects: help never advertises a product install would then fail to
 // find. It is named by its title, and an installed product the copy does not
 // know by its declared command tree. Both arrive from outside the shell, so

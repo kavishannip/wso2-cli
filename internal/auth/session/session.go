@@ -22,7 +22,7 @@
 // refresh-token rotation single-writer across concurrent shell invocations.
 //
 // The entry is named by the reference and a digest of the state root, so two
-// state roots (two WSO2_HOMEs) whose context documents both name an identity
+// state roots (two CHOREO_HOMEs) whose context documents both name an identity
 // "thunder" never share a session: a session is served only to the root that
 // stored it. See EntryName.
 package session
@@ -72,7 +72,7 @@ type Session struct {
 	// Subject is the verified identity token's subject, recorded at login.
 	// omitempty so a keychain entry written before this field existed decodes
 	// with it empty rather than failing to decode: encoding/json leaves an
-	// absent JSON member as the Go zero value. wso2 whoami is the one place
+	// absent JSON member as the Go zero value. choreo whoami is the one place
 	// that reads this field, and it renders an empty Subject as unknown rather
 	// than as a blank field, rather than this type asserting a guarantee it
 	// cannot enforce.
@@ -82,12 +82,12 @@ type Session struct {
 	// family_name joined, or email, whichever oauthflow's displayName found
 	// first (internal/auth/oauthflow/login.go). omitempty, so an entry written
 	// before this field existed decodes with it empty rather than failing to
-	// decode, exactly as Subject's own comment explains. wso2 whoami is the one
+	// decode, exactly as Subject's own comment explains. choreo whoami is the one
 	// place that reads it, and it falls back to the subject it already knows
 	// rather than rendering a blank field or inventing a name.
 	Name string `json:"name,omitempty"`
 	// Email is the verified identity token's email claim, recorded at login
-	// when the token carries one. omitempty for the reason Subject gives. wso2
+	// when the token carries one. omitempty for the reason Subject gives. choreo
 	// whoami reads it to say who is signed in.
 	Email string `json:"email,omitempty"`
 	// SessionExpiresAt is when the REFRESH token stops working, not the access
@@ -98,7 +98,7 @@ type Session struct {
 	SessionExpiresAt time.Time `json:"sessionExpiresAt,omitempty"`
 	// Strategy is how this session was obtained (a contexts.Strategy* value),
 	// ClientID the client it was obtained as, and Scopes what it was
-	// authorized for. wso2 whoami reports the document's own strategy for a
+	// authorized for. choreo whoami reports the document's own strategy for a
 	// product, not this field; what these three guard is drift instead — a
 	// product whose namespace sorts ahead of the current login product can
 	// become the login product itself the moment it is recorded, and
@@ -109,7 +109,7 @@ type Session struct {
 	// absent JSON member as the Go zero value.
 	Strategy string `json:"strategy,omitempty"`
 	// IDToken is the identity token the authorization returned, kept so that
-	// wso2 logout can name this session to the provider's end-session
+	// choreo logout can name this session to the provider's end-session
 	// endpoint. It is not a credential: it grants nothing and was verified
 	// before it was stored.
 	IDToken  string   `json:"idToken,omitempty"`
@@ -163,7 +163,7 @@ type Store struct {
 // under: the reference, '@', and a digest of the state root.
 //
 // The digest is what keeps one root from reading another's session. Its input
-// is the root's cleaned path, so the same WSO2_HOME spelled two ways is one
+// is the root's cleaned path, so the same CHOREO_HOME spelled two ways is one
 // root, and '@' is admitted by neither a credential reference nor a product
 // namespace, so the name can never be mistaken for a reference of its own.
 // The digest is truncated because it identifies a root rather than protecting
@@ -194,7 +194,7 @@ func (s Store) Load(ref string) (Session, error) {
 		switch {
 		case errors.Is(err, keyring.ErrNotFound):
 			return Session{}, loginRequired("no stored login session exists for the selected context",
-				"Run wso2 login to establish a session for this context.")
+				"Run choreo login to establish a session for this context.")
 		case err != nil:
 			return Session{}, keyringUnavailable(err)
 		case value == previous:
@@ -228,7 +228,7 @@ const loadAttempts = 3
 
 func unreadable() problem.Problem {
 	return loginRequired("the stored login session for the selected context cannot be read",
-		"Run wso2 login to establish a fresh session for this context.")
+		"Run choreo login to establish a fresh session for this context.")
 }
 
 // The suffixes of a session's side entries. '#' is admitted by neither a
@@ -295,8 +295,8 @@ func sideEntry(key string, field *string) error {
 //
 // Load cannot answer this: it reports a stale or foreign entry with the same
 // auth.login_required a missing one gets, because both recover by logging in
-// again. wso2 doctor needs the two told apart anyway — a machine with no entry
-// is the state wso2 logout deliberately leaves behind, while an entry that
+// again. choreo doctor needs the two told apart anyway — a machine with no entry
+// is the state choreo logout deliberately leaves behind, while an entry that
 // exists but cannot be used is a fault — so existence is its own question,
 // asked before Load judges usability.
 func (s Store) Stored(ref string) (bool, error) {

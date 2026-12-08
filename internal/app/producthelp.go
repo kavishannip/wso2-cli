@@ -50,7 +50,7 @@ import (
 // namespace's own page, the group's own examples on a group page, the leaf's
 // runnable example and its required flags marked on a leaf page. The
 // namespace's page ends with the next line, computed from this machine's
-// state rather than fixed: "run wso2 login" on every page is noise, and the
+// state rather than fixed: "run choreo login" on every page is noise, and the
 // one command that moves the reader forward is navigation.
 func (s Shell) renderProductHelp(namespace string, declared parsetree.Tree,
 	found commandtree.Command, descriptor *modules.ProductDescriptor) error {
@@ -200,10 +200,10 @@ func firstExample(declared parsetree.Tree, command commandtree.Command) (string,
 func (s Shell) productNextStep(namespace string, root commandtree.Command,
 	descriptor *modules.ProductDescriptor) (step, example string) {
 	loginProvider := descriptor != nil && descriptor.Provider != ""
-	setup := "Run wso2 context product add " + namespace + " --url <url> to record where the product runs."
+	setup := "Run choreo context product add " + namespace + " --url <url> to record where the product runs."
 	if loginProvider {
-		setup = "Run wso2 context create <name> --login-product " + namespace +
-			" --url <url> --use, then wso2 login."
+		setup = "Run choreo context create <name> --login-product " + namespace +
+			" --url <url> --use, then choreo login."
 	}
 	selected, err := s.selection("")
 	if err != nil || selected.Context.Name == "" {
@@ -212,7 +212,7 @@ func (s Shell) productNextStep(namespace string, root commandtree.Command,
 	if _, recorded := selected.Identity.Products[namespace]; !recorded {
 		return setup, ""
 	}
-	ready := "Run wso2 " + namespace + " status to see what to run first."
+	ready := "Run choreo " + namespace + " status to see what to run first."
 	if examples := root.Examples(); len(examples) > 0 {
 		example = examples[0]
 		ready = "Run " + example + "."
@@ -227,16 +227,16 @@ func (s Shell) productNextStep(namespace string, root commandtree.Command,
 	stored, err := (session.Store{StateRoot: stateRoot}).Load(selected.Identity.Auth.CredentialRef)
 	switch {
 	case err != nil && isNoSession(err):
-		return "Run wso2 login to log in to the " + selected.Context.Name + " context.", ""
+		return "Run choreo login to log in to the " + selected.Context.Name + " context.", ""
 	case err != nil:
 		// A secure store that cannot be asked is not a help page's to
-		// diagnose; wso2 doctor is.
+		// diagnose; choreo doctor is.
 		return ready, example
 	case !sessionServes(stored, selected.Identity.Auth.Issuer):
-		return "Run wso2 login to log in to the " + selected.Context.Name + " context.", ""
+		return "Run choreo login to log in to the " + selected.Context.Name + " context.", ""
 	}
 	if state, _, _ := sessionExpiryState(stored, time.Now()); state == whoamiSessionExpired {
-		return "Run wso2 login to log in to the " + selected.Context.Name + " context again.", ""
+		return "Run choreo login to log in to the " + selected.Context.Name + " context again.", ""
 	}
 	return ready, example
 }

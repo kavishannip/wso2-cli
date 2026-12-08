@@ -46,7 +46,7 @@ func TestContextEditRefusesAnUnknownOutputMode(t *testing.T) {
 // reached, which is how the ordering is proved rather than merely hoped for.
 func TestContextEditRefusesAFrozenVersionOneDocument(t *testing.T) {
 	shell, _, _ := newShell(t)
-	t.Setenv("WSO2_CONTEXT", "")
+	t.Setenv("CHOREO_CONTEXT", "")
 	installLegacy(t, shell)
 	shell.RunEditor = func(string) error {
 		t.Fatal("the editor was opened on a document this shell cannot write")
@@ -65,7 +65,7 @@ func TestContextEditRefusesAFrozenVersionOneDocument(t *testing.T) {
 // shell cannot even parse is refused before the editor opens.
 func TestContextEditRefusesAMalformedDocumentOnDisk(t *testing.T) {
 	shell, _, _ := newShell(t)
-	t.Setenv("WSO2_CONTEXT", "")
+	t.Setenv("CHOREO_CONTEXT", "")
 	path := contexts.Path(shell.StateRoot)
 	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
 		t.Fatal(err)
@@ -92,7 +92,7 @@ func TestContextEditRefusesAMalformedDocumentOnDisk(t *testing.T) {
 // handed to the editor.
 func TestContextEditOnAFreshMachineStartsFromASchemaVersionZeroDocument(t *testing.T) {
 	shell, _, _ := newShell(t)
-	t.Setenv("WSO2_CONTEXT", "")
+	t.Setenv("CHOREO_CONTEXT", "")
 	const solo = `{"schemaVersion": 4, "contexts": [{"name": "solo", "type": "cloud", "credentialRef": "solo",
 	  "login": {"kind": "oauth-browser", "issuer": "https://idp.example", "clientId": "cli"}}]}`
 	shell.RunEditor = func(path string) error {
@@ -146,7 +146,7 @@ func TestContextEditWithNoChangesWritesNothing(t *testing.T) {
 
 // TestContextEditEndsSessionsAndReportsThem proves the sessions a rebinding
 // edit ends are reported and their revocation notes are printed, the same
-// path wso2 context product add --replace exercises for product records.
+// path choreo context product add --replace exercises for product records.
 func TestContextEditEndsSessionsAndReportsThem(t *testing.T) {
 	shell, _, _ := newContextShell(t)
 	localSetup(t, shell)

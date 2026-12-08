@@ -27,12 +27,12 @@ import (
 // variable that names public trust material. A credential a CI runner exports
 // must never reach a binary that was downloaded moments ago.
 func TestAModuleSeesOnlyTheCertificateFile(t *testing.T) {
-	t.Setenv("WSO2_SOME_SECRET", "not-for-modules")
-	t.Setenv("WSO2_HOME", "/nowhere")
+	t.Setenv("CHOREO_SOME_SECRET", "not-for-modules")
+	t.Setenv("CHOREO_HOME", "/nowhere")
 	t.Setenv(CAFileEnvVar, "")
 
 	for _, entry := range SanitizedEnvironment("reference") {
-		if entry == CAFileEnvVar+"=" || slices.Contains([]string{"WSO2_SOME_SECRET=not-for-modules", "WSO2_HOME=/nowhere"}, entry) {
+		if entry == CAFileEnvVar+"=" || slices.Contains([]string{"CHOREO_SOME_SECRET=not-for-modules", "CHOREO_HOME=/nowhere"}, entry) {
 			t.Errorf("a module was handed %q", entry)
 		}
 	}
@@ -43,7 +43,7 @@ func TestAModuleSeesOnlyTheCertificateFile(t *testing.T) {
 		t.Errorf("the certificate file was withheld from the module: %q", environment)
 	}
 	for _, entry := range environment {
-		if entry == "WSO2_SOME_SECRET=not-for-modules" || entry == "WSO2_HOME=/nowhere" {
+		if entry == "CHOREO_SOME_SECRET=not-for-modules" || entry == "CHOREO_HOME=/nowhere" {
 			t.Errorf("a module was handed %q", entry)
 		}
 	}
@@ -53,18 +53,18 @@ func TestAModuleSeesOnlyTheCertificateFile(t *testing.T) {
 // secret a user exports under the module's own prefix reaches that module and
 // no other, so a bootstrap can be handed an administrator password.
 func TestAModuleSeesItsOwnNamespaceVariablesOnly(t *testing.T) {
-	t.Setenv("WSO2_IAM_ADMIN_PASSWORD", "secret-for-iam")
-	t.Setenv("WSO2_APIM_ADMIN_PASSWORD", "secret-for-apim")
-	t.Setenv("WSO2_IAM_EMPTY", "")
-	t.Setenv("WSO2_HOME", "/nowhere")
+	t.Setenv("CHOREO_IAM_ADMIN_PASSWORD", "secret-for-iam")
+	t.Setenv("CHOREO_APIM_ADMIN_PASSWORD", "secret-for-apim")
+	t.Setenv("CHOREO_IAM_EMPTY", "")
+	t.Setenv("CHOREO_HOME", "/nowhere")
 
 	environment := SanitizedEnvironment("iam")
-	if !slices.Contains(environment, "WSO2_IAM_ADMIN_PASSWORD=secret-for-iam") {
+	if !slices.Contains(environment, "CHOREO_IAM_ADMIN_PASSWORD=secret-for-iam") {
 		t.Errorf("the module's own variable was withheld: %q", environment)
 	}
 	for _, entry := range environment {
-		if strings.HasPrefix(entry, "WSO2_APIM_") || strings.HasPrefix(entry, "WSO2_HOME") ||
-			entry == "WSO2_IAM_EMPTY=" {
+		if strings.HasPrefix(entry, "CHOREO_APIM_") || strings.HasPrefix(entry, "CHOREO_HOME") ||
+			entry == "CHOREO_IAM_EMPTY=" {
 			t.Errorf("a module was handed %q", entry)
 		}
 	}
@@ -74,8 +74,8 @@ func TestAModuleSeesItsOwnNamespaceVariablesOnly(t *testing.T) {
 // declaration environment: a module asked what commands it serves runs no
 // command, so it is handed nothing under its own prefix or any other.
 func TestADeclaringModuleSeesNoWSO2VariableButTheCertificateFile(t *testing.T) {
-	t.Setenv("WSO2_REFERENCE_SECRET", "not-for-declaration")
-	t.Setenv("WSO2_HOME", "/nowhere")
+	t.Setenv("CHOREO_REFERENCE_SECRET", "not-for-declaration")
+	t.Setenv("CHOREO_HOME", "/nowhere")
 	t.Setenv(CAFileEnvVar, "/certs/deployment.pem")
 
 	environment := DeclarationEnvironment()
@@ -83,24 +83,24 @@ func TestADeclaringModuleSeesNoWSO2VariableButTheCertificateFile(t *testing.T) {
 		t.Errorf("the certificate file was withheld from declaration: %q", environment)
 	}
 	for _, entry := range environment {
-		if strings.HasPrefix(entry, "WSO2_") && !strings.HasPrefix(entry, CAFileEnvVar+"=") {
+		if strings.HasPrefix(entry, "CHOREO_") && !strings.HasPrefix(entry, CAFileEnvVar+"=") {
 			t.Errorf("a declaring module was handed %q", entry)
 		}
 	}
 }
 
 func TestAModuleNeverSeesTheShellsOwnCredentialVariables(t *testing.T) {
-	// The apim bootstrap suggests WSO2_APIM_CLIENT_SECRET for the identity's
+	// The apim bootstrap suggests CHOREO_APIM_CLIENT_SECRET for the identity's
 	// own secret, which sits under the module's prefix. The shell reads it;
 	// the module must not.
-	t.Setenv("WSO2_APIM_CLIENT_SECRET", "the-shells-secret")
-	t.Setenv("WSO2_APIM_ADMIN_PASSWORD", "the-modules-secret")
+	t.Setenv("CHOREO_APIM_CLIENT_SECRET", "the-shells-secret")
+	t.Setenv("CHOREO_APIM_ADMIN_PASSWORD", "the-modules-secret")
 
-	environment := SanitizedEnvironment("apim", "WSO2_APIM_CLIENT_SECRET")
-	if slices.Contains(environment, "WSO2_APIM_CLIENT_SECRET=the-shells-secret") {
+	environment := SanitizedEnvironment("apim", "CHOREO_APIM_CLIENT_SECRET")
+	if slices.Contains(environment, "CHOREO_APIM_CLIENT_SECRET=the-shells-secret") {
 		t.Errorf("the shell's credential variable reached the module: %q", environment)
 	}
-	if !slices.Contains(environment, "WSO2_APIM_ADMIN_PASSWORD=the-modules-secret") {
+	if !slices.Contains(environment, "CHOREO_APIM_ADMIN_PASSWORD=the-modules-secret") {
 		t.Errorf("the module's own variable was withheld: %q", environment)
 	}
 }

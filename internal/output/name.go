@@ -29,7 +29,7 @@ import (
 // in the shell and in product modules is written with it; a shell invoked
 // under another name renames it only as the text is rendered. It never
 // changes, so module text keeps working whatever the binary is called.
-const SourceName = "wso2"
+const SourceName = "choreo"
 
 // commandName is the name the shell is published as. A release build sets it
 // with -ldflags "-X github.com/wso2/wso2-cli/internal/output.commandName=<name>",
@@ -116,8 +116,8 @@ func NameOf(w io.Writer) string {
 }
 
 // Rename rewrites every shell command in text from SourceName to name. A
-// command is the same span Hint marks: a bare "wso2" followed by a command
-// word, so wso2-cli, WSO2_HOME, paths, and "wso2" used as an ordinary word
+// command is the same span Hint marks: a bare "choreo" followed by a command
+// word, so wso2-cli, CHOREO_HOME, paths, and "choreo" used as an ordinary word
 // are left alone. A leading quote or bracket stays attached to the command.
 func Rename(text, name string) string {
 	if name == "" || name == SourceName || !strings.Contains(text, SourceName) {

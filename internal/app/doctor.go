@@ -40,10 +40,10 @@ import (
 	"github.com/wso2/wso2-cli/sdk/problem"
 )
 
-// doctorUsage is the way back from a refused wso2 doctor invocation.
-const doctorUsage = "Run wso2 doctor [--context <name>] [--online] [--output table|json]."
+// doctorUsage is the way back from a refused choreo doctor invocation.
+const doctorUsage = "Run choreo doctor [--context <name>] [--online] [--output table|json]."
 
-// doctorOnlineFlag is wso2 doctor's own flag, declared on the command rather
+// doctorOnlineFlag is choreo doctor's own flag, declared on the command rather
 // than a shell-owned one: no other command has a reason to gate a network
 // call this way.
 const doctorOnlineFlag = "online"
@@ -121,7 +121,7 @@ type doctorFinding struct {
 	Recovery string `json:"recovery,omitempty"`
 }
 
-// doctorReport is what wso2 doctor --output json publishes.
+// doctorReport is what choreo doctor --output json publishes.
 type doctorReport struct {
 	Checks []doctorFinding `json:"checks"`
 }
@@ -154,7 +154,7 @@ func (s Shell) doctorCommand() *cobra.Command {
 // failing (nothing to check against yet) and an unresolvable --context
 // (`return selErr` below, the caller's argument mistake rather than a health
 // fact — see contextUse and contextCurrent, which refuse the same way) all
-// return before a single finding exists, so `wso2 doctor --context nosuch
+// return before a single finding exists, so `choreo doctor --context nosuch
 // --output json` exits 64 with no JSON at all. Once the checks start running,
 // every one of them completes and is rendered before this returns, on a
 // failing run as much as a passing one, so a caller reading --output json can
@@ -168,9 +168,9 @@ func (s Shell) doctor(command *cobra.Command, online bool) error {
 	if err != nil {
 		return err
 	}
-	// --context wins over WSO2_CONTEXT, which wins over the document's default
+	// --context wins over CHOREO_CONTEXT, which wins over the document's default
 	// context — the same precedence Shell.selectionAndDocument applies for
-	// wso2 login and wso2 logout (internal/app/invoke.go:152). It is
+	// choreo login and choreo logout (internal/app/invoke.go:152). It is
 	// duplicated rather than reused because this command needs the document
 	// even when selection fails (to run the context and secure-store checks
 	// against it), while selectionAndDocument returns only a combined error
@@ -182,7 +182,7 @@ func (s Shell) doctor(command *cobra.Command, online bool) error {
 		contextName = flag.Value.String()
 	}
 	if contextName == "" {
-		contextName = os.Getenv("WSO2_CONTEXT")
+		contextName = os.Getenv("CHOREO_CONTEXT")
 	}
 
 	document, loadErr := contexts.Load(root)
@@ -224,7 +224,7 @@ func (s Shell) doctor(command *cobra.Command, online bool) error {
 			findings = append(findings, doctorFinding{Check: checkDefaults, Status: statusDiffers,
 				Detail: strings.Join(facts, " ") + " If that was set deliberately, nothing needs doing.",
 				Recovery: "To adopt the new values, run " + strings.Join(adopt, "; ") +
-					", or apply the context file again with wso2 context apply -f <file>."})
+					", or apply the context file again with choreo context apply -f <file>."})
 		} else {
 			findings = append(findings, passFinding(checkDefaults,
 				"every product record matches what its installed product would write"))
@@ -274,7 +274,7 @@ func (s Shell) doctor(command *cobra.Command, online bool) error {
 	case contextName == "" && document.DefaultContext == "":
 		typed := problem.New(problem.CategoryAuthPolicy, "auth.context_not_selected",
 			"no context is selected, so no command has a sign-in to run with").
-			WithRecovery("Run wso2 context use <name> to select one; wso2 context list shows them.")
+			WithRecovery("Run choreo context use <name> to select one; choreo context list shows them.")
 		failures[checkSession] = typed
 		findings = append(findings, failFinding(checkSession, typed))
 	default:
@@ -327,7 +327,7 @@ func (s Shell) doctor(command *cobra.Command, online bool) error {
 					typed := problem.New(problem.CategoryAuthPolicy, "auth.login_required",
 						fmt.Sprintf("the %q context is not logged in: no login session is stored for it",
 							selected.Context.Name)).
-						WithRecovery("Run wso2 login to log in.")
+						WithRecovery("Run choreo login to log in.")
 					failures[checkSession] = typed
 					findings = append(findings, failFinding(checkSession, typed))
 					missing = nil
@@ -356,7 +356,7 @@ func (s Shell) doctor(command *cobra.Command, online bool) error {
 			if len(missing) > 0 {
 				findings = append(findings, noneFinding(checkSession,
 					fmt.Sprintf("no stored session exists for %s", strings.Join(missing, ", ")),
-					"Run wso2 login to authorize every product, or wso2 login --only <product> for one."))
+					"Run choreo login to authorize every product, or choreo login --only <product> for one."))
 			} else {
 				findings = append(findings, passFinding(checkSession,
 					"a stored session exists for every product of the selected context"))
@@ -434,7 +434,7 @@ func renderDoctorReport(w io.Writer, mode output.Mode, findings []doctorFinding)
 // it refuses with the same problem — auth.certificate_untrusted naming the
 // host and the commands that trust it, or auth.discovery_failed for anything
 // else — and it dials through the process-wide client, which is the one
-// WSO2_CA_FILE has widened. The second return value is non-nil exactly when
+// CHOREO_CA_FILE has widened. The second return value is non-nil exactly when
 // the finding is a failure.
 func issuerCheck(selected *contexts.Selection) (doctorFinding, *problem.Problem) {
 	if selected == nil {
@@ -471,7 +471,7 @@ func catalogCheck(stateRoot string, log catalog.DebugLog) (doctorFinding, *probl
 	origin := catalog.Origin(stateRoot)
 	// The log is the same one --verbose turns on for module commands, so a
 	// probe that fails for transport reasons surfaces the raw detail there
-	// exactly as wso2 product list would (review on #161).
+	// exactly as choreo product list would (review on #161).
 	client := catalog.Client{Origin: origin, OriginConfigured: catalog.OriginConfigured(stateRoot), Log: log}
 	if _, err := client.Index(ctx); err != nil {
 		typed := doctorProblem(err)
@@ -563,7 +563,7 @@ func (s Shell) lastRunFinding(root string) (doctorFinding, bool) {
 		Check:  checkLastRun,
 		Status: statusNotice,
 		Detail: detail,
-		Recovery: fmt.Sprintf("Run it again with WSO2_DEBUG=1 to record its diagnostics, then read %s.",
+		Recovery: fmt.Sprintf("Run it again with CHOREO_DEBUG=1 to record its diagnostics, then read %s.",
 			runlog.Path(root)),
 	}, true
 }
@@ -587,7 +587,7 @@ func (s Shell) runLogFinding(root string) (doctorFinding, bool) {
 	if errors.As(err, &pathErr) {
 		reason, target = pathErr.Err.Error(), pathErr.Path
 	}
-	recovery := fmt.Sprintf("Make %s a directory you can write to, or set WSO2_HOME to a state root you own.", target)
+	recovery := fmt.Sprintf("Make %s a directory you can write to, or set CHOREO_HOME to a state root you own.", target)
 	if strings.HasPrefix(filepath.Base(target), filepath.Base(runlog.Path(root))) {
 		recovery = fmt.Sprintf("Make %s writable by you, or remove it; the next run creates it again.", target)
 	}

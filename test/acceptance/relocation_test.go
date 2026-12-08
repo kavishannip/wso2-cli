@@ -100,12 +100,12 @@ func relocateReferenceModule(t *testing.T) string {
 	// workspace has to carry its own checksums.
 	runGoIn(t, destination, environment, "mod", "tidy")
 
-	binary := filepath.Join(destination, "wso2-module-example"+executableSuffix())
+	binary := filepath.Join(destination, "choreo-module-example"+executableSuffix())
 	runGoIn(t, destination, environment, "build", "-ldflags", strings.Join([]string{
 		"-X main.moduleVersion=" + testModuleVersion,
 		"-X github.com/wso2/wso2-cli/sdk/module.SDKVersion=" + testSDKVersion,
 		"-X github.com/wso2/wso2-cli/sdk/protocol.Version=" + testProtocolVersion,
-	}, " "), "-o", binary, "./cmd/wso2-module-example")
+	}, " "), "-o", binary, "./cmd/choreo-module-example")
 	return binary
 }
 

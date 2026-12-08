@@ -21,7 +21,7 @@
 // test could arrange to look like it.
 //
 // What differs from Unix is the target. The per-user PATH entry and the per-user
-// WSO2_HOME variable are what must go, with the tab completion block in the
+// CHOREO_HOME variable are what must go, with the tab completion block in the
 // PowerShell profile, and every other entry in that PATH must survive untouched.
 package acceptance_test
 
@@ -55,8 +55,8 @@ func TestUninstallRemovesEverythingTheInstallerAdded(t *testing.T) {
 		strings.ToLower(userPath), strings.ToLower(binDir)) {
 		t.Errorf("user PATH still contains %s:\n%s", binDir, userPath)
 	}
-	if got := install.userEnvironment(t, "WSO2_HOME"); got != "" {
-		t.Errorf("user WSO2_HOME is still set to %q", got)
+	if got := install.userEnvironment(t, "CHOREO_HOME"); got != "" {
+		t.Errorf("user CHOREO_HOME is still set to %q", got)
 	}
 	if !strings.Contains(stdout, "Removed") {
 		t.Errorf("output does not report what it removed:\n%s", stdout)
@@ -130,7 +130,7 @@ func TestUninstallWithPurgeRemovesTheStateRoot(t *testing.T) {
 	}
 }
 
-// WSO2_HOME chooses what -Purge deletes recursively, so a mistaken or inherited
+// CHOREO_HOME chooses what -Purge deletes recursively, so a mistaken or inherited
 // value pointing at the home directory — however it is spelled — must be refused
 // before anything is removed. A guard that failed would only delete a temporary
 // directory.
@@ -162,11 +162,11 @@ func TestUninstallPurgeRefusesTheHomeDirectory(t *testing.T) {
 				t.Fatal(err)
 			}
 			stateRoot := tc.stateFor(t, install.home)
-			install.environment = append(install.environment, "WSO2_HOME="+stateRoot)
+			install.environment = append(install.environment, "CHOREO_HOME="+stateRoot)
 
 			stdout, stderr, err := install.runUninstall("-Purge")
 			if err == nil {
-				t.Fatalf("uninstall.ps1 -Purge with WSO2_HOME=%s succeeded, want a refusal\nstdout:\n%s\nstderr:\n%s",
+				t.Fatalf("uninstall.ps1 -Purge with CHOREO_HOME=%s succeeded, want a refusal\nstdout:\n%s\nstderr:\n%s",
 					stateRoot, stdout, stderr)
 			}
 			if _, statErr := os.Stat(mine); statErr != nil {
@@ -206,10 +206,10 @@ func TestUninstallPurgeRefusesADriveRoot(t *testing.T) {
 	}
 	t.Cleanup(func() { _ = exec.Command("subst", drive, "/D").Run() })
 
-	install.environment = append(install.environment, "WSO2_HOME="+drive+`\`)
+	install.environment = append(install.environment, "CHOREO_HOME="+drive+`\`)
 	stdout, stderr, err := install.runUninstall("-Purge")
 	if err == nil {
-		t.Fatalf("uninstall.ps1 -Purge with WSO2_HOME=%s\\ succeeded, want a refusal\nstdout:\n%s\nstderr:\n%s",
+		t.Fatalf("uninstall.ps1 -Purge with CHOREO_HOME=%s\\ succeeded, want a refusal\nstdout:\n%s\nstderr:\n%s",
 			drive, stdout, stderr)
 	}
 	if _, statErr := os.Stat(mine); statErr != nil {

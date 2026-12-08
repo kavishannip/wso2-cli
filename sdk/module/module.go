@@ -14,7 +14,7 @@
 // specific language governing permissions and limitations
 // under the License.
 
-// Package module is the author-facing entry point of the public WSO2 CLI SDK.
+// Package module is the author-facing entry point of the public Choreo CLI SDK.
 //
 // A product module declares its identity with Options, implements each command
 // as a Handler, and hands both to Serve. The wire protocol, framing,

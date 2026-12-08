@@ -230,7 +230,7 @@ func TestLookupFlagFindsAFlagBySpellingAndShorthand(t *testing.T) {
 func TestExamplesAndRequiredFlagsAreReadFromTheDeclaration(t *testing.T) {
 	tree := commandtree.New([]commandtree.Command{{
 		Path:    []string{"create"},
-		Example: "\n  wso2 reference create -f <file> --project <id>\n\n  wso2 reference create -f <file> --project <id> --dry-run\n",
+		Example: "\n  choreo reference create -f <file> --project <id>\n\n  choreo reference create -f <file> --project <id> --dry-run\n",
 		Flags: []commandtree.Flag{
 			{Name: "project", Type: "string", Required: true},
 			{Name: "note", Type: "string"},
@@ -239,7 +239,7 @@ func TestExamplesAndRequiredFlagsAreReadFromTheDeclaration(t *testing.T) {
 	}})
 	command := tree.Commands[0]
 	examples := command.Examples()
-	if len(examples) != 2 || examples[0] != "wso2 reference create -f <file> --project <id>" {
+	if len(examples) != 2 || examples[0] != "choreo reference create -f <file> --project <id>" {
 		t.Errorf("Examples() = %q, want two trimmed lines", examples)
 	}
 	var required []string

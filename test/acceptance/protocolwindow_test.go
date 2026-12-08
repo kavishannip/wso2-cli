@@ -50,7 +50,7 @@ func TestTheDeclaredWindowIsTheCurrentProtocolAndItsPredecessor(t *testing.T) {
 
 	want := "v" + strconv.Itoa(window[0]) + ", v" + strconv.Itoa(window[1])
 	if !strings.Contains(stdout, want) {
-		t.Fatalf("wso2 version does not report the protocol window %q:\n%s", want, stdout)
+		t.Fatalf("choreo version does not report the protocol window %q:\n%s", want, stdout)
 	}
 }
 
@@ -68,10 +68,10 @@ func TestAModuleAtEitherEndOfTheProtocolWindowRuns(t *testing.T) {
 			stdout, stderr := deployment.run(t, shell, "example", "call")
 
 			if !strings.Contains(stdout, "operational") {
-				t.Fatalf("wso2 example status did not report the service:\n%s", stdout)
+				t.Fatalf("choreo example status did not report the service:\n%s", stdout)
 			}
 			if stderr != "" {
-				t.Errorf("wso2 example status wrote diagnostics:\n%s", stderr)
+				t.Errorf("choreo example status wrote diagnostics:\n%s", stderr)
 			}
 		})
 	}
@@ -120,10 +120,10 @@ func TestAModuleVersionFarFromTheShellsRunsNormally(t *testing.T) {
 			stdout, stderr := deployment.run(t, shell, "example", "call")
 
 			if !strings.Contains(stdout, "operational") {
-				t.Fatalf("wso2 example status did not report the service:\n%s", stdout)
+				t.Fatalf("choreo example status did not report the service:\n%s", stdout)
 			}
 			if stderr != "" {
-				t.Errorf("wso2 example status wrote diagnostics:\n%s", stderr)
+				t.Errorf("choreo example status wrote diagnostics:\n%s", stderr)
 			}
 		})
 	}

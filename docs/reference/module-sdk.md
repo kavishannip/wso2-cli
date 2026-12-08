@@ -62,7 +62,7 @@ type Command struct {
 }
 ```
 
-`Path` is the command path within the namespace, so `ws apim status` binds as
+`Path` is the command path within the namespace, so `choreo apim status` binds as
 `[]string{"status"}`; the namespace itself is not an element. Matching is exact
 slice equality, with no prefix matching and no aliases. An empty path is the
 namespace's own default command. A
@@ -92,7 +92,7 @@ command's `Use` is declared as its `arguments` and shown on its usage line:
 write the positional arguments in angle brackets (`Use: "deploy <api-id>"`),
 so a reader sees what to type before a run refuses. A command's `Example` is carried
 verbatim: write one runnable line per command, placeholders in angle brackets
-(`wso2 apim api create -f <file> --project <id>`); on a group, the two or
+(`choreo apim api create -f <file> --project <id>`); on a group, the two or
 three lines a user most often wants beneath it; on the root, the line to run
 once the product is set up, which the shell names as the next step. A flag
 marked with `cobra.MarkFlagRequired` is declared `required`: the shell marks
@@ -100,20 +100,20 @@ it on the command's page, and `cobratree` refuses an invocation without it
 with `module.flag_required`, naming the flag and the command's example, before
 the handler runs. For a flag that takes an id, say in its usage which command
 lists the ids, and when a handler refuses a left-out positional id, name that
-list command first in the recovery (`Run wso2 apim api list to see the ids,
-then wso2 apim api deploy <api-id> --gateway-id <gateway-id>.`), so `next`
+list command first in the recovery (`Run choreo apim api list to see the ids,
+then choreo apim api deploy <api-id> --gateway-id <gateway-id>.`), so `next`
 leads with it. A flag's default (pflag's `DefValue`, with `false`, `0`, `[]`
 and the empty string left out) is declared too.
 
 `cobratree.ResultFields(command, names...)` declares the JSON members a
 command's result carries, in order (`"count", "rows", "next"` for a listing,
-whose rows are the one member `rows`). The shell shows them in `ws help
+whose rows are the one member `rows`). The shell shows them in `choreo help
 --output json`, so an agent knows what a command answers before running it.
 It describes and never enforces: the result the handler returns is what is
 rendered.
 
 The shell asks for that declaration by running the executable once, at install
-time, with `WSO2_MODULE_COMMAND_TREE` set to a file to write. `module.Serve`
+time, with `CHOREO_MODULE_COMMAND_TREE` set to a file to write. `module.Serve`
 answers it and exits without opening the protocol. The request arrives in the
 environment rather than as a flag because a module parses its own arguments
 before the SDK sees them, and the answer is a file rather than a stream because
@@ -202,17 +202,17 @@ call, never that the module may: access still comes from the broker.
 beside the product, and empty otherwise; a handler calls it with access asked
 for as `module.RecordGateway`. `OrganizationID` is empty when no context is
 selected. `Project` is the project the context narrows to, set with
-`ws context create --project` or a context file's `project`, and empty when it
+`choreo context create --project` or a context file's `project`, and empty when it
 names none. It is a default for a command that acts within a project: let a
 flag of the module's own override it. A shell older than the field sends none,
 so a module still needs that flag. In tests, set `testkit.Invocation.Context`.
 
 `ConsoleEndpoint` is where the product's web console is served, and
 `OrganizationHandle` is the handle that names the organization in a console's
-addresses (on WSO2 Cloud, the login session's `ouHandle`, such as
+addresses (on Choreo Cloud, the login session's `ouHandle`, such as
 `tooling-team`, not the organization's id). Both are locations for links a
 handler puts in its result, never a service to call or a permission. Either is
-empty when it is not known: on a context that is not WSO2 Cloud, before a login
+empty when it is not known: on a context that is not Choreo Cloud, before a login
 has read the environment's console list, or from a shell older than the field.
 Build no link then, and leave the result's link field out rather than empty.
 A link names the console's own page path below `ConsoleEndpoint`, for example
@@ -227,13 +227,13 @@ and cannot refresh or broaden it.
 ### What the process environment carries
 
 The shell launches a module with an environment built from nothing and adds
-three things back: `WSO2_CA_FILE`, the PEM file of certificates the shell
+three things back: `CHOREO_CA_FILE`, the PEM file of certificates the shell
 trusts beside the system roots, which a module's own HTTP client must honour
-since the shell's trust does not reach a separate process; `WSO2_NO_INPUT=1`
-when `--no-input` or the `WSO2_NO_INPUT` variable asked that nothing prompt or
+since the shell's trust does not reach a separate process; `CHOREO_NO_INPUT=1`
+when `--no-input` or the `CHOREO_NO_INPUT` variable asked that nothing prompt or
 open a browser, which a module reads only to skip work it would otherwise
 wait on, since the shell itself refuses a confirmation under it; and every
-variable named `WSO2_<NAMESPACE>_*` for the module's
+variable named `CHOREO_<NAMESPACE>_*` for the module's
 own namespace, upper-cased. That prefix is how a secret the broker cannot
 supply, an administrator password for a one-time bootstrap, reaches a module
 that cannot prompt: the command takes the variable's name as a flag and reads
@@ -295,7 +295,7 @@ and asks for each once.
 The token is opaque. Do not parse it, log it, persist it, or pass it in
 command-line arguments. `ExpiresAt` lets a module fail early; the audience
 enforces expiry regardless. The one command that returns a token as its result
-is one whose whole purpose is to hand it over (`ws apim api get-token`), and it
+is one whose whole purpose is to hand it over (`choreo apim api get-token`), and it
 says on standard error that the token is stored nowhere.
 
 A denial arrives as a typed problem and should be returned unchanged.
@@ -313,7 +313,7 @@ Confirm(ctx context.Context, request ConfirmRequest) error
 A command that deletes something asks before it acts, and a module cannot
 draw the question itself: it has no terminal, and standard output carries
 protocol frames. `request.Prompt.Confirm` sends the question to the shell,
-which asks it the way it asks for its own `ws product remove`, on standard
+which asks it the way it asks for its own `choreo product remove`, on standard
 error, as a form at a terminal and as a `[y/N]` line prompt elsewhere, and
 answers. The module writes the question, because it alone knows what it is
 about to delete: say what will go, and that it cannot be undone, and end with
@@ -326,8 +326,8 @@ returns an access denial:
 - `shell.cancelled` (`usage`, exit 64) when they answered no, or cancelled the
   question;
 - `shell.non_interactive` (`usage`, exit 64) when nothing could be asked
-  because `--no-input`, `WSO2_NO_INPUT`, or a standard input that is not a
-  terminal forbade it: the same refusal `ws product remove` gives, with the
+  because `--no-input`, `CHOREO_NO_INPUT`, or a standard input that is not a
+  terminal forbade it: the same refusal `choreo product remove` gives, with the
   command as the user typed it as its subject, and a recovery naming `--yes`
   beside the one control that fired;
 - `rpc.blank_question` (`module_process`) when the question was blank. The
@@ -392,9 +392,9 @@ reads, falling back to the name when empty. Build a result with `result.New` and
 
 By convention the last field is named `next` and says what a user most likely
 runs next; the shell renders it as a trailing line under the table, and in
-JSON as `next`, the list of the `wso2` commands the sentence names, in order
+JSON as `next`, the list of the `choreo` commands the sentence names, in order
 and at most three, so a script runs them rather than parsing prose. Build the
-sentence from the real ids in the result (`Run wso2 apim api deploy <the id
+sentence from the real ids in the result (`Run choreo apim api deploy <the id
 just created> --gateway-id <gateway-id>.`), and it becomes a line to paste.
 The generated module follows the convention and its generated test checks it.
 
@@ -424,7 +424,7 @@ report := result.New("iam.resourceServers/v1").
 for _, server := range found {
 	report = report.WithRow(server.Name, server.Identifier)
 }
-return report.With("next", "Next", "Record one with ws context product add."), nil
+return report.With("next", "Next", "Record one with choreo context product add."), nil
 ```
 
 The columns are declared once rather than restated by every row, which is what

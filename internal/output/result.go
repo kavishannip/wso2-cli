@@ -119,7 +119,7 @@ func resultTable(w io.Writer, produced result.Result) error {
 // how many there are, what was filtered — while its rows are the answer, and
 // a renderer that put both in one table would be claiming they are the same
 // kind of thing. They are rendered exactly as the shell renders its own
-// commands' summary lines, so a product's listing reads like wso2 account
+// commands' summary lines, so a product's listing reads like choreo account
 // list rather than like a second dialect.
 func listingTable(w io.Writer, produced result.Result) error {
 	next := ""

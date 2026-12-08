@@ -51,7 +51,7 @@ type sessionSource struct {
 	// namespace is the record asking, named in refusals: the module's
 	// namespace, or the product's gateway key.
 	namespace string
-	// product is the module's namespace, the one wso2 login --only is
+	// product is the module's namespace, the one choreo login --only is
 	// narrowed to in a recovery: it establishes every record of the product.
 	product string
 	// ref is the secure-store entry this product's session lives under: the
@@ -82,7 +82,7 @@ type sessionSource struct {
 	client *http.Client
 	// establish obtains the session when none is stored, or again when the
 	// issuer will not renew the stored one to what a request asks for. nil for
-	// the login session, which only wso2 login establishes.
+	// the login session, which only choreo login establishes.
 	establish func() error
 	// contextName is the context this access is brokered for, named in the
 	// resource-bound recovery as the one to log out of and back into.
@@ -195,12 +195,12 @@ func reestablishCommand(strategy, contextName, product string) string {
 	// The platform session is established by the first project command after
 	// a login, which ends it.
 	if product == contexts.PlatformKey {
-		return fmt.Sprintf("run wso2 login --context %s, then the project command again", contextName)
+		return fmt.Sprintf("run choreo login --context %s, then the project command again", contextName)
 	}
 	if strategy == contexts.StrategyDirect {
-		return fmt.Sprintf("run wso2 logout --context %s and wso2 login --context %s", contextName, contextName)
+		return fmt.Sprintf("run choreo logout --context %s and choreo login --context %s", contextName, contextName)
 	}
-	return fmt.Sprintf("run wso2 login --only %s --context %s", product, contextName)
+	return fmt.Sprintf("run choreo login --only %s --context %s", product, contextName)
 }
 
 // scopesOutside are the scopes in requested that held does not carry.
@@ -225,7 +225,7 @@ func scopesOutside(requested, held []string) []string {
 // token reaches it.
 func (s sessionSource) notAuthorizedForProduct(request Request) error {
 	recovery := fmt.Sprintf("Ask an administrator of %s to map this user's group to a role that carries %s, "+
-		"then run wso2 login --only %s.", s.issuer, scopeList(request.Scopes), s.product)
+		"then run choreo login --only %s.", s.issuer, scopeList(request.Scopes), s.product)
 	if s.resourceBound {
 		recovery = s.narrowing(request).recovery
 	}
@@ -273,7 +273,7 @@ func (s sessionSource) orRenewalNeedsBrowser(request Request, err error) error {
 	if !errors.As(err, &unavailable) {
 		return err
 	}
-	recovery := fmt.Sprintf("Run wso2 login --only %s where a browser can open. If that login still "+
+	recovery := fmt.Sprintf("Run choreo login --only %s where a browser can open. If that login still "+
 		"cannot serve this command, this user's groups map to no role at %s that carries %s and an "+
 		"administrator has to grant one; logging in again will not change that.",
 		s.product, s.issuer, scopeList(request.Scopes))
@@ -301,7 +301,7 @@ func (s sessionSource) orSessionRequired(err error) error {
 		return err
 	}
 	refusal := SessionRequired(s.namespace, s.product)
-	refusal.Guidance = fmt.Sprintf("Run wso2 login --only %s before this command; %s asked that no "+
+	refusal.Guidance = fmt.Sprintf("Run choreo login --only %s before this command; %s asked that no "+
 		"browser open.", s.product, unavailable.Control)
 	return refusal
 }
@@ -466,17 +466,17 @@ func (s sessionSource) renew(ctx context.Context, scopes []string, now time.Time
 		return tokenResponse{}, denial("auth.session_issuer_mismatch",
 			fmt.Sprintf("the stored session for the %q product was established against a different "+
 				"identity provider than the context now names", s.namespace),
-			fmt.Sprintf("Run wso2 login --only %s to authorize this product against the issuer this "+
-				"context names, or wso2 login to authorize every product.", s.product))
+			fmt.Sprintf("Run choreo login --only %s to authorize this product against the issuer this "+
+				"context names, or choreo login to authorize every product.", s.product))
 	}
 	if !stored.Bound && s.resource != "" {
 		// Written by a shell that did not record which resource a session is
 		// bound to. Presenting it for this resource-bound record could hand
 		// over a session authorized for another, so it is not guessed at.
 		return tokenResponse{}, denial("auth.login_required",
-			fmt.Sprintf("the stored session for the %q product was saved by an earlier WSO2 CLI that did "+
+			fmt.Sprintf("the stored session for the %q product was saved by an earlier Choreo CLI that did "+
 				"not record which resource it is bound to", s.namespace),
-			fmt.Sprintf("Run wso2 login --context %s to establish it again.", s.contextName))
+			fmt.Sprintf("Run choreo login --context %s to establish it again.", s.contextName))
 	}
 	if driftedProduct := s.productDrifted(stored); driftedProduct {
 		// A product whose namespace sorts before the one this session was
@@ -488,7 +488,7 @@ func (s sessionSource) renew(ctx context.Context, scopes []string, now time.Time
 		return tokenResponse{}, denial("auth.login_required",
 			fmt.Sprintf("the stored session for the %q product was established for a different "+
 				"product", s.namespace),
-			fmt.Sprintf("Run wso2 login --only %s to authorize this product, or wso2 login to "+
+			fmt.Sprintf("Run choreo login --only %s to authorize this product, or choreo login to "+
 				"authorize every product.", s.product))
 	}
 
@@ -522,7 +522,7 @@ func (s sessionSource) renew(ctx context.Context, scopes []string, now time.Time
 		//
 		// One consequence of this, worth knowing rather than fixing: an
 		// issuer that discloses a lifetime at login but falls silent about it
-		// on every later rotation will make wso2 whoami's Session expiry
+		// on every later rotation will make choreo whoami's Session expiry
 		// silently downgrade from a timestamp to "not stated by the issuer"
 		// the first time this session rotates, with nothing actually wrong.
 		// That is the honest answer under R7 — this package cannot tell "the
@@ -619,11 +619,11 @@ func (s sessionSource) refusedGrant(err error, scopes []string) error {
 		// describe a request the user did not make.
 		return denial("auth.login_required",
 			"the stored session was not accepted by the identity provider",
-			"Run wso2 login to establish a fresh session for this context.")
+			"Run choreo login to establish a fresh session for this context.")
 	case errors.Is(err, errNoAccessToken):
 		return denial("auth.login_required",
 			"the identity provider's answer to this session renewal carried no access token",
-			"Run wso2 login to establish a fresh session for this context.")
+			"Run choreo login to establish a fresh session for this context.")
 	default:
 		return issuerUnreachable(err, s.issuer)
 	}

@@ -52,11 +52,11 @@ func TestTheThreeUpdateRenderingsAgreeOnAnUnpublishedModule(t *testing.T) {
 		if !strings.Contains(line, "stable") {
 			t.Errorf("the %s does not name the channel that publishes nothing: %q", name, line)
 		}
-		// wso2 product list names a product once, on the channel it follows,
+		// choreo product list names a product once, on the channel it follows,
 		// so it cannot answer where else this one is published. An install
 		// naming a channel either follows one that publishes it or is refused
 		// with the channels that do.
-		if !strings.Contains(line, "wso2 product install reference --channel <channel>") {
+		if !strings.Contains(line, "choreo product install reference --channel <channel>") {
 			t.Errorf("the %s does not name a way onto a channel that publishes it: %q", name, line)
 		}
 	}
@@ -113,7 +113,7 @@ func TestChannelColumnNamesARecordedChannel(t *testing.T) {
 }
 
 // TestTheListSummaryNeverCallsANonCurrentModuleCurrent pins #143: the summary
-// beneath wso2 product list's table used to be driven by the Update boolean
+// beneath choreo product list's table used to be driven by the Update boolean
 // alone, which is false for a pinned module and for one the catalog does not
 // publish as well as for a current one. So a table whose UPDATE column said
 // "pinned to v0.1.0" was followed three lines later by "Every installed module
@@ -151,7 +151,7 @@ func TestTheListSummaryNeverCallsANonCurrentModuleCurrent(t *testing.T) {
 		},
 		"an unpublished module alone": {
 			statuses: []install.Status{unpublished},
-			mustName: []string{"not published", "wso2 product install <product> --channel <channel>"},
+			mustName: []string{"not published", "choreo product install <product> --channel <channel>"},
 		},
 		"a pinned module beside a current one": {
 			statuses: []install.Status{pinned, current},
@@ -159,7 +159,7 @@ func TestTheListSummaryNeverCallsANonCurrentModuleCurrent(t *testing.T) {
 		},
 		"an update beside a pin": {
 			statuses: []install.Status{updatable, pinned},
-			mustName: []string{"update available", "wso2 product update --all", "pinned"},
+			mustName: []string{"update available", "choreo product update --all", "pinned"},
 		},
 		"every module genuinely current": {
 			statuses:         []install.Status{current},
@@ -225,7 +225,7 @@ func TestTheListSummaryAndTheUpdateColumnCannotDisagree(t *testing.T) {
 }
 
 // TestAPinnedUpdateSkipNamesTheClearingCommand pins the escape hatch onto
-// both renderings of a passed-over module: a plain wso2 product install clears
+// both renderings of a passed-over module: a plain choreo product install clears
 // a pin, and that fact is written nowhere else a user watching an update run
 // would look (F7). The two lines are asserted together for the same reason
 // TestTheThreeUpdateRenderingsAgreeOnAnUnpublishedModule holds its three
@@ -250,7 +250,7 @@ func TestAPinnedUpdateSkipNamesTheClearingCommand(t *testing.T) {
 	}
 
 	for name, line := range map[string]string{"dry run": dryRun, "real run": real} {
-		if !strings.Contains(line, "wso2 product install reference to clear the pin") {
+		if !strings.Contains(line, "choreo product install reference to clear the pin") {
 			t.Errorf("the %s does not name the command that clears the pin: %q", name, line)
 		}
 	}
@@ -285,11 +285,11 @@ func TestTheListSummaryCountsReadAsFinishedSentences(t *testing.T) {
 		},
 		"one updatable": {
 			statuses: []install.Status{updatable, pinned},
-			want:     "1 product has an update available. Run wso2 product update --all to take it.",
+			want:     "1 product has an update available. Run choreo product update --all to take it.",
 		},
 		"two updatable": {
 			statuses: []install.Status{updatable, second(updatable)},
-			want:     "2 products have an update available. Run wso2 product update --all to take them.",
+			want:     "2 products have an update available. Run choreo product update --all to take them.",
 		},
 		"one current beside a pin": {
 			statuses: []install.Status{current, pinned},
@@ -311,12 +311,12 @@ func TestTheListSummaryCountsReadAsFinishedSentences(t *testing.T) {
 		},
 		"one not installed": {
 			statuses: []install.Status{notInstalled, current},
-			want:     "1 product is not installed. Run wso2 product install e to install it.",
+			want:     "1 product is not installed. Run choreo product install e to install it.",
 		},
 		"two not installed": {
 			statuses: []install.Status{notInstalled, second(notInstalled)},
 			want: "2 products are not installed. " +
-				"Run wso2 product install <product> to install one.",
+				"Run choreo product install <product> to install one.",
 		},
 	} {
 		t.Run(name, func(t *testing.T) {

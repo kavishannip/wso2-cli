@@ -14,8 +14,8 @@
 // specific language governing permissions and limitations
 // under the License.
 
-// Package agentmanager calls the WSO2 Agent Management API,
-// agent-manager-service, that the Agent Management console reads.
+// Package agentmanager calls the Choreo AI & Agent Management API,
+// agent-manager-service, that the AI & Agent Management console reads.
 package agentmanager
 
 import (
@@ -37,7 +37,7 @@ const responseLimit = 8 << 20
 // requestTimeout bounds one call.
 const requestTimeout = 30 * time.Second
 
-// Client calls one Agent Management API, or its observer.
+// Client calls one AI & Agent Management API, or its observer.
 type Client struct {
 	// Endpoint is the base URL as the context records it, including the path
 	// the API is served under.

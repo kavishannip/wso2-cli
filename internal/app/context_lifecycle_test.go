@@ -24,7 +24,7 @@ import (
 )
 
 // TestContextDeleteOfAnUnknownNameIsRefused proves contextNotFound fires for
-// delete, the same refusal wso2 context use gives for a name the document
+// delete, the same refusal choreo context use gives for a name the document
 // does not declare.
 func TestContextDeleteOfAnUnknownNameIsRefused(t *testing.T) {
 	shell, _, _ := newContextShell(t)
@@ -33,7 +33,7 @@ func TestContextDeleteOfAnUnknownNameIsRefused(t *testing.T) {
 	if code != exit.NotFound {
 		t.Fatalf("exit %d: %s", code, errOut)
 	}
-	if !strings.Contains(errOut, "contexts.unknown_context") || !strings.Contains(errOut, "wso2 context list") {
+	if !strings.Contains(errOut, "contexts.unknown_context") || !strings.Contains(errOut, "choreo context list") {
 		t.Errorf("stderr does not carry contextNotFound's refusal:\n%s", errOut)
 	}
 	if len(loadDocument(t, shell).Contexts) != 1 {

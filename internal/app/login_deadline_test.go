@@ -37,8 +37,8 @@ import (
 // callback port. The deadline is shortened here rather than waited out.
 func TestLoginGivesUpWhenTheBrowserNeverComesBack(t *testing.T) {
 	keyring.MockInit()
-	t.Setenv("WSO2_CONTEXT", "")
-	t.Setenv("WSO2_NO_INPUT", "")
+	t.Setenv("CHOREO_CONTEXT", "")
+	t.Setenv("CHOREO_NO_INPUT", "")
 	previous := loginDeadline
 	loginDeadline = 50 * time.Millisecond
 	t.Cleanup(func() { loginDeadline = previous })

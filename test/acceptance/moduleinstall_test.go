@@ -125,7 +125,7 @@ func TestInstallingAModuleActivatesTheNewestCompatibleVersion(t *testing.T) {
 	// pointer, and recomputes the executable digest.
 	versionOutput, _ := runShell(t, shell, stateRoot, "version")
 	if !strings.Contains(versionOutput, "v4.5.0") {
-		t.Errorf("wso2 version does not report the installed module:\n%s", versionOutput)
+		t.Errorf("choreo version does not report the installed module:\n%s", versionOutput)
 	}
 
 	// The installed module is the one the archive carried, and it launches.
@@ -515,7 +515,7 @@ func TestAnInstallReportsThePinItCreatesAndThePinItClears(t *testing.T) {
 	if !strings.Contains(stdout, "Pinned example to v4.4.0.") {
 		t.Errorf("the pinning install does not say a pin was created:\n%s", stdout)
 	}
-	if !strings.Contains(stdout, "run wso2 product install example to clear it") {
+	if !strings.Contains(stdout, "run choreo product install example to clear it") {
 		t.Errorf("the pinning install does not name the command that clears the pin:\n%s", stdout)
 	}
 

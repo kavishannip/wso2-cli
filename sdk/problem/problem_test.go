@@ -43,9 +43,9 @@ func TestNewBuildsAProblemWithNoRecovery(t *testing.T) {
 func TestWithRecoveryReturnsACopyCarryingTheRecovery(t *testing.T) {
 	base := problem.New(problem.CategoryUsage, "reference.bad_flag", "the flag is not recognized")
 
-	withRecovery := base.WithRecovery("Run wso2 reference --help to see the available flags.")
+	withRecovery := base.WithRecovery("Run choreo reference --help to see the available flags.")
 
-	if withRecovery.Recovery != "Run wso2 reference --help to see the available flags." {
+	if withRecovery.Recovery != "Run choreo reference --help to see the available flags." {
 		t.Errorf("recovery is %q, want the guidance text", withRecovery.Recovery)
 	}
 	if base.Recovery != "" {

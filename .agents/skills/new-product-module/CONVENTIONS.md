@@ -9,7 +9,7 @@ modules/<ns>/
 ├── module.json
 ├── go.mod
 ├── README.md
-├── cmd/wso2-module-<ns>/
+├── cmd/choreo-module-<ns>/
 │   ├── main.go                    # constants, moduleOptions(), commands(), status
 │   ├── access.go                  # clientFor, callFailed, usageProblem, moduleProblem
 │   ├── <group>.go                 # one file per command group: schema, types, handlers
@@ -34,7 +34,7 @@ Follow [command design](../../../docs/guides/command-design.md) for names, flags
 Read the SDK's [result reference](../../../docs/reference/module-sdk.md#returning-a-result) before constructing results or listings.
 
 - One exported `<Noun>Schema = "<ns>.<noun>/v1"` constant per result shape, next to its handler.
-- Every result ends with `.With(NextField, "Next", ...)`: a full sentence naming the next `wso2 <ns> ...` command to run. Branch it on the data, for example an empty listing gets a different next step.
+- Every result ends with `.With(NextField, "Next", ...)`: a full sentence naming the next `choreo <ns> ...` command to run. Branch it on the data, for example an empty listing gets a different next step.
 - Report the id every other command takes, as well as the human name.
 
 ## Access and failures (`access.go`)
@@ -42,7 +42,7 @@ Read the SDK's [result reference](../../../docs/reference/module-sdk.md#returnin
 Follow [Call your product](../../../docs/guides/build-module-quickstart.md#3-call-your-product) for brokered access, declarations and token handling. Read the SDK's [failure reference](../../../docs/reference/module-sdk.md#returning-a-failure) for problem construction and categories.
 
 - `clientFor(ctx, request)`:
-  1. If `request.Context.Endpoint` is empty, return `<ns>.product_not_recorded` with a recovery naming `wso2 context product add <ns> --url ...`.
+  1. If `request.Context.Endpoint` is empty, return `<ns>.product_not_recorded` with a recovery naming `choreo context product add <ns> --url ...`.
   2. Call `request.Access.Acquire` with the module's audience constant; follow the quickstart's guidance for request scopes.
   3. On error, return the shell's error unchanged: it knows why access was denied.
 - `callFailed(err, attempted, endpoint)` maps a product refusal:
@@ -74,4 +74,4 @@ Use the [SDK testkit example](../../../docs/reference/module-sdk.md#testing-a-ha
 
 ## Writing user-facing text
 
-Write `next` and recovery lines as full sentences using `wso2 <ns> ...` with this module's own namespace; the generated namespace test checks these. Follow [help behavior](../../../docs/guides/command-design.md#help-behavior) when writing help and module documentation.
+Write `next` and recovery lines as full sentences using `choreo <ns> ...` with this module's own namespace; the generated namespace test checks these. Follow [help behavior](../../../docs/guides/command-design.md#help-behavior) when writing help and module documentation.

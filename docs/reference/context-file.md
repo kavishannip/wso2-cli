@@ -10,7 +10,7 @@ entries its sessions live under (its `credentialRef`), and optionally the
 organization and project to act within. Each context owns its own sessions —
 no two contexts share a `credentialRef` — so two targets that need the same
 login are two contexts that each log in, or one context whose organization
-`ws org use` switches.
+`choreo org use` switches.
 
 Two files hold this shape, for two different jobs:
 
@@ -22,25 +22,25 @@ Two files hold this shape, for two different jobs:
   installed products' descriptors already know.
 
 ```sh
-ws context apply -f team-context.yaml --use local
-ws login
+choreo context apply -f team-context.yaml --use local
+choreo login
 ```
 
 `apply` fills in the input file's gaps from each installed product's
 descriptor and writes complete records to the local document. Reading the
 descriptor at apply time rather than at login time is deliberate ("frozen
-defaults"): a later `ws product update` changes no login until the file is
-applied again. `ws doctor` and `ws context show` say when a record
+defaults"): a later `choreo product update` changes no login until the file is
+applied again. `choreo doctor` and `choreo context show` say when a record
 differs from what the installed product would write now.
 
 ## Where it lives
 
 ```
-~/.wso2/cli/contexts.yaml
+~/.choreo/cli/contexts.yaml
 ```
 
-Set `WSO2_HOME` to use a different state root; it must be an absolute path,
-and the file then lives at `$WSO2_HOME/cli/contexts.yaml`. `ws context show`
+Set `CHOREO_HOME` to use a different state root; it must be an absolute path,
+and the file then lives at `$CHOREO_HOME/cli/contexts.yaml`. `choreo context show`
 reports the path whether or not a document has been written there yet.
 
 The document is YAML. The shell reads only the subset of YAML that has a JSON
@@ -48,8 +48,8 @@ meaning, and refuses anchors, aliases, merge keys, custom tags and repeated
 keys ([ADR 0019](../adr/0019-yaml-context-documents.md)).
 
 A `contexts.json` that an earlier shell wrote is not read. Recreate its
-contexts with `ws context create`, or apply your team's context file again
-with `ws context apply -f <file>`, then sign in to each one.
+contexts with `choreo context create`, or apply your team's context file again
+with `choreo context apply -f <file>`, then sign in to each one.
 
 ## The local document
 
@@ -82,7 +82,7 @@ contexts:
           - system
 ```
 
-This is what `ws context apply` writes for the short `team-context.yaml`
+This is what `choreo context apply` writes for the short `team-context.yaml`
 below it — a login product (`iam`, direct) and a second product (`apim`)
 reached by exchanging the login session's token, with its own gateway record.
 Products are written in namespace order. Two things this asserts, and either
@@ -96,12 +96,12 @@ authorize.
 | Field | Meaning |
 | --- | --- |
 | `schemaVersion` | Must be `4`. Versions 2 and 3 are read and upgraded in place the first time this shell runs; version 1 is read and never rewritten. |
-| `defaultContext` | The context used when no `--context` flag and no `WSO2_CONTEXT` is given. May be absent, which selects nothing. |
+| `defaultContext` | The context used when no `--context` flag and no `CHOREO_CONTEXT` is given. May be absent, which selects nothing. |
 | `contexts[].name` | Lower-case letters, digits and dashes, starting with a letter, up to 64 characters. |
-| `contexts[].type` | `cloud` or `onprem`. Selects defaults and wording, never structure, except that a `cloud` context signing in with `thunder` sets aside a product descriptor's grant ([WSO2 Cloud environments](commands.md#wso2-cloud-environments)). Required here; `context apply` derives it from the issuer when an input file omits it. |
-| `contexts[].cloudEnvironment` | The WSO2 Cloud environment a Cloud context was written for, such as `dev`, read by every login of the context to record the Cloud products installed. `ws login` writes it; a context applied from a file has none. Optional. |
+| `contexts[].type` | `cloud` or `onprem`. Selects defaults and wording, never structure, except that a `cloud` context signing in with `thunder` sets aside a product descriptor's grant ([Choreo Cloud environments](commands.md#choreo-cloud-environments)). Required here; `context apply` derives it from the issuer when an input file omits it. |
+| `contexts[].cloudEnvironment` | The Choreo Cloud environment a Cloud context was written for, such as `dev`, read by every login of the context to record the Cloud products installed. `choreo login` writes it; a context applied from a file has none. Optional. |
 | `contexts[].credentialRef` | The name this context's sessions are stored under in the OS secure store: the login session under the reference, and each product's own under `<ref>.<product>`. **Required** for `oauth-browser`, `oauth-device` and `pat`; **not allowed** for `client-credentials`. Unique across the document; it stays when the context is renamed, so no session moves. |
-| `login.kind` | How the context signs in: `oauth-browser` in a browser on this machine, `oauth-device` with a device code typed on any device with a browser, `client-credentials` for CI. `pat` is named by the schema but not implemented in this release. `ws login --device` writes `oauth-device` on a context that login creates. |
+| `login.kind` | How the context signs in: `oauth-browser` in a browser on this machine, `oauth-device` with a device code typed on any device with a browser, `client-credentials` for CI. `pat` is named by the schema but not implemented in this release. `choreo login --device` writes `oauth-device` on a context that login creates. |
 | `login.issuer` | The issuer, verbatim from its discovery document. Must be `https`; plain `http` is accepted only on a loopback host (`localhost`, `127.0.0.0/8`, `::1`), because the shell sends credentials to it. The same rule applies to a grant's own issuer and to every endpoint the issuer's discovery document names — a plaintext one is refused as `auth.discovery_failed`. |
 | `login.issuerId` | The issuer identifier the provider names in its discovery document and its tokens, when that is not `login.issuer`, such as `example-idp`. Optional; absent means the provider names `login.issuer`, which is the rule. `login.issuer` stays the URL the configuration is read from and what sessions are bound to. Allowed on `oauth-browser`, `oauth-device` and `client-credentials` logins only, and never on a product grant. Refused when empty, when it contains whitespace, or when it equals `login.issuer` (a trailing `/` aside); one that is an `http` or `https` URL follows `login.issuer`'s `https`-or-loopback rule, while a URN or any other scheme is taken as an identifier. See [A provider that names another issuer](#a-provider-that-names-another-issuer). |
 | `login.clientId` | The registered public client. |
@@ -110,7 +110,7 @@ authorize.
 | `login.narrowing` | `scoped-refresh` or `token-resource`; wins over `provider` when given. Optional. |
 | `login.product` | The product the login authorization runs for. **Required** once the context reaches a direct product, so recording another product can never move the login from under the sessions already stored. |
 | `login.clientSecretVariable` | `client-credentials` only. The **name** of an environment variable holding the secret, never the secret. |
-| `login.productSessions` | On a `thunder` context, how each product after the sign-in gets its own session: `exchange` trades the sign-in's device secret for it, with no browser; `browser` authorizes each in the browser on this machine, in one tab. When absent, the first login (or the first command that needs a product) records one from the provider's discovery document: `exchange` when it lists `device_sso`, and on WSO2 Cloud; `browser` otherwise, saying so in one line. A stated value is never changed. Nothing falls back from one to the other: when `exchange` has no usable secret the product is refused with `auth.device_secret_unavailable`. Allowed on `oauth-browser` and `oauth-device` logins only, and has no effect off `thunder`. |
+| `login.productSessions` | On a `thunder` context, how each product after the sign-in gets its own session: `exchange` trades the sign-in's device secret for it, with no browser; `browser` authorizes each in the browser on this machine, in one tab. When absent, the first login (or the first command that needs a product) records one from the provider's discovery document: `exchange` when it lists `device_sso`, and on Choreo Cloud; `browser` otherwise, saying so in one line. A stated value is never changed. Nothing falls back from one to the other: when `exchange` has no usable secret the product is refused with `auth.device_secret_unavailable`. Allowed on `oauth-browser` and `oauth-device` logins only, and has no effect off `thunder`. |
 | `products.<namespace>` | What this context may reach for one module. The namespace follows the same character rules as a context name. |
 | `products.<namespace>.url` | The product's base URL. **Required**, and must be an absolute `https` URL with a host; plain `http` is accepted only on a loopback host (`localhost`, `127.0.0.0/8`, `::1`), because the access token for the product is sent to it. A plaintext one is refused as `contexts.document_malformed`. |
 | `products.<namespace>.audience` | What the issued token's `aud` claim must carry. Not compared against the audience a module asks for by its own logical name — this is the concrete string *this* deployment stamps into `aud`. |
@@ -118,7 +118,7 @@ authorize.
 | `products.<namespace>.grant` | How a product is reached when the login session does not already cover it: `exchange` (the login session's token exchanged per command, RFC 8693), `jwt-bearer` (an identity token from the login session presented at the product's own issuer), or `federated` (a public client at the product's own issuer, through the same browser sign-on). Absent for a product the login session covers directly. |
 | `products.<namespace>.clientIdVariable` / `clientSecretVariable` | A credential of the product's own, for a `client-credentials` context whose machine client the product cannot map to its roles. Names, never values. |
 | `products.<namespace>.gateway` | The product's gateway, when it has one: its own `url`, `audience` and `scopes`. Its `url` follows the product `url`'s rule: `https`, or plain `http` only on a loopback host. |
-| `products.<namespace>.console` | Where the product's web console is served, for links in results. A WSO2 Cloud login writes it from the environment's console list ([WSO2 Cloud environments](commands.md#wso2-cloud-environments)); it grants nothing and no token is sent to it. Optional; an absolute `https` URL with no user information, or plain `http` only on a loopback host. |
+| `products.<namespace>.console` | Where the product's web console is served, for links in results. A Choreo Cloud login writes it from the environment's console list ([Choreo Cloud environments](commands.md#choreo-cloud-environments)); it grants nothing and no token is sent to it. Optional; an absolute `https` URL with no user information, or plain `http` only on a loopback host. |
 | `contexts[].organization` | The organization to act within. Either leave it out, or set it to `login.tenant` — this release cannot switch a session out of its home tenant. |
 | `contexts[].project` | The project inside the organization to narrow the target to. |
 
@@ -199,7 +199,7 @@ the context's sessions are bound to. The provider must name exactly `issuerId`,
 and every identity token it issues must carry it as `iss`. Only the identifier
 may differ: every endpoint the configuration names must still be `https`, and
 tokens are still verified against the provider's published keys
-(ADR 0020). `ws context create <name> --issuer <url> --issuer-id <id>
+(ADR 0020). `choreo context create <name> --issuer <url> --issuer-id <id>
 --client-id <id>` writes the same login.
 
 A provider that names another issuer when the context declares none, or a
@@ -231,7 +231,7 @@ URL ends a session when it moves the issuer or the resource the session was
 bound to.
 
 ```sh
-ws context apply -f team-context.yaml --dry-run
+choreo context apply -f team-context.yaml --dry-run
 ```
 
 `--dry-run` prints what would be installed, created or replaced, a
@@ -275,22 +275,22 @@ With `--no-install`, a login product that is not installed must also state
 
 ## Share one
 
-`ws context export [<name>]` prints your contexts in the input-file form, as
+`choreo context export [<name>]` prints your contexts in the input-file form, as
 YAML (`--output json` for JSON), with the credential references and the
 selection removed, ready to commit:
 
 ```sh
-ws context export > team-context.yaml
+choreo context export > team-context.yaml
 ```
 
 Export writes complete records, so the file is longer than an input file, and
-`ws context apply -f <file> --no-install` writes it unchanged on a machine
+`choreo context apply -f <file> --no-install` writes it unchanged on a machine
 that has none of the products installed. Export does not write `version`
 pins; add those by hand if your team wants them.
 
 ## Signing in without a browser
 
-`kind: oauth-device` (or `ws context create --device`) is for a context
+`kind: oauth-device` (or `choreo context create --device`) is for a context
 that can *only* be established without a browser — a deployment whose
 loopback callback URLs cannot be registered, or one whose users are never at a
 machine that can reach one. It is a property of the context, not of where you
@@ -320,14 +320,14 @@ parameter that names the API the tokens are for), and a device secret when the
 provider offers one, so the other products follow
 `login.productSessions` as they would after a browser sign-in. The OAuth
 application must be registered for the device code grant; a provider that
-answers `unauthorized_client` is reported as such. WSO2 Cloud's `ws login
+answers `unauthorized_client` is reported as such. Choreo Cloud's `choreo login
 --device` on a first run writes this kind for you.
 
 ## CI: authenticate without a login
 
 A CI job has no browser and no secure store, so it uses a machine-to-machine
 context that carries its own credential and exchanges it inline, on every
-command — there is **no login step**. A job that runs `ws login` against
+command — there is **no login step**. A job that runs `choreo login` against
 such a context is refused with `auth.login_not_required`.
 
 ```yaml
@@ -338,7 +338,7 @@ contexts:
       kind: client-credentials
       issuer: https://id.example.com
       clientId: ci-runner
-      clientSecretVariable: WSO2_CLIENT_SECRET
+      clientSecretVariable: CHOREO_CLIENT_SECRET
     products:
       iam:
         url: https://id.example.com
@@ -352,19 +352,19 @@ secret store injects the value into that variable at run time:
 
 ```yaml
 env:
-  WSO2_CLIENT_SECRET: ${{ secrets.WSO2_CLIENT_SECRET }}
-  WSO2_NO_INPUT: "1"
+  CHOREO_CLIENT_SECRET: ${{ secrets.CHOREO_CLIENT_SECRET }}
+  CHOREO_NO_INPUT: "1"
 steps:
-  - run: ws context apply -f ci/context.yaml --use ci
-  - run: ws iam status
+  - run: choreo context apply -f ci/context.yaml --use ci
+  - run: choreo iam status
 ```
 
 The shell reads the variable into process memory for the length of one grant,
 performs the token exchange itself, and hands the module only the resulting
 short-lived access token — the secret never reaches the module, the
-filesystem, or the OS secure store. Set `WSO2_NO_INPUT=1` on any job where a
-stray `ws login` should fail loudly rather than wait on a browser that will
-never open. The variable covers every step, including `ws context apply`,
+filesystem, or the OS secure store. Set `CHOREO_NO_INPUT=1` on any job where a
+stray `choreo login` should fail loudly rather than wait on a browser that will
+never open. The variable covers every step, including `choreo context apply`,
 which takes no `--no-input` flag; see [non-interactive
 use](commands.md#non-interactive-use).
 

@@ -73,7 +73,7 @@ func (f *shellFlags) read(namespace string, args []string) (int, error) {
 	case argument == "--context" || strings.HasPrefix(argument, "--context="):
 		name, consumed := contextFlagValue(args)
 		if name == "" {
-			return 0, missingContextValue(fmt.Sprintf("Run wso2 %s --context <name>.", namespace))
+			return 0, missingContextValue(fmt.Sprintf("Run choreo %s --context <name>.", namespace))
 		}
 		f.contextName = name
 		return consumed, nil
@@ -242,7 +242,7 @@ func parseUndeclaredProductArgs(namespace string, args []string, mode output.Mod
 func undeclaredModuleHelp(namespace string) problem.Problem {
 	return problem.New(problem.CategoryUsage, "shell.module_help_undeclared",
 		fmt.Sprintf("the installed %s module does not describe its commands to the shell", namespace)).
-		WithRecovery(fmt.Sprintf("Run wso2 product install %s --channel stable to install a build that does, "+
+		WithRecovery(fmt.Sprintf("Run choreo product install %s --channel stable to install a build that does, "+
 			"or see the module's own documentation.", namespace))
 }
 
@@ -454,5 +454,5 @@ func missingProductFlagValue(namespace string, found commandtree.Command, spelli
 
 // commandLabel renders a product command the way a user typed it.
 func commandLabel(namespace string, found commandtree.Command) string {
-	return strings.TrimSpace("wso2 " + namespace + " " + strings.Join(found.Path, " "))
+	return strings.TrimSpace("choreo " + namespace + " " + strings.Join(found.Path, " "))
 }

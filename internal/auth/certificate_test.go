@@ -43,7 +43,7 @@ func TestAnUntrustedIssuerCertificateIsNamedRatherThanReportedAsUnreachable(t *t
 	broker := deployment.broker(t)
 	broker.Selection.Identity.Auth.Issuer = server.URL
 	// The process-wide client trusts only the system roots, which is what a
-	// machine without WSO2_CA_FILE dials with.
+	// machine without CHOREO_CA_FILE dials with.
 	broker.HTTPClient = http.DefaultClient
 
 	_, err := broker.Acquire(declaredRequest())
@@ -61,7 +61,7 @@ func TestAnUntrustedIssuerCertificateIsNamedRatherThanReportedAsUnreachable(t *t
 		t.Errorf("the message does not name the host %q: %q", host, reported.Message)
 	}
 	if !strings.Contains(reported.Recovery, "openssl s_client -connect "+host+" -showcerts") ||
-		!strings.Contains(reported.Recovery, "export WSO2_CA_FILE=") {
+		!strings.Contains(reported.Recovery, "export CHOREO_CA_FILE=") {
 		t.Errorf("the recovery does not give the export and the environment line for %q:\n%s",
 			host, reported.Recovery)
 	}

@@ -27,7 +27,7 @@ import (
 
 func TestThePathIsBesideTheModuleStore(t *testing.T) {
 	root := t.TempDir()
-	if got, want := Path(root), filepath.Join(root, "cli", "logs", "wso2.log"); got != want {
+	if got, want := Path(root), filepath.Join(root, "cli", "logs", "choreo.log"); got != want {
 		t.Fatalf("Path = %q, want %q", got, want)
 	}
 }
@@ -119,7 +119,7 @@ func TestAFullFileRotatesAndOnlyTheNewestAreKept(t *testing.T) {
 		}
 		assertMode(t, filepath.Join(filepath.Dir(Path(root)), entry.Name()), 0o600)
 	}
-	if got, want := strings.Join(names, " "), "wso2.log wso2.log.1 wso2.log.2"; got != want {
+	if got, want := strings.Join(names, " "), "choreo.log choreo.log.1 choreo.log.2"; got != want {
 		t.Fatalf("the log directory holds %q, want %q", got, want)
 	}
 	current, _ := os.ReadFile(Path(root))
@@ -146,17 +146,17 @@ func ended(invocation, command string, code int, problem string) string {
 func TestLastFinishedReadsTheNewestEndedRunNotSkipped(t *testing.T) {
 	root := t.TempDir()
 	writeLog(t, Path(root),
-		ended("a", "wso2 version", 0, ""),
+		ended("a", "choreo version", 0, ""),
 		`not a record`,
-		ended("b", "wso2 login", 77, "auth.denied"),
+		ended("b", "choreo login", 77, "auth.denied"),
 		`{"level":"DEBUG","msg":"something else","invocation":"c"}`,
-		ended("current", "wso2 doctor", 0, ""))
+		ended("current", "choreo doctor", 0, ""))
 
 	run, found := LastFinished(root, func(run Run) bool { return run.Invocation == "current" })
 	if !found {
 		t.Fatal("no finished run was found")
 	}
-	if run.Command != "wso2 login" || run.ExitCode != 77 || run.Problem != "auth.denied" || run.Invocation != "b" {
+	if run.Command != "choreo login" || run.ExitCode != 77 || run.Problem != "auth.denied" || run.Invocation != "b" {
 		t.Fatalf("LastFinished = %+v", run)
 	}
 	if run.Time.IsZero() {
@@ -166,10 +166,10 @@ func TestLastFinishedReadsTheNewestEndedRunNotSkipped(t *testing.T) {
 
 func TestLastFinishedLooksIntoTheRotatedFile(t *testing.T) {
 	root := t.TempDir()
-	writeLog(t, Path(root)+".1", ended("a", "wso2 login", 69, "shell.unreachable"))
+	writeLog(t, Path(root)+".1", ended("a", "choreo login", 69, "shell.unreachable"))
 	writeLog(t, Path(root), `{"level":"INFO","msg":"`+StartedMessage+`","invocation":"current"}`)
 	run, found := LastFinished(root, func(run Run) bool { return run.Invocation == "current" })
-	if !found || run.Command != "wso2 login" {
+	if !found || run.Command != "choreo login" {
 		t.Fatalf("LastFinished = %+v, %v", run, found)
 	}
 }
@@ -201,10 +201,10 @@ func endedAt(at, invocation, command string, code int) string {
 
 func TestLastFinishedReadsEveryRetainedFile(t *testing.T) {
 	root := t.TempDir()
-	writeLog(t, Path(root)+".2", endedAt("2026-11-19T09:00:00Z", "a", "wso2 login", 77))
-	writeLog(t, Path(root)+".1", endedAt("2026-11-19T09:10:00Z", "b", "wso2 doctor", 0))
-	writeLog(t, Path(root), endedAt("2026-11-19T09:20:00Z", "c", "wso2 doctor", 0))
-	run, found := LastFinished(root, func(run Run) bool { return run.Command == "wso2 doctor" })
+	writeLog(t, Path(root)+".2", endedAt("2026-11-19T09:00:00Z", "a", "choreo login", 77))
+	writeLog(t, Path(root)+".1", endedAt("2026-11-19T09:10:00Z", "b", "choreo doctor", 0))
+	writeLog(t, Path(root), endedAt("2026-11-19T09:20:00Z", "c", "choreo doctor", 0))
+	run, found := LastFinished(root, func(run Run) bool { return run.Command == "choreo doctor" })
 	if !found || run.Invocation != "a" {
 		t.Fatalf("LastFinished = %+v, %v; want the run kept only in .2", run, found)
 	}
@@ -214,8 +214,8 @@ func TestLastFinishedReadsEveryRetainedFile(t *testing.T) {
 // it, so a later finish can sit in an older file.
 func TestLastFinishedTakesTheNewestFinishAcrossFiles(t *testing.T) {
 	root := t.TempDir()
-	writeLog(t, Path(root)+".1", endedAt("2026-11-19T09:30:00Z", "long", "wso2 apim api list", 75))
-	writeLog(t, Path(root), endedAt("2026-11-19T09:20:00Z", "short", "wso2 version", 0))
+	writeLog(t, Path(root)+".1", endedAt("2026-11-19T09:30:00Z", "long", "choreo apim api list", 75))
+	writeLog(t, Path(root), endedAt("2026-11-19T09:20:00Z", "short", "choreo version", 0))
 	run, found := LastFinished(root, nil)
 	if !found || run.Invocation != "long" {
 		t.Fatalf("LastFinished = %+v, %v; want the later finish from .1", run, found)
@@ -243,8 +243,8 @@ func TestAFailedWriteIsKept(t *testing.T) {
 func TestLastFinishedTakesTheNewestFinishWithinAFile(t *testing.T) {
 	root := t.TempDir()
 	writeLog(t, Path(root),
-		endedAt("2026-11-19T09:30:00Z", "later", "wso2 apim api list", 75),
-		endedAt("2026-11-19T09:20:00Z", "earlier", "wso2 version", 0))
+		endedAt("2026-11-19T09:30:00Z", "later", "choreo apim api list", 75),
+		endedAt("2026-11-19T09:20:00Z", "earlier", "choreo version", 0))
 	run, found := LastFinished(root, nil)
 	if !found || run.Invocation != "later" {
 		t.Fatalf("LastFinished = %+v, %v; want the later finish written first", run, found)

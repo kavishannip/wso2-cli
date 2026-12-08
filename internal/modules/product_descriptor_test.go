@@ -194,7 +194,7 @@ func TestADescriptorMayDeclareTheExchangeGrant(t *testing.T) {
 	// A product reached by exchanging the login session is the shape the API
 	// Platform takes, and connect is the command that records it. A descriptor
 	// that could not name the grant would leave every such product recorded by
-	// hand with wso2 account add-product.
+	// hand with choreo account add-product.
 	receipt := validReceipt()
 	receipt.Capabilities.Product = thunderDescriptor()
 	receipt.Capabilities.Product.Grant = "exchange"

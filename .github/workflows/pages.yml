@@ -27,8 +27,8 @@ on:
       - 'scripts/site/**'
       - 'internal/catalog/**'
       - 'internal/release/**'
-      - 'cmd/wso2-catalog/**'
-      - 'cmd/wso2-catalog-input/**'
+      - 'cmd/choreo-catalog/**'
+      - 'cmd/choreo-catalog-input/**'
   workflow_dispatch:
 
 permissions:
@@ -87,7 +87,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           # The command the page tells people to run; the same repository
           # variable names the released binary (release.yml).
-          CLI_NAME: ${{ vars.CLI_NAME || 'ws' }}
+          CLI_NAME: ${{ vars.CLI_NAME || 'choreo' }}
         run: ./scripts/assemble-site.sh site
 
       - name: Configure Pages

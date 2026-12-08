@@ -108,7 +108,7 @@ func TestANonsenseDescriptorDoesNotPanic(t *testing.T) {
 // distinction: the variable must be "present and not an empty string" to
 // disable color, so NO_COLOR= (present, empty) leaves the decision to
 // IsTerminal rather than forcing color off. This is the opposite of
-// WSO2_NO_INPUT's emptiness test — deliberately, since NO_COLOR is a
+// CHOREO_NO_INPUT's emptiness test — deliberately, since NO_COLOR is a
 // cross-tool convention this shell does not get to redefine.
 //
 // It uses recordingFDWriter, not a plain fdWriter, so the test proves

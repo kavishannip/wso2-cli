@@ -13,8 +13,8 @@ Write decisions in issues as prose. The third column locates their implementatio
 | Row | What to decide | Where it lands |
 | --- | --- | --- |
 | Product | The WSO2 product and which deployments it serves (ThunderID, Identity Server, Asgardeo, APIM…) | Spec problem statement |
-| Namespace | Choose a sanctioned product namespace from [ADR 0015](../../../docs/adr/0015-one-word-per-concept-in-the-command-surface.md) and [requirements](../../../docs/product-requirements.md). An absent namespace is an ADR conflict requiring its own prerequisite. Check availability and syntax using [Generate it](../../../docs/guides/build-module-quickstart.md#1-generate-it) | `Namespace`, `module.json`, program path `wso2-module-<ns>`, tag prefix |
-| Title | Human name shown in `wso2 product` listings | `module.json` `title` |
+| Namespace | Choose a sanctioned product namespace from [ADR 0015](../../../docs/adr/0015-one-word-per-concept-in-the-command-surface.md) and [requirements](../../../docs/product-requirements.md). An absent namespace is an ADR conflict requiring its own prerequisite. Check availability and syntax using [Generate it](../../../docs/guides/build-module-quickstart.md#1-generate-it) | `Namespace`, `module.json`, program path `choreo-module-<ns>`, tag prefix |
+| Title | Human name shown in `choreo product` listings | `module.json` `title` |
 | Command tree | Every path with arguments, flags and provider limits, following the command design guide. Resource grouping is optional when the namespace names the primary resource. Include `status` | Cobra tree in `commands()` |
 | Product API | Base URL source (always `request.Context.Endpoint`), paths each command calls, auth header, pagination | `internal/<product>/client.go` |
 | Audiences | Logical names such as `<ns>-management`, never a deployment URL; the user maps them in the context | `module.json` `capabilities.authAudiences` and `module.Options.AuthAudiences` |
@@ -28,7 +28,7 @@ Write decisions in issues as prose. The third column locates their implementatio
 ## Spec shape
 
 - Title: `spec: <namespace> product module for <product>`.
-- Problem Statement names the journey users do today without the module (curl, console, product UI, hand-written scripts), then shows the target journey as one annotated `wso2 <ns> ...` shell block a reader can follow top to bottom. Issue #166 is the worked example if you can reach the tracker.
+- Problem Statement names the journey users do today without the module (curl, console, product UI, hand-written scripts), then shows the target journey as one annotated `choreo <ns> ...` shell block a reader can follow top to bottom. Issue #166 is the worked example if you can reach the tracker.
 - User stories cover every command in the tree, the first-run `status` path, and each refusal a user can hit (no product recorded on the context, access denied, deployment unreachable, bad input).
 - Implementation Decisions carry the module sheet as prose. No file paths.
 
@@ -36,7 +36,7 @@ Write decisions in issues as prose. The third column locates their implementatio
 
 Tickets are titled `feat(<ns>): <what a user can now do>`.
 
-1. **Tracer bullet** (unblocked): scaffold, `status`, and one read-only `list` command calling the product API with brokered access, installed and run under `./bin/ws`. This proves namespace, manifest, audience and scope declaration, client and test seam together.
+1. **Tracer bullet** (unblocked): scaffold, `status`, and one read-only `list` command calling the product API with brokered access, installed and run under `./bin/choreo`. This proves namespace, manifest, audience and scope declaration, client and test seam together.
 2. **One ticket per command group** (blocked by 1): each adds its `list`/`create`/… verbs with their tests. Groups that don't share code run in parallel.
 3. **Cross-cutting behaviour** such as pagination or provider checks: its own ticket if more than one group needs it; it blocks those groups.
 4. **Release** (blocked by all): `make gate-module`, then a prerelease tag. Label `ready-for-human`, because pushing a tag publishes.

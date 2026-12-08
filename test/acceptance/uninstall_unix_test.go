@@ -114,7 +114,7 @@ func TestUninstallWithPurgeRemovesTheStateRoot(t *testing.T) {
 	}
 }
 
-// WSO2_HOME chooses what --purge deletes recursively, so a mistaken or inherited
+// CHOREO_HOME chooses what --purge deletes recursively, so a mistaken or inherited
 // value pointing at the home directory — however it is spelled — must be refused
 // before anything is removed. These run with the real rm: a guard that failed
 // would only delete a temporary directory.
@@ -148,12 +148,12 @@ func TestUninstallPurgeRefusesTheHomeDirectory(t *testing.T) {
 				t.Fatal(err)
 			}
 			stateRoot := tc.stateFor(install.home)
-			install.environment = append(install.environment, "WSO2_HOME="+stateRoot)
+			install.environment = append(install.environment, "CHOREO_HOME="+stateRoot)
 			profileBefore := install.readProfile(t)
 
 			stdout, stderr, err := install.runUninstall("--purge")
 			if err == nil {
-				t.Fatalf("uninstall.sh --purge with WSO2_HOME=%s succeeded, want a refusal\nstdout:\n%s\nstderr:\n%s",
+				t.Fatalf("uninstall.sh --purge with CHOREO_HOME=%s succeeded, want a refusal\nstdout:\n%s\nstderr:\n%s",
 					stateRoot, stdout, stderr)
 			}
 			if _, statErr := os.Stat(mine); statErr != nil {
@@ -172,7 +172,7 @@ func TestUninstallPurgeRefusesTheHomeDirectory(t *testing.T) {
 	}
 }
 
-// The filesystem root and a relative WSO2_HOME cannot be tried against the real
+// The filesystem root and a relative CHOREO_HOME cannot be tried against the real
 // rm safely, so these run with a stand-in rm that only records what it was asked
 // to delete. A refusal has to come before any removal, so it is asked nothing.
 func TestUninstallPurgeRefusesTheFilesystemRootAndRelativePaths(t *testing.T) {
@@ -187,11 +187,11 @@ func TestUninstallPurgeRefusesTheFilesystemRootAndRelativePaths(t *testing.T) {
 			}
 			install.environment = append(install.environment,
 				"PATH="+stub+string(os.PathListSeparator)+os.Getenv("PATH"),
-				"WSO2_HOME="+stateRoot)
+				"CHOREO_HOME="+stateRoot)
 
 			stdout, stderr, err := install.runUninstall("--purge")
 			if err == nil {
-				t.Fatalf("uninstall.sh --purge with WSO2_HOME=%s succeeded, want a refusal\nstdout:\n%s\nstderr:\n%s",
+				t.Fatalf("uninstall.sh --purge with CHOREO_HOME=%s succeeded, want a refusal\nstdout:\n%s\nstderr:\n%s",
 					stateRoot, stdout, stderr)
 			}
 			if asked, readErr := os.ReadFile(log); readErr == nil {
@@ -281,7 +281,7 @@ func TestUninstallLeavesAProfileAloneWhenTheBlockHasNoEnd(t *testing.T) {
 func TestUninstallLeavesAProfileAloneWhenTheMarkersDoNotPairUp(t *testing.T) {
 	const (
 		begin = installBlockMarker
-		end   = "# <<< wso2 cli <<<"
+		end   = "# <<< choreo cli <<<"
 		user  = "export EDITOR=vim\nalias gs='git status'\n"
 	)
 	for _, tc := range []struct {
@@ -297,12 +297,12 @@ func TestUninstallLeavesAProfileAloneWhenTheMarkersDoNotPairUp(t *testing.T) {
 		{
 			name:    "duplicate begin",
 			profile: "# existing profile\n" + begin + "\nexport PATH=\"/somewhere/bin:$PATH\"\n" + user + begin + "\n" + user + end + "\n" + user,
-			reason:  "more than one wso2 block start marker",
+			reason:  "more than one choreo block start marker",
 		},
 		{
 			name:    "duplicate end",
 			profile: "# existing profile\n" + begin + "\nexport PATH=\"/somewhere/bin:$PATH\"\n" + end + "\n" + user + end + "\n" + user,
-			reason:  "more than one wso2 block end marker",
+			reason:  "more than one choreo block end marker",
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -379,7 +379,7 @@ func TestUninstallRemovesTheFishCompletionFile(t *testing.T) {
 	if _, stderr, err := install.run(); err != nil {
 		t.Fatalf("install.sh failed: %v\nstderr:\n%s", err, stderr)
 	}
-	file := filepath.Join(install.home, ".config", "fish", "completions", "wso2.fish")
+	file := filepath.Join(install.home, ".config", "fish", "completions", "choreo.fish")
 	if _, err := os.Stat(file); err != nil {
 		t.Fatalf("the install wrote no fish completion file, so this proves nothing: %v", err)
 	}
@@ -409,7 +409,7 @@ func TestUninstallLeavesAFishFileItDidNotWrite(t *testing.T) {
 	if _, stderr, err := install.run(); err != nil {
 		t.Fatalf("install.sh failed: %v\nstderr:\n%s", err, stderr)
 	}
-	file := filepath.Join(install.home, ".config", "fish", "completions", "wso2.fish")
+	file := filepath.Join(install.home, ".config", "fish", "completions", "choreo.fish")
 	if err := os.MkdirAll(filepath.Dir(file), 0o755); err != nil {
 		t.Fatal(err)
 	}

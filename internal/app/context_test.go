@@ -81,8 +81,8 @@ func installContextModules(t *testing.T, shell app.Shell) {
 func newContextShell(t *testing.T) (app.Shell, *bytes.Buffer, *bytes.Buffer) {
 	t.Helper()
 	keyring.MockInit()
-	t.Setenv("WSO2_CONTEXT", "")
-	t.Setenv("WSO2_NO_INPUT", "")
+	t.Setenv("CHOREO_CONTEXT", "")
+	t.Setenv("CHOREO_NO_INPUT", "")
 	shell, out, errOut := newShell(t)
 	installContextModules(t, shell)
 	return shell, out, errOut
@@ -181,7 +181,7 @@ func TestContextCreateThroughALoginProductWritesTheCompleteRecord(t *testing.T) 
 	if document.DefaultContext != "" {
 		t.Errorf("create selected %q without --use", document.DefaultContext)
 	}
-	if !strings.Contains(out, "wso2 context use local") {
+	if !strings.Contains(out, "choreo context use local") {
 		t.Errorf("the report does not say how to select it:\n%s", out)
 	}
 }
@@ -192,7 +192,7 @@ func TestContextCreateWithUseSelectsTheContext(t *testing.T) {
 	if selected := loadDocument(t, shell).DefaultContext; selected != "local" {
 		t.Fatalf("selected = %q", selected)
 	}
-	if !strings.Contains(out, "Run `wso2 login`") {
+	if !strings.Contains(out, "Run `choreo login`") {
 		t.Errorf("the report does not name the login:\n%s", out)
 	}
 }
@@ -503,7 +503,7 @@ func TestApplyWritesCompleteRecordsAndSelectsOnlyWithUse(t *testing.T) {
 	if document.DefaultContext != "" {
 		t.Errorf("apply selected %q without --use", document.DefaultContext)
 	}
-	if !strings.Contains(out, "wso2 context use") {
+	if !strings.Contains(out, "choreo context use") {
 		t.Errorf("the report does not say how to select one:\n%s", out)
 	}
 	local := contextNamed(t, document, "local")
@@ -583,7 +583,7 @@ func TestApplyRefusesMachineSpecificAndUnknownMembers(t *testing.T) {
 
 func TestApplyWithNoInstallTakesACompleteRecordAsWritten(t *testing.T) {
 	shell, _, _ := newShell(t)
-	t.Setenv("WSO2_CONTEXT", "")
+	t.Setenv("CHOREO_CONTEXT", "")
 	complete := `{"contexts": [{"name": "corp", "login": {"issuer": "https://idp.corp.example", "clientId": "cli"},
 	  "products": {"orders": {"url": "https://orders.example", "audience": "orders", "scopes": ["orders:read"]}}}]}`
 	mustRun(t, shell, "context", "apply", "-f", writeFile(t, complete), "--no-install", "--use", "corp")
@@ -652,30 +652,30 @@ func TestRemovedCommandsNameTheirReplacement(t *testing.T) {
 		args []string
 		want string
 	}{
-		"account list":   {[]string{"account", "list"}, "wso2 context show"},
-		"bare account":   {[]string{"account"}, "wso2 context --help"},
-		"account create": {[]string{"account", "create", "demo", "--issuer", thunderURL, "--client-id", "cli"}, "wso2 context create demo --issuer " + thunderURL + " --client-id cli"},
+		"account list":   {[]string{"account", "list"}, "choreo context show"},
+		"bare account":   {[]string{"account"}, "choreo context --help"},
+		"account create": {[]string{"account", "create", "demo", "--issuer", thunderURL, "--client-id", "cli"}, "choreo context create demo --issuer " + thunderURL + " --client-id cli"},
 		"account add-product": {[]string{"account", "add-product", "demo", "orders", "--endpoint", "https://o.example"},
-			"wso2 context product add orders --url https://o.example --context demo"},
-		"account remove-product": {[]string{"account", "remove-product", "demo", "orders"}, "wso2 context product remove orders --context demo"},
-		"account rename":         {[]string{"account", "rename", "demo", "local"}, "wso2 context rename demo local"},
+			"choreo context product add orders --url https://o.example --context demo"},
+		"account remove-product": {[]string{"account", "remove-product", "demo", "orders"}, "choreo context product remove orders --context demo"},
+		"account rename":         {[]string{"account", "rename", "demo", "local"}, "choreo context rename demo local"},
 		"login provider connect": {[]string{"iam", "connect", thunderURL, "--account", "demo"},
-			"wso2 context create demo --login-product iam --url " + thunderURL + " --use"},
+			"choreo context create demo --login-product iam --url " + thunderURL + " --use"},
 		"the retired identity namespace's connect": {[]string{"identity", "connect", thunderURL, "--account", "demo"},
-			"wso2 context create demo --login-product iam --url " + thunderURL + " --use"},
+			"choreo context create demo --login-product iam --url " + thunderURL + " --use"},
 		"product connect": {[]string{"api", "connect", apiURL, "--account", "demo"},
-			"wso2 context product add apim --url " + apiURL + " --context demo"},
+			"choreo context product add apim --url " + apiURL + " --context demo"},
 		"gateway connect": {[]string{"api", "connect", apiGatewayURL, "--gateway", "--account", "demo"},
-			"wso2 context product add apim --url <apim-url> --gateway " + apiGatewayURL + " --replace --context demo"},
+			"choreo context product add apim --url <apim-url> --gateway " + apiGatewayURL + " --replace --context demo"},
 		"connect under the current namespace": {[]string{"apim", "connect", apiURL},
-			"wso2 context product add apim --url " + apiURL},
+			"choreo context product add apim --url " + apiURL},
 		"account create under the retired identity product": {[]string{"account", "create", "demo", "--product", "identity", "--endpoint", thunderURL},
-			"wso2 context create demo --login-product iam --url " + thunderURL},
+			"choreo context create demo --login-product iam --url " + thunderURL},
 		"account add-product of the retired api product": {[]string{"account", "add-product", "demo", "api", "--endpoint", apiURL},
-			"wso2 context product add apim --url " + apiURL + " --context demo"},
+			"choreo context product add apim --url " + apiURL + " --context demo"},
 		"connect under an uninstalled namespace": {[]string{"orders", "connect", "https://o.example"},
-			"wso2 context product add orders --url https://o.example"},
-		"the identity verbs ADR 0015 moved": {[]string{"identity", "list"}, "wso2 context show"},
+			"choreo context product add orders --url https://o.example"},
+		"the identity verbs ADR 0015 moved": {[]string{"identity", "list"}, "choreo context show"},
 	}
 	for name, testCase := range cases {
 		t.Run(name, func(t *testing.T) {
@@ -707,7 +707,7 @@ func TestContextUseSelectsAndWritesNothingElse(t *testing.T) {
 	beforeJSON, _ := json.Marshal(before)
 	afterJSON, _ := json.Marshal(after)
 	if string(beforeJSON) != string(afterJSON) {
-		t.Errorf("wso2 context use changed more than the selection:\nbefore %s\nafter  %s", beforeJSON, afterJSON)
+		t.Errorf("choreo context use changed more than the selection:\nbefore %s\nafter  %s", beforeJSON, afterJSON)
 	}
 }
 
@@ -746,7 +746,7 @@ func TestContextListRendersEveryContextAndMarksTheDefault(t *testing.T) {
 	}
 	header := strings.SplitN(out.String(), "\n", 2)[0]
 	if strings.Contains(header, "ACCOUNT") || strings.Contains(header, "IDENTITY") {
-		t.Errorf("wso2 context list still has an account column: %q", header)
+		t.Errorf("choreo context list still has an account column: %q", header)
 	}
 }
 
@@ -792,7 +792,7 @@ func TestContextCurrentOnAMachineWithNoDocumentSaysSoPlainly(t *testing.T) {
 	if errOut.Len() != 0 {
 		t.Errorf("an unconfigured machine wrote to stderr:\n%s", errOut)
 	}
-	if !strings.Contains(out.String(), "wso2 context") {
+	if !strings.Contains(out.String(), "choreo context") {
 		t.Errorf("the report does not name what to run next:\n%s", out)
 	}
 }
@@ -857,14 +857,14 @@ type failingTransport struct {
 }
 
 func (f failingTransport) RoundTrip(request *http.Request) (*http.Response, error) {
-	f.t.Errorf("a wso2 %s subcommand made a request to %s", f.family, request.URL.Redacted())
+	f.t.Errorf("a choreo %s subcommand made a request to %s", f.family, request.URL.Redacted())
 	return nil, errNoNetwork
 }
 
 var errNoNetwork = errors.New("this test permits no network call")
 
 // TestNoContextSubcommandOpensANetworkConnection is the D8 guard: an issuer
-// typo has to surface at wso2 login, never at wso2 context create, which is
+// typo has to surface at choreo login, never at choreo context create, which is
 // what makes ADR 0011's claim checkable. Installing is the one network use a
 // setup command makes, and every product here is installed already.
 func TestNoContextSubcommandOpensANetworkConnection(t *testing.T) {
@@ -921,7 +921,7 @@ const legacyDocumentJSON = `{
       "name": "legacy",
       "organizationId": "acme",
       "endpoint": "https://api.example",
-      "auth": {"method": "development-credential", "credentialVariable": "WSO2_DEV_CREDENTIAL"}
+      "auth": {"method": "development-credential", "credentialVariable": "CHOREO_DEV_CREDENTIAL"}
     }
   ]
 }
@@ -947,7 +947,7 @@ func TestContextCreateOnAVersionOneDocumentExplainsWhatToDo(t *testing.T) {
 		t.Fatalf("exit code = %d, want the usage class %d; stderr: %s", code, exit.Usage, errOut)
 	}
 	reported := errOut.String()
-	for _, wanted := range []string{contexts.Path(shell.StateRoot), "version 1", "wso2 context list"} {
+	for _, wanted := range []string{contexts.Path(shell.StateRoot), "version 1", "choreo context list"} {
 		if !strings.Contains(reported, wanted) {
 			t.Errorf("the refusal does not mention %q:\n%s", wanted, reported)
 		}
@@ -989,14 +989,14 @@ func TestAWrongArgumentCountIsAUsageRefusal(t *testing.T) {
 			if code := shell.Run(args); code != exit.Usage {
 				t.Fatalf("exit code = %d, want the usage class %d; stderr: %s", code, exit.Usage, errOut)
 			}
-			if !strings.Contains(errOut.String(), "Run `wso2 context") {
+			if !strings.Contains(errOut.String(), "Run `choreo context") {
 				t.Errorf("the refusal names no way back:\n%s", errOut)
 			}
 		})
 	}
 }
 
-// contextShowReport mirrors what wso2 context show --output json publishes.
+// contextShowReport mirrors what choreo context show --output json publishes.
 type contextShowReport struct {
 	Path           string `json:"path"`
 	Written        bool   `json:"written"`
@@ -1057,7 +1057,7 @@ func TestContextShowRendersTheWholeDocumentAndNamesSourcesNeverSecrets(t *testin
 	shell, _, _ := newContextShell(t)
 	localSetup(t, shell)
 	mustRun(t, shell, "context", "create", "ci", "--login-product", "iam", "--url", thunderURL,
-		"--client-id", "ci", "--client-secret-variable", "WSO2_CI_SECRET")
+		"--client-id", "ci", "--client-secret-variable", "CHOREO_CI_SECRET")
 	const canary = "canary-refresh-token-2f8c-do-not-disclose"
 	if err := (session.Store{StateRoot: shell.StateRoot}).Save("local",
 		session.Session{Issuer: thunderURL, RefreshToken: canary}); err != nil {
@@ -1072,19 +1072,19 @@ func TestContextShowRendersTheWholeDocumentAndNamesSourcesNeverSecrets(t *testin
 	for _, context := range report.Contexts {
 		sources[context.Name] = context.CredentialSource
 	}
-	if sources["local"] != "secure store: local" || sources["ci"] != "env: WSO2_CI_SECRET" {
+	if sources["local"] != "secure store: local" || sources["ci"] != "env: CHOREO_CI_SECRET" {
 		t.Errorf("sources = %v", sources)
 	}
 	table := mustRun(t, shell, "context", "show")
 	for _, want := range []string{"Products", "https://localhost:8090/mcp", "api/gateway", apiGatewayURL, "exchange",
-		"secure store: local", "env: WSO2_CI_SECRET"} {
+		"secure store: local", "env: CHOREO_CI_SECRET"} {
 		if !strings.Contains(table, want) {
-			t.Errorf("wso2 context show does not show %q:\n%s", want, table)
+			t.Errorf("choreo context show does not show %q:\n%s", want, table)
 		}
 	}
 	for _, rendered := range []string{table} {
 		if strings.Contains(rendered, canary) {
-			t.Fatal("a stored refresh token reached wso2 context show")
+			t.Fatal("a stored refresh token reached choreo context show")
 		}
 	}
 }
@@ -1104,11 +1104,11 @@ func TestContextShowReportsAnUpgradeAndDrift(t *testing.T) {
 	}
 	out := mustRun(t, shell, "context", "show")
 	if !strings.Contains(out, `records the scopes "legacy"`) || !strings.Contains(out, "--replace --context local") {
-		t.Errorf("wso2 context show does not flag the drift:\n%s", out)
+		t.Errorf("choreo context show does not flag the drift:\n%s", out)
 	}
 	_, doctorOut, _ := run(t, shell, "doctor", "--output", "json")
 	if !strings.Contains(doctorOut, `"check": "defaults"`) || !strings.Contains(doctorOut, `"status": "differs"`) {
-		t.Errorf("wso2 doctor does not flag the drift:\n%s", doctorOut)
+		t.Errorf("choreo doctor does not flag the drift:\n%s", doctorOut)
 	}
 }
 
@@ -1118,21 +1118,21 @@ func TestContextShowKeepsAVersionOneDocumentsCredentialSource(t *testing.T) {
 	if code := shell.Run([]string{"context", "show"}); code != exit.OK {
 		t.Fatalf("exit %d: %s", code, errOut)
 	}
-	if !strings.Contains(out.String(), "WSO2_DEV_CREDENTIAL") {
+	if !strings.Contains(out.String(), "CHOREO_DEV_CREDENTIAL") {
 		t.Errorf("the table drops the version 1 credential variable:\n%s", out)
 	}
 	out.Reset()
 	if code := shell.Run([]string{"--output", "json", "context", "show"}); code != exit.OK {
 		t.Fatalf("exit %d: %s", code, errOut)
 	}
-	if !strings.Contains(out.String(), "WSO2_DEV_CREDENTIAL") {
+	if !strings.Contains(out.String(), "CHOREO_DEV_CREDENTIAL") {
 		t.Errorf("the JSON drops the version 1 credential variable:\n%s", out)
 	}
 }
 
 func TestAnEarlierDocumentIsUpgradedOnceWithANoticeWhenSessionsMove(t *testing.T) {
 	shell, _, _ := newShell(t)
-	t.Setenv("WSO2_CONTEXT", "")
+	t.Setenv("CHOREO_CONTEXT", "")
 	path := contexts.Path(shell.StateRoot)
 	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
 		t.Fatal(err)
@@ -1145,7 +1145,7 @@ func TestAnEarlierDocumentIsUpgradedOnceWithANoticeWhenSessionsMove(t *testing.T
 		t.Fatal(err)
 	}
 	_, _, errOut := run(t, shell, "context", "list")
-	if !strings.Contains(errOut, "schema version 4") || !strings.Contains(errOut, "wso2 login --context beta") {
+	if !strings.Contains(errOut, "schema version 4") || !strings.Contains(errOut, "choreo login --context beta") {
 		t.Errorf("the upgrade was not reported:\n%s", errOut)
 	}
 	_, _, errOut = run(t, shell, "context", "list")

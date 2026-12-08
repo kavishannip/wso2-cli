@@ -33,7 +33,7 @@ func validReceipt() modules.Receipt {
 		SchemaVersion: modules.ReceiptSchemaVersion,
 		Namespace:     "reference",
 		ModuleVersion: "1.2.3",
-		Executable:    "wso2-module-reference",
+		Executable:    "choreo-module-reference",
 		Compatibility: modules.Compatibility{
 			Shell:            ">=0.1.0 <1.0.0",
 			ProtocolVersions: []int{2},

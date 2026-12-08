@@ -81,7 +81,7 @@ const (
 	// identity token. OpenID Connect discloses name, given_name and
 	// family_name only under profile, and email only under email, so a login
 	// that asks for neither learns the subject and nothing a person would
-	// recognize — and wso2 whoami then reports an opaque identifier. Both are
+	// recognize — and choreo whoami then reports an opaque identifier. Both are
 	// standard OpenID scopes every supported deployment answers.
 	scopeProfile = "profile"
 	scopeEmail   = "email"
@@ -169,7 +169,7 @@ const scopeDeviceSSO = "device_sso"
 
 // openedLine is the line printed when the opener reported success, above the
 // fallback line carrying the authorization URL. A login that is for a
-// product names it, since one wso2 login authorizes several.
+// product names it, since one choreo login authorizes several.
 func (l Login) openedLine() string {
 	if l.Label == "" {
 		return "Opened the browser to log in."
@@ -206,7 +206,7 @@ func (l Login) reopenedLine() string {
 
 // prompt is the line printed above the authorization URL, when the browser
 // could not be opened. A login that is
-// for a product says which one and where, since one wso2 login prints one
+// for a product says which one and where, since one choreo login prints one
 // URL per product and the URLs alone do not say which is which.
 func (l Login) prompt() string {
 	if l.Label == "" {
@@ -330,13 +330,13 @@ func (l Login) Run(ctx context.Context) (Result, error) {
 	token, err := config.Exchange(ctx, code, exchangeOptions...)
 	if err != nil {
 		return Result{}, notCompleted("the identity provider refused to exchange this login for a session",
-			"Retry wso2 login. If it keeps failing, confirm the client identifier and the registered "+
+			"Retry choreo login. If it keeps failing, confirm the client identifier and the registered "+
 				"callback URLs of the OAuth application.")
 	}
 	rawIDToken, _ := token.Extra("id_token").(string)
 	if rawIDToken == "" {
 		return Result{}, notCompleted("the identity provider returned no identity token for this login",
-			"Grant the OAuth application the openid scope, then retry wso2 login.")
+			"Grant the OAuth application the openid scope, then retry choreo login.")
 	}
 	idToken, err := provider.Verifier(&oidc.Config{ClientID: l.ClientID}).Verify(ctx, rawIDToken)
 	if err != nil {
@@ -346,7 +346,7 @@ func (l Login) Run(ctx context.Context) (Result, error) {
 	// replayed from another one.
 	if subtle.ConstantTimeCompare([]byte(idToken.Nonce), []byte(nonce)) != 1 {
 		return Result{}, notCompleted("the identity token this login returned belongs to another request",
-			"Retry wso2 login from a single terminal and complete only the sign-in it opens.")
+			"Retry choreo login from a single terminal and complete only the sign-in it opens.")
 	}
 	var claims struct {
 		Email      string `json:"email"`
@@ -421,7 +421,7 @@ func (l Login) authorize(ctx context.Context, tab *Tab, config oauth2.Config, pa
 	if progress != "" {
 		if _, err := io.WriteString(l.out(), progress+"\n"); err != nil {
 			return authorization{}, notCompleted("the shell could not print the progress this login needs",
-				"Run wso2 login with standard output attached to your terminal.")
+				"Run choreo login with standard output attached to your terminal.")
 		}
 	}
 	if page != nil {
@@ -442,7 +442,7 @@ func (l Login) authorize(ctx context.Context, tab *Tab, config oauth2.Config, pa
 // The URL is printed whether or not the opener reports success. An opener
 // only reports whether it could be started: over SSH or on a headless
 // machine xdg-open, open or $BROWSER exits cleanly and shows nothing, and
-// WSO2_NO_BROWSER skips it outright. A login whose URL went unprinted there
+// CHOREO_NO_BROWSER skips it outright. A login whose URL went unprinted there
 // is a login nobody can complete. A browser that did open gets the URL as
 // a subtle fallback line; one that could not be opened gets it as the
 // instruction.
@@ -456,7 +456,7 @@ func (l Login) open(authURL string) error {
 	}
 	if _, err := io.WriteString(l.out(), printed); err != nil {
 		return notCompleted("the shell could not print the authorization URL this login needs",
-			"Run wso2 login with standard output attached to your terminal.")
+			"Run choreo login with standard output attached to your terminal.")
 	}
 	return nil
 }
@@ -608,14 +608,14 @@ func targetRejected(resource string) TargetRejected {
 			"the identity provider binds every login to a resource server (invalid_target), and this "+
 				"login named none, because the context records no product its login binds to").
 			WithRecovery("Record the login provider's own product on the context, so the login names " +
-				"its resource server, then retry wso2 login.")}
+				"its resource server, then retry choreo login.")}
 	}
 	return TargetRejected{Resource: resource, problem: problem.New(problem.CategoryAuthPolicy,
 		"auth.product_not_configured",
 		fmt.Sprintf("the identity provider does not recognize the resource server %q this login names "+
 			"(invalid_target)", resource)).
 		WithRecovery(fmt.Sprintf("Register %q as a resource server identifier at the identity provider, "+
-			"or record the product with the audience the deployment registered, then retry wso2 login.",
+			"or record the product with the audience the deployment registered, then retry choreo login.",
 			resource))}
 }
 
@@ -639,7 +639,7 @@ func identityNotVerified(err error) problem.Problem {
 	switch reason := err.Error(); {
 	case errors.As(err, &expired):
 		return notCompleted("the identity token this login returned had already expired",
-			"Check that this machine's clock is correct, then retry wso2 login.")
+			"Check that this machine's clock is correct, then retry choreo login.")
 	case strings.Contains(reason, "fetching keys"):
 		return notCompleted("the shell could not read the signing keys the identity provider publishes",
 			"Confirm this machine can reach the issuer's JWKS endpoint. If it is reachable, the "+
@@ -658,11 +658,11 @@ func identityNotVerified(err error) problem.Problem {
 				"its URL, in the selected context name the deployment that signed you in.")
 	case strings.Contains(reason, "failed to verify signature"):
 		return notCompleted("the identity token this login returned was not signed by the identity provider's keys",
-			"Retry wso2 login. If it keeps failing, confirm the issuer in the selected context is the "+
+			"Retry choreo login. If it keeps failing, confirm the issuer in the selected context is the "+
 				"deployment that signed you in.")
 	default:
 		return notCompleted("the identity token this login returned did not verify",
-			"Retry wso2 login. The shell does not accept a sign-in it cannot verify against the issuer's keys.")
+			"Retry choreo login. The shell does not accept a sign-in it cannot verify against the issuer's keys.")
 	}
 }
 

@@ -121,7 +121,7 @@ func TestWhoamiNeverReportsTheAccessMaterialItself(t *testing.T) {
 	}
 }
 
-// mustJSON runs "wso2 example whoami --output json" and fails on diagnostics.
+// mustJSON runs "choreo example whoami --output json" and fails on diagnostics.
 func mustJSON(t *testing.T, shell, stateRoot string) string {
 	t.Helper()
 	stdout, stderr := runShell(t, shell, stateRoot, "example", "whoami", "--output", "json")

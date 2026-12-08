@@ -145,8 +145,8 @@ func TestAMissingGatewaySessionThatCannotBeEstablishedNamesTheProductsLogin(t *t
 			if !strings.Contains(denial.Problem.Message, contexts.GatewayKey(gatewayNamespace)) {
 				t.Errorf("the refusal %q does not name the gateway record", denial.Problem.Message)
 			}
-			if !strings.Contains(denial.Reported().Recovery, "wso2 login --only "+gatewayNamespace+" ") &&
-				!strings.Contains(denial.Reported().Recovery, "wso2 login --only "+gatewayNamespace+".") {
+			if !strings.Contains(denial.Reported().Recovery, "choreo login --only "+gatewayNamespace+" ") &&
+				!strings.Contains(denial.Reported().Recovery, "choreo login --only "+gatewayNamespace+".") {
 				t.Errorf("the recovery %q does not name the product's login", denial.Reported().Recovery)
 			}
 			if hook != nil && !strings.Contains(denial.Reported().Recovery, "--no-input") {
@@ -184,7 +184,7 @@ func TestAGatewayTheIdentityDoesNotRecordNamesTheConnectToRun(t *testing.T) {
 	_, err := broker.Acquire(gatewayRequest())
 	var denial auth.Denial
 	if !errors.As(err, &denial) || denial.Problem.Code != "auth.product_not_configured" ||
-		!strings.Contains(denial.Problem.Recovery, "wso2 context product add "+gatewayNamespace+" --url <url> --gateway <gateway-url>") {
+		!strings.Contains(denial.Problem.Recovery, "choreo context product add "+gatewayNamespace+" --url <url> --gateway <gateway-url>") {
 		t.Fatalf("got %v, want auth.product_not_configured naming the product add", err)
 	}
 }
@@ -209,7 +209,7 @@ func TestAMachineIdentityMintsTheGatewayInlineFromItsOwnClient(t *testing.T) {
 	// The management record carries the product's own credential; the
 	// gateway is minted from the identity's machine client regardless.
 	product := broker.Selection.Identity.Products[gatewayNamespace]
-	product.ClientSecretVariable = "WSO2_ZAPIM_CLIENT_SECRET"
+	product.ClientSecretVariable = "CHOREO_ZAPIM_CLIENT_SECRET"
 	broker.Selection.Identity.Products[gatewayNamespace] = product
 	broker.StateRoot = t.TempDir()
 	broker.Now = nil

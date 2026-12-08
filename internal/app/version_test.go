@@ -38,7 +38,7 @@ func TestVersionReportsShellProtocolAndPlatformWithoutAnyInstalledModule(t *test
 
 	stdout := out.String()
 	for _, want := range []string{
-		"WSO2 CLI",
+		"Choreo CLI",
 		"v" + version.Shell(),
 		"Protocol",
 		version.ProtocolDisplay(),

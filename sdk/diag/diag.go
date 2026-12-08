@@ -39,11 +39,11 @@ import (
 // EnvVar turns diagnostics on for the shell and for every module it launches.
 // The shell sets it for a module whenever its own diagnostics are on, whether
 // --verbose or the variable asked.
-const EnvVar = "WSO2_DEBUG"
+const EnvVar = "CHOREO_DEBUG"
 
 // Requested reports whether a value of EnvVar asks for diagnostics: anything
 // but empty, 0 or false. The two spellings of "no" are honoured because a
-// variable exported as WSO2_DEBUG=0 to switch it off reads as off to anyone
+// variable exported as CHOREO_DEBUG=0 to switch it off reads as off to anyone
 // who sees it.
 func Requested(value string) bool {
 	switch strings.ToLower(strings.TrimSpace(value)) {

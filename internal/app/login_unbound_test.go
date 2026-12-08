@@ -60,13 +60,13 @@ func TestACreatingLoginAnIssuerRefusesForNoResourceNamesTheProvidersConnect(t *t
 	}
 	for _, expected := range []string{
 		"auth.product_not_configured", "invalid_target",
-		"wso2 context create local --login-product iam --url " + issuer.URL + " --use", "wso2 login",
+		"choreo context create local --login-product iam --url " + issuer.URL + " --use", "choreo login",
 	} {
 		if !strings.Contains(errOut.String(), expected) {
 			t.Errorf("stderr is missing %q:\n%s", expected, errOut)
 		}
 	}
-	if strings.Contains(errOut.String(), "Retry wso2 login") {
+	if strings.Contains(errOut.String(), "Retry choreo login") {
 		t.Errorf("the refusal still offers a retry that cannot succeed:\n%s", errOut)
 	}
 	document, err := contexts.Load(shell.StateRoot)

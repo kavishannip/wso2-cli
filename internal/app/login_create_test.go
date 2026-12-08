@@ -138,8 +138,8 @@ func TestASelfHostedLoginNamesIdentityAddProduct(t *testing.T) {
 		"--client-id", "wso2-cli", "--context", "customer"}); code != exit.OK {
 		t.Fatalf("login failed: exit %d, stderr %s", code, errOut)
 	}
-	if !strings.Contains(out.String(), "wso2 context product add <product> --url <url> --context customer") {
-		t.Errorf("the report does not name wso2 context product add:\n%s", out)
+	if !strings.Contains(out.String(), "choreo context product add <product> --url <url> --context customer") {
+		t.Errorf("the report does not name choreo context product add:\n%s", out)
 	}
 }
 
@@ -215,7 +215,7 @@ func TestLoginIsRefusedWhenAnIdentityOfThatNameDiffers(t *testing.T) {
 
 func TestOmittingTheClientIdUnderNoInputIsATypedProblem(t *testing.T) {
 	shell, out, errOut := newLoginShell(t)
-	t.Setenv("WSO2_NO_INPUT", "1")
+	t.Setenv("CHOREO_NO_INPUT", "1")
 
 	code := shell.Run([]string{"login", "--url", "https://idp.customer.example"})
 	if code != exit.Usage {
@@ -235,7 +235,7 @@ func TestOmittingTheClientIdUnderNoInputIsATypedProblem(t *testing.T) {
 
 // TestOmittingTheClientIdWithoutNoInputRefusesOnStandardInput pins the
 // behaviour internal/output.StdinIsTerminal replaced stdinIsTerminal with:
-// neither --no-input nor WSO2_NO_INPUT is set here, so resolveClientID falls
+// neither --no-input nor CHOREO_NO_INPUT is set here, so resolveClientID falls
 // through to asking whether standard input is a terminal.
 //
 // `go test` connects the test binary's standard input to /dev/null, which
@@ -349,7 +349,7 @@ func TestAFrozenDocumentIsRefusedBeforeTheBrowserOpens(t *testing.T) {
 			Endpoint:       "https://reference.example.test",
 			Auth: fixture.LegacyAuth{
 				Method:             contexts.MethodDevelopmentCredential,
-				CredentialVariable: "WSO2_DEV_CREDENTIAL",
+				CredentialVariable: "CHOREO_DEV_CREDENTIAL",
 			},
 		}},
 	}); err != nil {
@@ -430,8 +430,8 @@ func TestTheUnselectedContextRefusalNamesTheCommandsThatFixIt(t *testing.T) {
 		command string
 		names   []string
 	}{
-		{"login", []string{"wso2 context use", "wso2 login --url"}},
-		{"logout", []string{"wso2 context use", "wso2 context list"}},
+		{"login", []string{"choreo context use", "choreo login --url"}},
+		{"logout", []string{"choreo context use", "choreo context list"}},
 	} {
 		t.Run(testCase.command, func(t *testing.T) {
 			shell, _, errOut := newLoginShell(t)

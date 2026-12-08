@@ -36,7 +36,7 @@ import (
 // Standard output carries protocol frames and standard error carries the
 // module's diagnostics, so a declaration written to either could be corrupted by
 // an unrelated write the module was always entitled to make.
-const CommandTreeEnv = "WSO2_MODULE_COMMAND_TREE"
+const CommandTreeEnv = "CHOREO_MODULE_COMMAND_TREE"
 
 // Declaration is what a module reports about itself when asked.
 //

@@ -18,12 +18,12 @@ package contexts
 
 import "maps"
 
-// PlatformKey is the key a WSO2 Cloud context's platform access is held
+// PlatformKey is the key a Choreo Cloud context's platform access is held
 // under, as a product would be. No module may take it as its namespace, so
 // the session it names can never be a product's.
 const PlatformKey = "cloud"
 
-// PlatformAudience is the resource server WSO2 Cloud's platform service is
+// PlatformAudience is the resource server Choreo Cloud's platform service is
 // authorized under.
 const PlatformAudience = "urn:wso2:cloud"
 
@@ -32,8 +32,8 @@ const PlatformAudience = "urn:wso2:cloud"
 // token, and the platform service refuses the call.
 var PlatformScopes = []string{"cloud:project:create", "cloud:project:delete", "cloud:project:read"}
 
-// HasPlatform reports whether the account reaches WSO2 Cloud's platform
-// service: a WSO2 Cloud context that signs in interactively.
+// HasPlatform reports whether the account reaches Choreo Cloud's platform
+// service: a Choreo Cloud context that signs in interactively.
 func (i Account) HasPlatform() bool {
 	return i.Type == TypeCloud && i.Auth.Provider == ProviderThunder &&
 		(i.Auth.Kind == KindOAuthBrowser || i.Auth.Kind == KindOAuthDevice)

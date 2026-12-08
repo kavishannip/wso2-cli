@@ -31,8 +31,8 @@ import (
 	"github.com/wso2/wso2-cli/sdk/problem"
 )
 
-// This file is the context setup wizard (#189): the questions wso2 context
-// create, wso2 context product add and a creating wso2 login ask when their
+// This file is the context setup wizard (#189): the questions choreo context
+// create, choreo context product add and a creating choreo login ask when their
 // flags leave the setup open and a prompt is allowed.
 //
 // The wizard only gathers answers. Every answer is put into the flags the
@@ -89,11 +89,11 @@ func (s Shell) wizardProducts() ([]string, descriptorLookup) {
 	return described, lookup
 }
 
-// askContextCreate asks for everything wso2 context create needs that its
+// askContextCreate asks for everything choreo context create needs that its
 // flags did not give. name is the name argument, empty when none was given.
 // offerMore is false when the command's result is JSON: a JSON caller gets
 // exactly one result, so the wizard offers no products and no login after.
-// offerLogin is false when the caller logs in anyway, as wso2 login does.
+// offerLogin is false when the caller logs in anyway, as choreo login does.
 func (s Shell) askContextCreate(document contexts.Document, name string, flags contextCreateFlags,
 	offerMore, offerLogin bool) (contextAnswers, error) {
 	answers := contextAnswers{name: name, flags: flags}
@@ -146,7 +146,7 @@ func (s Shell) askContextCreate(document contexts.Document, name string, flags c
 }
 
 // askLogin fills in the login a new context signs in with. The wizard sets up
-// a self-hosted Thunder context, the one provider beside WSO2 Cloud, whose
+// a self-hosted Thunder context, the one provider beside Choreo Cloud, whose
 // login needs no questions; Asgardeo and Identity Server contexts are created
 // with their flags. It returns the login product's descriptor.
 func (s Shell) askLogin(flags *contextCreateFlags, installed []string,
@@ -225,7 +225,7 @@ func (s Shell) askSignIn(flags *contextCreateFlags, descriptor *modules.ProductD
 		flags.clientSecretVariable, err = s.ask("Environment variable holding the client secret", "",
 			func(answer string) error {
 				if !contexts.ValidVariable(answer) {
-					return wizard.Hint("Enter the variable's name, such as WSO2_CLIENT_SECRET, not the secret.")
+					return wizard.Hint("Enter the variable's name, such as CHOREO_CLIENT_SECRET, not the secret.")
 				}
 				return nil
 			})
@@ -379,7 +379,7 @@ func noAnswer(what string) problem.Problem {
 // notCreated is a wizard the person declined at its summary.
 func notCreated() problem.Problem {
 	return problem.New(problem.CategoryUsage, "shell.cancelled", "the context was not created").
-		WithRecovery("Nothing was written. Run wso2 context create again to start over.")
+		WithRecovery("Nothing was written. Run choreo context create again to start over.")
 }
 
 // summarize prints what the wizard is about to create, on standard error
@@ -419,7 +419,7 @@ func (s Shell) summarize(answers contextAnswers) error {
 	return err
 }
 
-// contextCreateWizard runs the create wizard for wso2 context create, then
+// contextCreateWizard runs the create wizard for choreo context create, then
 // logs in when the person asked to.
 func (s Shell) contextCreateWizard(command *cobra.Command, name string, flags contextCreateFlags) error {
 	mode, err := s.shellOutputMode(command)
@@ -481,14 +481,14 @@ func (s Shell) setUpContext(command *cobra.Command, name string, flags contextCr
 }
 
 // askProductAdd asks which product to add, and where it runs, for a
-// wso2 context product add that named neither.
+// choreo context product add that named neither.
 func (s Shell) askProductAdd(namespace string, recorded map[string]contexts.Product) (productAnswer, error) {
 	installed, lookup := s.wizardProducts()
 	if namespace == "" {
 		installed = reachable(installed, lookup, recorded)
 		if len(installed) == 0 {
 			return productAnswer{}, problem.New(problem.CategoryUsage, "shell.missing_argument",
-				"no installed product is left to add, so wso2 context product add needs one named").
+				"no installed product is left to add, so choreo context product add needs one named").
 				WithRecovery(contextProductAddUsage)
 		}
 		options := make([]wizard.Option, len(installed))
@@ -547,7 +547,7 @@ func (s Shell) contextProductAddWizard(command *cobra.Command, namespace string,
 	}
 	if !write {
 		return problem.New(problem.CategoryUsage, "shell.cancelled", "the product was not added").
-			WithRecovery("Nothing was written. Run wso2 context product add again to start over.")
+			WithRecovery("Nothing was written. Run choreo context product add again to start over.")
 	}
 	target, err := s.productTarget(command, flags)
 	if err != nil {
@@ -565,7 +565,7 @@ func (s Shell) recordedProducts(command *cobra.Command, flags contextProductFlag
 	return target.Products, err
 }
 
-// targetsWSO2Cloud reports whether a product subcommand acts on a WSO2 Cloud
+// targetsWSO2Cloud reports whether a product subcommand acts on a Choreo Cloud
 // context. A context it cannot find is not one; the command refuses it later.
 func (s Shell) targetsWSO2Cloud(command *cobra.Command, flags contextProductFlags) bool {
 	target, err := s.productTarget(command, flags)

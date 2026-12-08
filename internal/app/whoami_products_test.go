@@ -30,7 +30,7 @@ import (
 func TestWhoamiReportsEveryProductSession(t *testing.T) {
 	keyring.MockInit()
 	shell, out, errOut := newShell(t)
-	t.Setenv("WSO2_CONTEXT", "")
+	t.Setenv("CHOREO_CONTEXT", "")
 	installLogin(t, shell, thunderDoc("https://login.example", "https://apim.example"))
 	store := session.Store{StateRoot: shell.StateRoot}
 	if err := store.Save(credentialRef, session.Session{Issuer: "https://login.example", RefreshToken: "rt", Subject: "user-1"}); err != nil {
@@ -59,12 +59,12 @@ func TestWhoamiReportsEveryProductSession(t *testing.T) {
 func TestWhoamiReportsAClientCredentialsIdentityAsInline(t *testing.T) {
 	keyring.MockInit()
 	shell, out, errOut := newShell(t)
-	t.Setenv("WSO2_CONTEXT", "")
+	t.Setenv("CHOREO_CONTEXT", "")
 	installLogin(t, shell, identityDoc(contexts.KindClientCredentials)("https://login.example"))
 	if code := shell.Run([]string{"whoami"}); code != exit.OK {
 		t.Fatalf("exit %d: %s", code, errOut)
 	}
-	if !strings.Contains(out.String(), "no login needed") || strings.Contains(out.String(), "wso2 login") {
+	if !strings.Contains(out.String(), "no login needed") || strings.Contains(out.String(), "choreo login") {
 		t.Fatalf("a client-credentials account was told to log in:\n%s", out)
 	}
 }
@@ -75,7 +75,7 @@ func TestWhoamiReportsAnExchangedProductAsServedByTheLoginSession(t *testing.T) 
 	// a login that establishes nothing. The login session is what serves it.
 	keyring.MockInit()
 	shell, out, errOut := newShell(t)
-	t.Setenv("WSO2_CONTEXT", "")
+	t.Setenv("CHOREO_CONTEXT", "")
 	document := thunderDoc("https://login.example", "https://apim.example")
 	document.Contexts[0].Products["apip"] = contexts.Product{
 		Endpoint: "https://apip.example", Audience: "http://apip.example",

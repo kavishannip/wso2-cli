@@ -14,8 +14,8 @@
 // specific language governing permissions and limitations
 // under the License.
 
-// Package platform calls the WSO2 Cloud Integration Platform API, the
-// ipaas-service that the Integration Platform console reads.
+// Package platform calls Choreo Integration API, the
+// ipaas-service that the Integration console reads.
 package platform
 
 import (
@@ -37,7 +37,7 @@ const responseLimit = 8 << 20
 // requestTimeout bounds one call.
 const requestTimeout = 30 * time.Second
 
-// Client calls one Integration Platform API.
+// Client calls one Integration API.
 type Client struct {
 	// Endpoint is the API's base URL as the context records it, including the
 	// path the API is served under.

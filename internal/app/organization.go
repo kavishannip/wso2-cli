@@ -83,7 +83,7 @@ func (s Shell) revokeUnused(access contexts.ProductAccess, result oauthflow.Resu
 		RefreshToken: result.Token.RefreshToken}.Run(ctx)
 }
 
-// cloudOrganization is the ThunderID organization unit a WSO2 Cloud context
+// cloudOrganization is the ThunderID organization unit a Choreo Cloud context
 // signs in to, by id, or empty when it leaves the choice to the browser.
 func cloudOrganization(c contexts.Context) string {
 	if !c.WSO2Cloud() {
@@ -113,7 +113,7 @@ func (s Shell) checkConfirmedIn(c contexts.Context, result oauthflow.Result) err
 	return problem.New(problem.CategoryAuthPolicy, "auth.organization_unconfirmed",
 		fmt.Sprintf("the organization %s could not be confirmed: the sign-in service did not say which "+
 			"organization this sign-in is in", want)).
-		WithRecovery(s.chooseOrganizationRecovery(c.Name, want) + " Or run wso2 context edit and set kind: " +
+		WithRecovery(s.chooseOrganizationRecovery(c.Name, want) + " Or run choreo context edit and set kind: " +
 			"oauth-browser in the login of the context; a browser sign-in is sent to the organization itself.")
 }
 
@@ -122,13 +122,13 @@ func (s Shell) checkConfirmedIn(c contexts.Context, result oauthflow.Result) err
 // full sign-in, so the browser's sign-on on that device is ended first.
 func (s Shell) chooseOrganizationRecovery(name, organization string) string {
 	again := s.contextArgument(name)
-	return fmt.Sprintf("Run wso2 logout%s, open the sign-out URL it prints on the device you signed in with, "+
-		"then run wso2 login%s and on the sign-in page choose the organization whose id is %s.",
+	return fmt.Sprintf("Run choreo logout%s, open the sign-out URL it prints on the device you signed in with, "+
+		"then run choreo login%s and on the sign-in page choose the organization whose id is %s.",
 		again, again, organization)
 }
 
 // checkIssuedIn refuses a session issued in another organization than the
-// one a WSO2 Cloud context names, before it is stored: commands would
+// one a Choreo Cloud context names, before it is stored: commands would
 // otherwise act in an organization nobody chose. A token naming none is let
 // through, since nothing in it says otherwise.
 func checkIssuedIn(c contexts.Context, result oauthflow.Result) error {
@@ -144,6 +144,6 @@ func checkIssuedIn(c contexts.Context, result oauthflow.Result) error {
 	return problem.New(problem.CategoryAuthPolicy, "auth.organization_mismatch",
 		fmt.Sprintf("the identity provider issued this login in the %q organization, not in %q, which "+
 			"the %q context names", got.Label(), want, c.Name)).
-		WithRecovery("Run wso2 org use <organization-id> with an organization this user belongs " +
-			"to, or wso2 org use with no argument to choose one " + where + ".")
+		WithRecovery("Run choreo org use <organization-id> with an organization this user belongs " +
+			"to, or choreo org use with no argument to choose one " + where + ".")
 }

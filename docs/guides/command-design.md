@@ -4,14 +4,14 @@ Use this guide when adding or reviewing a shell command or a product module's
 command tree. It applies to new commands. Existing command names stay stable
 unless a separate migration changes them.
 
-The release executable is `ws`. Most repository documentation writes `wso2`
-because the name is selected at build time. Substitute the name of the binary
-you are running; the command structure is the same.
+The release executable is `choreo`. The name is selected at build time, so
+substitute the name of the binary you are running if it differs; the command
+structure is the same.
 
 ## Command shape
 
 ```text
-ws <product-namespace> [<resource>] <action> [<arguments>] [flags]
+choreo <product-namespace> [<resource>] <action> [<arguments>] [flags]
 ```
 
 - The shell owns shared commands such as `context`, `login`, `org`, and
@@ -23,7 +23,7 @@ ws <product-namespace> [<resource>] <action> [<arguments>] [flags]
   under one noun. Put the action at the end of the command path. Omit the
   resource group when the namespace already names the primary resource, or
   when the action applies to the product as a whole, such as
-  `ws <namespace> status`.
+  `choreo <namespace> status`.
 - Add another noun level only when it identifies a real child resource. A
   command path should describe the target without repeating the product name
   unnecessarily.
@@ -32,24 +32,24 @@ The `apim` module follows this shape. A resource group holds its actions, and
 a child resource gets its own noun level under its parent:
 
 ```text
-ws apim api list
-ws apim api create --file <file> --project <project>
-ws apim api deploy <api> --gateway-id <gateway>
-ws apim api delete <api>
-ws apim gateway api list
-ws apim gateway token create <gateway>
+choreo apim api list
+choreo apim api create --file <file> --project <project>
+choreo apim api deploy <api> --gateway-id <gateway>
+choreo apim api delete <api>
+choreo apim gateway api list
+choreo apim gateway token create <gateway>
 ```
 
-`ws product install apim` is a shell command because it installs the product
-module; `ws apim ...` contains that module's product operations.
+`choreo product install apim` is a shell command because it installs the product
+module; `choreo apim ...` contains that module's product operations.
 
 A short namespace such as `am` does not name a resource by itself, so the
 resource it manages still gets a group, beside the other resources:
 
 ```text
-ws am agent list
-ws am agent show <agent>
-ws am project list
+choreo am agent list
+choreo am agent show <agent>
+choreo am project list
 ```
 
 These are naming examples, not commands currently supplied by an `am` module.
@@ -65,19 +65,19 @@ surface) is the decision behind most of them, and the domain glossary in
 
 | Do | Don't |
 | --- | --- |
-| `ws apim api list` | `ws apim list-apis` |
-| `ws iam resource-server create <name>` | `ws iam create resource-server <name>` |
-| `ws apim gateway token create <gateway>` | `ws apim create-gateway-token <gateway>` |
+| `choreo apim api list` | `choreo apim list-apis` |
+| `choreo iam resource-server create <name>` | `choreo iam create resource-server <name>` |
+| `choreo apim gateway token create <gateway>` | `choreo apim create-gateway-token <gateway>` |
 
 A child resource gets its own noun level under its parent. Skip the resource
-noun only when the action applies to the whole product: `ws apim status`.
+noun only when the action applies to the whole product: `choreo apim status`.
 
 ### 2. Singular nouns, always
 
 | Do | Don't |
 | --- | --- |
-| `ws apim api list` | `ws apim apis list` |
-| `ws iam user delete <user>` | `ws iam users delete <user>` |
+| `choreo apim api list` | `choreo apim apis list` |
+| `choreo iam user delete <user>` | `choreo iam users delete <user>` |
 
 The group stays singular for every action, including `list`. This matches
 the shell's own `context`, `product`, and `org` families, so one rule covers
@@ -102,8 +102,8 @@ operation in one command family.
 
 | Do | Don't |
 | --- | --- |
-| `ws am agent list` | `ws am am-agent list` |
-| `ws intg component deploy` | `ws intg intg-component deploy` |
+| `choreo am agent list` | `choreo am am-agent list` |
+| `choreo intg component deploy` | `choreo intg intg-component deploy` |
 
 ### 5. Flags: lowercase, hyphenated, the same name everywhere
 
@@ -124,10 +124,10 @@ product command line and never forwards them.
 
 | Do | Don't |
 | --- | --- |
-| `--client-secret-variable WSO2_CLIENT_SECRET` | `--client-secret s3cr3t` |
-| `export WSO2_APIM_ADMIN_PASSWORD=...`, then name the variable | `--password ...` |
+| `--client-secret-variable CHOREO_CLIENT_SECRET` | `--client-secret s3cr3t` |
+| `export CHOREO_APIM_ADMIN_PASSWORD=...`, then name the variable | `--password ...` |
 
-A module sees only the `WSO2_<NAMESPACE>_*` variables of its own namespace,
+A module sees only the `CHOREO_<NAMESPACE>_*` variables of its own namespace,
 so a secret a command needs reaches it by variable name. A token a command
 returns on purpose, such as `apim api get-token` or `apim gateway register`,
 is shown once, with a note on standard error, and is written nowhere.
@@ -136,14 +136,14 @@ is shown once, with a note on standard error, and is written nowhere.
 
 A destructive command asks at a terminal, naming what is about to go.
 `--yes` answers the question in advance. Under `--no-input`,
-`WSO2_NO_INPUT`, or a standard input that is not a terminal, it is refused
+`CHOREO_NO_INPUT`, or a standard input that is not a terminal, it is refused
 with `shell.non_interactive`, exit class 64, and a recovery naming the same
 command with `--yes`. The shell's own `product remove` works this way.
 
 ```text
-ws apim api delete <api>               # at a terminal: asks, then deletes
-ws apim api delete <api> --yes         # deletes without asking
-ws apim api delete <api> --no-input    # refused; the recovery names --yes
+choreo apim api delete <api>               # at a terminal: asks, then deletes
+choreo apim api delete <api> --yes         # deletes without asking
+choreo apim api delete <api> --no-input    # refused; the recovery names --yes
 ```
 
 Use `--yes`, not `--force`: force usually means skipping safety checks,
@@ -158,14 +158,14 @@ anything. A module never writes to standard output: that stream carries
 protocol frames.
 
 ```text
-ws apim api list -o json | jq '.[] | select(.status == "DEPLOYED") | .id'
+choreo apim api list -o json | jq '.[] | select(.status == "DEPLOYED") | .id'
 ```
 
 ### 9. Errors are typed, with the recovery in the message
 
 | Do | Don't |
 | --- | --- |
-| `apim.not_deployed`: "API x is not deployed. Run ws apim api deploy <api> --gateway-id <gateway>." | `Error: 404` |
+| `apim.not_deployed`: "API x is not deployed. Run choreo apim api deploy <api> --gateway-id <gateway>." | `Error: 404` |
 | `apim.not_authorized` on a 403, so an administrator fixes permissions | A retry hint on a permission failure |
 
 Codes are `<namespace>.<snake_case>`, stay stable across releases, and the
@@ -186,12 +186,12 @@ no login and no network call. The details are under
 
 ## Help behavior
 
-- `ws help` and `ws --help` show shell commands and known product namespaces.
+- `choreo help` and `choreo --help` show shell commands and known product namespaces.
   The root page distinguishes installed products from those available to
   install. It works offline and does not require a context or login.
-- `ws help <namespace>` and `ws <namespace> --help` show the installed
-  product's command groups and actions. `ws help <namespace> <command>` and
-  `ws <namespace> <command> --help` show help for that command. Product help
+- `choreo help <namespace>` and `choreo <namespace> --help` show the installed
+  product's command groups and actions. `choreo help <namespace> <command>` and
+  `choreo <namespace> <command> --help` show help for that command. Product help
   comes from the command tree recorded at installation and must work without
   launching the module or contacting the product.
 - A group named without an action should show its available actions and exit
@@ -215,15 +215,15 @@ level answers one question and names the command to run next.
 
 | Page | Shows |
 | --- | --- |
-| Root, `ws help` | Shell commands grouped as core and other; product namespaces, with products published but not installed marked as such; shell flags; a start-here block of three commands in order: `ws login`, `ws product install <namespace>`, `ws <namespace> status`. |
-| Product, `ws apim --help` | The command groups, one example per group, the shell flags, and a next line computed from state: not logged in names `ws login`; no project names `ws apim project create`. The module's `status` command works the state out; reuse it. |
-| Group, `ws apim api` | The actions, and the two most common as full examples with placeholders: `ws apim api list --project <id>`. |
-| Leaf, `ws apim api create --help` | The flags, required ones marked, one runnable example, and for every id a flag takes, the command that lists the ids: `--project <id>; ws apim project list shows the ids`. |
+| Root, `choreo help` | Shell commands grouped as core and other; product namespaces, with products published but not installed marked as such; shell flags; a start-here block of three commands in order: `choreo login`, `choreo product install <namespace>`, `choreo <namespace> status`. |
+| Product, `choreo apim --help` | The command groups, one example per group, the shell flags, and a next line computed from state: not logged in names `choreo login`; no project names `choreo apim project create`. The module's `status` command works the state out; reuse it. |
+| Group, `choreo apim api` | The actions, and the two most common as full examples with placeholders: `choreo apim api list --project <id>`. |
+| Leaf, `choreo apim api create --help` | The flags, required ones marked, one runnable example, and for every id a flag takes, the command that lists the ids: `--project <id>; choreo apim project list shows the ids`. |
 | Refusal | The code, the cause, and a recovery that is a command to paste, never prose about what to do. |
 | Result | The table or JSON, then a next line on standard error for a person and a `next` list in JSON, built from real ids in the result, at most three entries. |
 
-The next command is computed, not fixed. "Run `ws login`" on every page is
-noise; `ws apim api deploy <the-id-just-created> --gateway-id <gateway>`
+The next command is computed, not fixed. "Run `choreo login`" on every page is
+noise; `choreo apim api deploy <the-id-just-created> --gateway-id <gateway>`
 after a create is navigation.
 
 ### Help for agents
@@ -243,7 +243,7 @@ of patience. These rules keep one read enough:
 - Fail an unknown word with a code and the nearest help page. No fuzzy
   correction: an agent learns the real command, and a correction that runs
   could change state.
-- Offer the whole tree in one read: `ws help --output json` renders the
+- Offer the whole tree in one read: `choreo help --output json` renders the
   recorded command tree with descriptions, flags, required markers, and
   result fields, so an agent loads it once instead of walking it with
   `--help`.

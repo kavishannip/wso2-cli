@@ -53,7 +53,7 @@ func TestOriginConfigurationWinsOverTheDefault(t *testing.T) {
 }
 
 // TestOriginEnvVarWinsOverConfiguration is this task's most load-bearing
-// test: WSO2_CLI_CATALOG_ORIGIN exists so the acceptance suite can point the
+// test: CHOREO_CLI_CATALOG_ORIGIN exists so the acceptance suite can point the
 // shell at a local origin and no test ever reaches the real one. If a
 // configured preference could override it, a developer's saved preference
 // would silently redirect that suite. This proves the environment variable
@@ -91,7 +91,7 @@ func TestOriginTrimsATrailingSlashFromEitherSource(t *testing.T) {
 }
 
 // setCatalogOrigin writes the catalog-origin preference through this
-// package's own writer, the way wso2 config set would.
+// package's own writer, the way choreo config set would.
 func setCatalogOrigin(t *testing.T, stateRoot, value string) {
 	t.Helper()
 	err := preferences.Update(stateRoot, func(document preferences.Document) (preferences.Document, error) {

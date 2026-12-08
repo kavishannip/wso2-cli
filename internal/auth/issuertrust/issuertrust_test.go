@@ -88,9 +88,9 @@ func TestProblemNamesTheHostAndTheTwoCommands(t *testing.T) {
 	}
 	for _, want := range []string{
 		"openssl s_client -connect localhost:9443 -showcerts </dev/null 2>/dev/null | awk '/BEGIN CERT/,/END CERT/' > localhost-9443.pem",
-		"export WSO2_CA_FILE=$PWD/localhost-9443.pem",
+		"export CHOREO_CA_FILE=$PWD/localhost-9443.pem",
 		"trust store",
-		"shell that runs wso2",
+		"shell that runs choreo",
 	} {
 		if !strings.Contains(typed.Recovery, want) {
 			t.Errorf("recovery lacks %q:\n%s", want, typed.Recovery)

@@ -106,7 +106,7 @@ type failure struct {
 // FailureDocument writes a failed command's one JSON document: what the
 // command printed before failing, with an error member carrying the problem.
 // A JSON object the command rendered keeps its members and gains error, a
-// report such as wso2 doctor's being the answer even when it fails. Prose is
+// report such as choreo doctor's being the answer even when it fails. Prose is
 // carried as the message. next lists the commands the recovery names, in the
 // shape a result's next has, and recovery says why each one is suggested. See
 // docs/adr/0023-exit-codes-by-cause-and-one-json-document-per-command.md.

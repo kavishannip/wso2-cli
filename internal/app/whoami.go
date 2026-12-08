@@ -30,10 +30,10 @@ import (
 	"github.com/wso2/wso2-cli/sdk/problem"
 )
 
-// whoamiUsage is the way back from a refused wso2 whoami invocation.
-const whoamiUsage = "Run wso2 whoami [--context <name>] [--output table|json]."
+// whoamiUsage is the way back from a refused choreo whoami invocation.
+const whoamiUsage = "Run choreo whoami [--context <name>] [--output table|json]."
 
-// The session states wso2 whoami reports. They are the whole of what a caller
+// The session states choreo whoami reports. They are the whole of what a caller
 // can distinguish about a stored session without making a network call: none
 // of them require asking the issuer anything.
 const (
@@ -58,7 +58,7 @@ const (
 	// whoamiSessionInline is what a client-credentials account reports for
 	// itself and for every product it accesses: it acquires access with a
 	// grant per command and holds nothing in the secure store, so "none" (a
-	// state that invites "run wso2 login") would misdescribe a healthy
+	// state that invites "run choreo login") would misdescribe a healthy
 	// identity that never logs in at all.
 	whoamiSessionInline = "inline"
 	// whoamiSessionExchanged is what an exchanged product reports. It holds
@@ -70,7 +70,7 @@ const (
 	whoamiSessionExchanged = "exchanged"
 )
 
-// unknownSubject is what wso2 whoami reports for a session predating R6
+// unknownSubject is what choreo whoami reports for a session predating R6
 // (#112), whose Subject field decodes to the empty string. It renders as this
 // word in both table and JSON, never as a blank field:
 // TestWhoamiRendersAPreR6SessionAsUnknownAndNotStated pins both renderings
@@ -78,7 +78,7 @@ const (
 // at all.
 const unknownSubject = "unknown"
 
-// sessionExpiryNotStated is what wso2 whoami reports when a stored session
+// sessionExpiryNotStated is what choreo whoami reports when a stored session
 // carries no SessionExpiresAt: the expected case per R7 (#112), not an error,
 // and not a reason to substitute the access token's own, much shorter, expiry.
 const sessionExpiryNotStated = "not stated by the issuer"
@@ -136,7 +136,7 @@ func (s Shell) whoami(command *cobra.Command) error {
 		contextName = flag.Value.String()
 	}
 	if contextName == "" {
-		contextName = os.Getenv("WSO2_CONTEXT")
+		contextName = os.Getenv("CHOREO_CONTEXT")
 	}
 
 	document, err := contexts.Load(root)
@@ -146,7 +146,7 @@ func (s Shell) whoami(command *cobra.Command) error {
 
 	report := whoamiReport{Session: whoamiSessionNone, Recovery: unconfiguredRecovery}
 	if len(document.Contexts) > 0 && contextName == "" && document.DefaultContext == "" {
-		report.Recovery = "No context is selected. Run wso2 context use <name> to select one."
+		report.Recovery = "No context is selected. Run choreo context use <name> to select one."
 	} else if len(document.Contexts) > 0 {
 		selected, selErr := document.Select(contextName)
 		if selErr != nil {
@@ -165,7 +165,7 @@ func (s Shell) whoami(command *cobra.Command) error {
 			// A client-credentials identity holds no bare session at all —
 			// there is no credential reference to load one under — so it
 			// reports the inline state rather than "none", which would
-			// invite a wso2 login step this identity never takes.
+			// invite a choreo login step this identity never takes.
 			report.Session, report.Recovery = whoamiSessionInline, ""
 		} else {
 			stored, sessionErr := store.Load(selected.Identity.Auth.CredentialRef)
@@ -218,7 +218,7 @@ func (s Shell) whoami(command *cobra.Command) error {
 	if mode == output.ModeJSON || report.Configured {
 		return renderContext(s.Streams.Out, mode, report)
 	}
-	// Reported as a state rather than refused, and worded exactly as wso2
+	// Reported as a state rather than refused, and worded exactly as choreo
 	// context current words it (context.go's contextCurrent): a machine
 	// nobody has configured yet has done nothing wrong, and the two commands
 	// must not invent two sentences for the one fact.
@@ -244,7 +244,7 @@ func sessionServes(stored session.Session, issuer string) bool {
 // foreignSessionRecovery is what whoami advises when the stored session was
 // established against a different issuer than the one the identity names.
 const foreignSessionRecovery = "The stored session was established against a different identity provider " +
-	"than the context now names. Run wso2 login to establish a session against it."
+	"than the context now names. Run choreo login to establish a session against it."
 
 // subjectOrUnknown reports a stored session's subject, or unknownSubject for
 // one written before R6 (#112) added the field.
@@ -269,7 +269,7 @@ func sessionExpiryState(stored session.Session, now time.Time) (state, expiry, r
 	formatted := stored.SessionExpiresAt.UTC().Format(time.RFC3339)
 	if stored.SessionExpiresAt.Before(now) {
 		return whoamiSessionExpired, formatted,
-			"The issuer's disclosed refresh-token lifetime has passed. Run wso2 login to establish a fresh session."
+			"The issuer's disclosed refresh-token lifetime has passed. Run choreo login to establish a fresh session."
 	}
 	return whoamiSessionPresent, formatted, ""
 }
@@ -282,10 +282,10 @@ func sessionRecovery(err error) string {
 	if errors.As(err, &typed) && typed.Recovery != "" {
 		return typed.Recovery
 	}
-	return "Run wso2 login to establish a session for this context."
+	return "Run choreo login to establish a session for this context."
 }
 
-// whoamiReport is what wso2 whoami reports, in either rendering.
+// whoamiReport is what choreo whoami reports, in either rendering.
 type whoamiReport struct {
 	// Configured says whether a context is selected at all, exactly as
 	// contextCurrent's own field does: a caller cannot read the difference
@@ -335,7 +335,7 @@ type whoamiReport struct {
 }
 
 // whoamiProduct is one product's access strategy and session state, as
-// wso2 whoami reports it.
+// choreo whoami reports it.
 type whoamiProduct struct {
 	Namespace string `json:"namespace"`
 	Strategy  string `json:"strategy"`

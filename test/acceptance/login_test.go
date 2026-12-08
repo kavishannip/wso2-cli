@@ -70,7 +70,7 @@ const (
 	loginClientID = "wso2cli"
 	// inlineSecretVariable is the environment variable a client-credentials
 	// identity names as its client secret source.
-	inlineSecretVariable = "WSO2_REFERENCE_CLIENT_SECRET"
+	inlineSecretVariable = "CHOREO_REFERENCE_CLIENT_SECRET"
 	// inlineClientSecret is the canary a CI job would really export. The
 	// deployment checks it, so a command that succeeds could only have read it
 	// from the variable — and no surface the shell writes may contain it.
@@ -168,8 +168,8 @@ func deployLoginInstallation(
 	t.Helper()
 	keyring.MockInit()
 	// A developer's own environment must not decide what these tests prove.
-	t.Setenv("WSO2_CONTEXT", "")
-	t.Setenv("WSO2_NO_INPUT", "")
+	t.Setenv("CHOREO_CONTEXT", "")
+	t.Setenv("CHOREO_NO_INPUT", "")
 	if options.Audience == "" {
 		options.Audience = referenceAudience
 	}
@@ -208,9 +208,9 @@ func deployLoginInstallation(
 // pinning it to what the shell under test actually is keeps it that way.
 func installInProcessReferenceModule(t *testing.T, stateRoot string) {
 	t.Helper()
-	binary := filepath.Join(t.TempDir(), "wso2-module-example"+executableSuffix())
+	binary := filepath.Join(t.TempDir(), "choreo-module-example"+executableSuffix())
 	build(t, filepath.Join(repoRoot(t), "modules", "example"), binary, "",
-		"./cmd/wso2-module-example")
+		"./cmd/choreo-module-example")
 	if _, err := modulefixture.Install(state.ModuleStore(stateRoot), modulefixture.Module{
 		Namespace:  "example",
 		Version:    version.Shell(),
@@ -244,7 +244,7 @@ func browserDocument(issuerURL, endpoint string) contexts.Document {
 	}
 }
 
-// login runs wso2 login, driving the browser step by following the printed
+// login runs choreo login, driving the browser step by following the printed
 // authorization URL. The fake issuer auto-approves, so one redirect-following
 // request is the whole sign-in.
 func (d *loginDeployment) login(t *testing.T) {
@@ -259,7 +259,7 @@ func (d *loginDeployment) login(t *testing.T) {
 		return nil
 	}
 	if code := d.shell.Run([]string{"login"}); code != exit.OK {
-		t.Fatalf("wso2 login exited %d\nstderr:\n%s", code, d.errOut)
+		t.Fatalf("choreo login exited %d\nstderr:\n%s", code, d.errOut)
 	}
 }
 
@@ -374,7 +374,7 @@ func TestAModuleRunWithoutALoginIsRefusedWithTheCommandThatFixesIt(t *testing.T)
 	if !strings.Contains(stderr, "auth.login_required") {
 		t.Errorf("stderr does not name the refusal:\n%s", stderr)
 	}
-	if !strings.Contains(stderr, "wso2 login") {
+	if !strings.Contains(stderr, "choreo login") {
 		t.Errorf("stderr does not name the command that fixes it:\n%s", stderr)
 	}
 	if len(deployment.service.presented()) != 0 {
@@ -391,8 +391,8 @@ func TestAModuleRunWithoutALoginIsRefusedWithTheCommandThatFixesIt(t *testing.T)
 	if err := json.Unmarshal(deployment.out.Bytes(), &document); err != nil {
 		t.Fatalf("standard output is not one JSON document: %v\n%s", err, deployment.out)
 	}
-	if document.Error.Code != "auth.login_required" || !slices.Contains(document.Error.Next, "wso2 login") {
-		t.Errorf("error = %+v, want auth.login_required with wso2 login in next", document.Error)
+	if document.Error.Code != "auth.login_required" || !slices.Contains(document.Error.Next, "choreo login") {
+		t.Errorf("error = %+v, want auth.login_required with choreo login in next", document.Error)
 	}
 }
 
@@ -456,7 +456,7 @@ func TestNonInteractiveRunsRefuseInsteadOfWaitingForABrowser(t *testing.T) {
 	// commands: the login it cannot complete, and the module run that has no
 	// session to derive from. Neither may wait for a human who is not there.
 	deployment := deployLogin(t, fakeissuer.Options{RefreshScopeMode: "honor"}, nil)
-	t.Setenv("WSO2_NO_INPUT", "1")
+	t.Setenv("CHOREO_NO_INPUT", "1")
 	deployment.shell.OpenBrowser = func(string) error {
 		t.Error("a non-interactive run opened a browser")
 		return nil
@@ -466,7 +466,7 @@ func TestNonInteractiveRunsRefuseInsteadOfWaitingForABrowser(t *testing.T) {
 	go func() {
 		defer close(done)
 		if code := deployment.shell.Run([]string{"login"}); code != exitAuthPolicy {
-			t.Errorf("wso2 login exited %d, want the authentication class %d", code, exitAuthPolicy)
+			t.Errorf("choreo login exited %d, want the authentication class %d", code, exitAuthPolicy)
 		}
 		if code := deployment.status(t); code != exitAuthPolicy {
 			t.Errorf("example status exited %d, want the authentication class %d",
@@ -665,7 +665,7 @@ func TestNonInteractiveCIRefusesLoginWhileTheInlinePathStillWorks(t *testing.T) 
 	// clears it — the point is that one environment produces all three answers.
 	interactive := deployLogin(t, fakeissuer.Options{}, nil)
 	inline := deployInline(t, fakeissuer.Options{}, inlineClientSecret)
-	t.Setenv("WSO2_NO_INPUT", "1")
+	t.Setenv("CHOREO_NO_INPUT", "1")
 	for _, deployment := range []*loginDeployment{interactive, inline} {
 		deployment.shell.OpenBrowser = func(string) error {
 			t.Error("a non-interactive run opened a browser")
@@ -677,11 +677,11 @@ func TestNonInteractiveCIRefusesLoginWhileTheInlinePathStillWorks(t *testing.T) 
 	go func() {
 		defer close(done)
 		if code := interactive.shell.Run([]string{"login"}); code != exitAuthPolicy {
-			t.Errorf("the interactive wso2 login exited %d, want the authentication class %d",
+			t.Errorf("the interactive choreo login exited %d, want the authentication class %d",
 				code, exitAuthPolicy)
 		}
 		if code := inline.shell.Run([]string{"login"}); code != exitAuthPolicy {
-			t.Errorf("the inline wso2 login exited %d, want the authentication class %d",
+			t.Errorf("the inline choreo login exited %d, want the authentication class %d",
 				code, exitAuthPolicy)
 		}
 		if code := inline.status(t); code != exit.OK {

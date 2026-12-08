@@ -49,7 +49,7 @@ import (
 // TestLogoutSmoke ends a real session against a deployment that really exists,
 // and measures what that achieved at the issuer.
 //
-// It exists because the design of wso2 logout was settled without any of these
+// It exists because the design of choreo logout was settled without any of these
 // facts. Nothing on record before this test ran said whether Asgardeo,
 // Identity Server or ThunderID advertises a revocation endpoint, whether one
 // accepts a public client at it, or whether revoking a refresh token there
@@ -72,8 +72,8 @@ func TestLogoutSmoke(t *testing.T) {
 	config := requireDeployment(t)
 
 	// A developer's own environment must not decide what this run proves.
-	t.Setenv("WSO2_CONTEXT", "")
-	t.Setenv("WSO2_NO_INPUT", "")
+	t.Setenv("CHOREO_CONTEXT", "")
+	t.Setenv("CHOREO_NO_INPUT", "")
 
 	stateRoot := filepath.Join(t.TempDir(), "state")
 	if err := fixture.WriteV2(stateRoot, config.Document()); err != nil {
@@ -95,7 +95,7 @@ func TestLogoutSmoke(t *testing.T) {
 
 	t.Logf("signing in against %s as client %s", config.Issuer, config.ClientID)
 	if code := shell.Run([]string{"login"}); code != exit.OK {
-		t.Fatalf("wso2 login exited %d\n%s", code, captured)
+		t.Fatalf("choreo login exited %d\n%s", code, captured)
 	}
 
 	store := session.Store{StateRoot: stateRoot}
@@ -151,7 +151,7 @@ func TestLogoutSmoke(t *testing.T) {
 	logoutOutput := &bytes.Buffer{}
 	shell.Streams = output.Streams{Out: logoutOutput, Err: io.MultiWriter(os.Stderr, captured)}
 	if code := shell.Run([]string{"logout", "--output", "json"}); code != exit.OK {
-		t.Fatalf("wso2 logout exited %d\nstdout:\n%s\nstderr:\n%s", code, logoutOutput, captured)
+		t.Fatalf("choreo logout exited %d\nstdout:\n%s\nstderr:\n%s", code, logoutOutput, captured)
 	}
 
 	var reported struct {
@@ -159,7 +159,7 @@ func TestLogoutSmoke(t *testing.T) {
 		Revocation string `json:"revocation"`
 	}
 	if err := json.Unmarshal(logoutOutput.Bytes(), &reported); err != nil {
-		t.Fatalf("wso2 logout did not render a JSON document: %v\n%s", err, logoutOutput)
+		t.Fatalf("choreo logout did not render a JSON document: %v\n%s", err, logoutOutput)
 	}
 	if strings.Contains(logoutOutput.String(), refreshToken) {
 		t.Error("the refresh token reached standard output")

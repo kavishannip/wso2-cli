@@ -212,11 +212,11 @@ func installSelectionDocument(t *testing.T) Shell {
 
 func TestContextSelectionOrder(t *testing.T) {
 	// Three-source resolution, most specific wins: the --context flag beats
-	// WSO2_CONTEXT, which beats the document's default context.
+	// CHOREO_CONTEXT, which beats the document's default context.
 	cases := []struct {
 		name     string
 		args     []string
-		env      string // WSO2_CONTEXT value, "" unset
+		env      string // CHOREO_CONTEXT value, "" unset
 		expected string
 	}{
 		{"flag wins over env and default", []string{"--context", "second"}, "first", "second"},
@@ -227,7 +227,7 @@ func TestContextSelectionOrder(t *testing.T) {
 	for _, testCase := range cases {
 		t.Run(testCase.name, func(t *testing.T) {
 			shell := installSelectionDocument(t)
-			t.Setenv("WSO2_CONTEXT", testCase.env)
+			t.Setenv("CHOREO_CONTEXT", testCase.env)
 
 			line, err := parseProductArgs("reference", parsetree.Tree{}, testCase.args, output.ModeTable)
 			if err != nil {
@@ -249,7 +249,7 @@ func TestContextSelectionOrder(t *testing.T) {
 
 func TestUnknownContextFlagIsTypedProblem(t *testing.T) {
 	shell := installSelectionDocument(t)
-	t.Setenv("WSO2_CONTEXT", "")
+	t.Setenv("CHOREO_CONTEXT", "")
 
 	_, err := shell.selection("ghost")
 
@@ -260,7 +260,7 @@ func TestUnknownContextFlagIsTypedProblem(t *testing.T) {
 
 func TestUnknownContextEnvIsTypedProblem(t *testing.T) {
 	shell := installSelectionDocument(t)
-	t.Setenv("WSO2_CONTEXT", "ghost")
+	t.Setenv("CHOREO_CONTEXT", "ghost")
 
 	_, err := shell.selection("")
 

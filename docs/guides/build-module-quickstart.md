@@ -1,6 +1,6 @@
-# Build a WSO2 CLI product module
+# Build a Choreo CLI product module
 
-Start from scratch and build a complete, released `ws abc` command tree.
+Start from scratch and build a complete, released `choreo abc` command tree.
 The `abc` namespace is used as a placeholder throughout this guide.
 
 You need Go and a clone of `wso2/wso2-cli`. Run every command from the
@@ -13,7 +13,7 @@ to plan and implement a product module. For example, give your agent this prompt
 
 ```text
 Use $new-product-module to implement the <namespace> product module from issue #<number>.
-Run its tests and verify the commands through ./bin/ws.
+Run its tests and verify the commands through ./bin/choreo.
 ```
 
 The steps below show how to build a module manually.
@@ -37,15 +37,15 @@ make new-module NAMESPACE=abc
 ```
 
 This writes `modules/abc/` with `go.mod`, `module.json`, a README, a
-`cmd/wso2-module-abc/main.go` that answers `status`, and tests that pass with
+`cmd/choreo-module-abc/main.go` that answers `status`, and tests that pass with
 nothing edited. It also composes the module into the Go workspace.
 
 Use the generator rather than copying another module. It reads the SDK and
 protocol versions from your checkout.
 
-The namespace is four things at once: the command users type (`ws abc`), the
-tag prefix (`abc/v1.0.0`), the program name (`wso2-module-abc`), and the
-environment variable prefix (`WSO2_ABC_*`). Renaming it later is a migration.
+The namespace is four things at once: the command users type (`choreo abc`), the
+tag prefix (`abc/v1.0.0`), the program name (`choreo-module-abc`), and the
+environment variable prefix (`CHOREO_ABC_*`). Renaming it later is a migration.
 The generator refuses names a shell command already owns, names another module
 declares, reserved or retired demonstration namespaces including `example`,
 and anything that isn't lowercase letters and digits starting with a letter.
@@ -62,11 +62,11 @@ Commands are Cobra commands, built in `commands()` and bound to handlers:
 
 ```go
 func commands() *cobratree.Tree {
-	root := &cobra.Command{Use: Namespace, Short: "ABC commands for the WSO2 CLI.",
-		Example: "  wso2 abc list --project <id>"}
+	root := &cobra.Command{Use: Namespace, Short: "ABC commands for the Choreo CLI.",
+		Example: "  choreo abc list --project <id>"}
 	listCommand := &cobra.Command{Use: "list", Short: "List the things.",
-		Example: "  wso2 abc list --project <id>"}
-	listCommand.Flags().String("project", "", "The project; wso2 abc project list shows the ids.")
+		Example: "  choreo abc list --project <id>"}
+	listCommand.Flags().String("project", "", "The project; choreo abc project list shows the ids.")
 	_ = listCommand.MarkFlagRequired("project")
 	root.AddCommand(listCommand)
 
@@ -75,7 +75,7 @@ func commands() *cobratree.Tree {
 ```
 
 `cobratree.Serve` declares the tree to the shell as well as serving it. The
-declaration is what lets the shell answer `ws abc --help`, suggest a
+declaration is what lets the shell answer `choreo abc --help`, suggest a
 correction for a typo, and parse your flags before your program has started.
 Generate it from the Cobra tree; never hand-write a second schema.
 
@@ -95,7 +95,7 @@ func list(ctx context.Context, request module.Request) (result.Result, error) {
 		WithColumn("name", "Name").
 		WithColumn("id", "ID").
 		WithRow("first", "1").
-		With("next", "Next", "Run ws abc show <id>."), nil
+		With("next", "Next", "Run choreo abc show <id>."), nil
 }
 ```
 
@@ -174,13 +174,13 @@ stop carrying a `--scope` flag.
 ## 4. Run it in a real shell
 
 ```sh
-export WSO2_HOME=$(mktemp -d)    # keeps your own setup untouched
+export CHOREO_HOME=$(mktemp -d)    # keeps your own setup untouched
 make install-module NAMESPACE=abc
-./bin/ws abc --help
-./bin/ws abc status
+./bin/choreo abc --help
+./bin/choreo abc status
 ```
 
-`install-module` builds a shell at `./bin/ws` and installs your module into it
+`install-module` builds a shell at `./bin/choreo` and installs your module into it
 as a pinned development version. Use that binary, not the CLI on your `PATH`.
 
 This step is not optional polish. The test kit is a conforming peer, not the
@@ -193,12 +193,12 @@ while you can still fix it.
 To exercise a real product, create a context and record yours:
 
 ```sh
-./bin/ws context create local --issuer https://idp.example/oauth2/token \
+./bin/choreo context create local --issuer https://idp.example/oauth2/token \
   --client-id <client-id> --use
-./bin/ws context product add abc --url https://abc.example.com \
+./bin/choreo context product add abc --url https://abc.example.com \
   --audience <audience> --scopes abc:things:read
-./bin/ws login
-./bin/ws abc list
+./bin/choreo login
+./bin/choreo abc list
 ```
 
 Replace the issuer, client ID, product URL, audience, and scopes with values
@@ -243,9 +243,9 @@ serves a catalog on loopback for the length of the install, so the module is
 installed and verified exactly as a released one would be.
 
 ```sh
-go run ./cmd/wso2-bundle -namespace abc
+go run ./cmd/choreo-bundle -namespace abc
 # with contexts to record at install, from an input file:
-go run ./cmd/wso2-bundle -namespace abc -context abc-contexts.yaml -context-name abc-dev
+go run ./cmd/choreo-bundle -namespace abc -context abc-contexts.yaml -context-name abc-dev
 ```
 
 The zips and a checksum file land in `dist/bundles`. Each holds a `README.txt`
@@ -280,9 +280,9 @@ injects `moduleVersion` from the tag, so leave `0.0.0-dev` in the source.
 Users then install it:
 
 ```sh
-ws product install abc --channel prerelease
-ws product install abc@0.1.0-rc.1   # pin an exact version
-ws product update abc
+choreo product install abc --channel prerelease
+choreo product install abc@0.1.0-rc.1   # pin an exact version
+choreo product update abc
 ```
 
 ## Before you open the pull request
@@ -295,7 +295,7 @@ ws product update abc
 - [ ] Every audience and scope in both `module.json` and `module.Options`
 - [ ] No handler writes to standard output
 - [ ] Failures return a `problem.Problem` with a category you chose
-- [ ] Installed locally and run under `./bin/ws`
+- [ ] Installed locally and run under `./bin/choreo`
 - [ ] `make test-module NAMESPACE=abc` and `./scripts/acceptance.sh` pass
 
 When something is refused, [troubleshoot a

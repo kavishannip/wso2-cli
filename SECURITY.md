@@ -2,7 +2,7 @@
 
 ## Current scope
 
-The WSO2 CLI is in early development. Security reports may concern source code,
+The Choreo CLI is in early development. Security reports may concern source code,
 dependencies, build or release workflows, exposed credentials, confidential
 information, unsafe examples, or weaknesses in documented security boundaries.
 

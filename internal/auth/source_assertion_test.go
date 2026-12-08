@@ -232,7 +232,7 @@ func TestAClientCredentialsIdentityCannotUseAGrant(t *testing.T) {
 	broker := deployment.broker(t)
 	broker.Selection.Identity.Auth.Kind = contexts.KindClientCredentials
 	broker.Selection.Identity.Auth.CredentialRef = ""
-	broker.Selection.Identity.Auth.ClientSecretVariable = "WSO2_SECRET"
+	broker.Selection.Identity.Auth.ClientSecretVariable = "CHOREO_SECRET"
 	broker.Credentials = func(string) (string, bool) { return "secret", true }
 	_, err := broker.Acquire(declaredRequest())
 	assertDenialCode(t, err, "auth.kind_not_implemented")

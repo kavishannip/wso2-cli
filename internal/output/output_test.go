@@ -47,11 +47,11 @@ func TestTableRendersUppercaseHeadersAlignedWithoutTrailingSpaces(t *testing.T) 
 
 func TestFieldsAlignsLabels(t *testing.T) {
 	var buffer bytes.Buffer
-	if err := Fields(&buffer, [][2]string{{"WSO2 CLI", "v0.1.0"}, {"Protocol", "v1"}}); err != nil {
+	if err := Fields(&buffer, [][2]string{{"Choreo CLI", "v0.1.0"}, {"Protocol", "v1"}}); err != nil {
 		t.Fatalf("Fields returned %v", err)
 	}
 
-	want := "WSO2 CLI   v0.1.0\nProtocol   v1\n"
+	want := "Choreo CLI   v0.1.0\nProtocol     v1\n"
 	if got := buffer.String(); got != want {
 		t.Fatalf("Fields produced %q, want %q", got, want)
 	}

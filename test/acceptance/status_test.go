@@ -101,8 +101,8 @@ func TestTableAndJSONReportTheSameFields(t *testing.T) {
 
 func TestStatusWithNoContextConfiguredNamesNoContext(t *testing.T) {
 	// A shell with no context document runs the report against the empty
-	// selection, and every account of that state has to agree: wso2 context
-	// list shows nothing, wso2 context use refuses any name, so the report
+	// selection, and every account of that state has to agree: choreo context
+	// list shows nothing, choreo context use refuses any name, so the report
 	// must not present a context name of its own invention. It renders
 	// "(none)" — not a creatable name — beside the refusal, and still exits
 	// 0, because saying "no" is this command's job.

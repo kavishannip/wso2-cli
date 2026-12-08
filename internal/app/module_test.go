@@ -14,7 +14,7 @@
 // specific language governing permissions and limitations
 // under the License.
 
-// Confirming before wso2 product remove and wso2 product update --all destroy
+// Confirming before choreo product remove and choreo product update --all destroy
 // anything (#112 §7). These tests drive the shell in-process rather than
 // through the built binary, which is the whole reason Shell grew a reader
 // (#86): a piped-stdin refusal is proved against the real, unmodified
@@ -42,11 +42,11 @@ import (
 	"github.com/wso2/wso2-cli/internal/modules/fixture"
 )
 
-// newModuleShell is a shell with WSO2_NO_INPUT neutralized, so a developer's
+// newModuleShell is a shell with CHOREO_NO_INPUT neutralized, so a developer's
 // own environment cannot decide what a test proves.
 func newModuleShell(t *testing.T) (app.Shell, *bytes.Buffer, *bytes.Buffer) {
 	t.Helper()
-	t.Setenv("WSO2_NO_INPUT", "")
+	t.Setenv("CHOREO_NO_INPUT", "")
 	return newShell(t)
 }
 
@@ -129,7 +129,7 @@ func TestModuleRemoveRefusesToPromptOnPipedStdin(t *testing.T) {
 	}
 }
 
-// TestModuleRemoveRefusalNamesTheControlThatFired covers WSO2_NO_INPUT and
+// TestModuleRemoveRefusalNamesTheControlThatFired covers CHOREO_NO_INPUT and
 // --no-input, and that the flag is named in preference to the variable when
 // both are set — the flag is on the command line in front of the reader, the
 // variable can have been set in a shell profile months ago.
@@ -150,14 +150,14 @@ func TestModuleRemoveRefusalNamesTheControlThatFired(t *testing.T) {
 		wantRecovery string
 	}{
 		{"the flag", []string{"--no-input"}, "", "--no-input", "drop --no-input"},
-		{"the environment variable", nil, "1", "WSO2_NO_INPUT", "unset WSO2_NO_INPUT"},
+		{"the environment variable", nil, "1", "CHOREO_NO_INPUT", "unset CHOREO_NO_INPUT"},
 		{"both set, the flag wins", []string{"--no-input"}, "1", "--no-input", "drop --no-input"},
 	} {
 		t.Run(testCase.name, func(t *testing.T) {
 			shell, out, errOut := newModuleShell(t)
 			installFixture(t, shell, fixture.Module{Namespace: "reference", Version: "0.1.0"})
 			if testCase.env != "" {
-				t.Setenv("WSO2_NO_INPUT", testCase.env)
+				t.Setenv("CHOREO_NO_INPUT", testCase.env)
 			}
 			// Injected on purpose: if the wrong control were consulted first,
 			// a read here would prove it by failing the test rather than by a
@@ -289,7 +289,7 @@ func TestModuleRemoveOnAModuleThatIsNotInstalledDoesNotPromptFirst(t *testing.T)
 	}
 }
 
-// emptyCatalog is an index publishing nothing. wso2 product list asks the
+// emptyCatalog is an index publishing nothing. choreo product list asks the
 // catalog even when nothing is installed, so a test that runs it for some
 // other reason serves this rather than reaching the published catalog.
 const emptyCatalog = `{"schemaVersion":1,"modules":[]}`
@@ -311,7 +311,7 @@ func catalogServing(t *testing.T, body string) {
 }
 
 // TestModuleUpdateAllRefusesToPromptOnPipedStdin is update's half of the same
-// trap remove is proved against: wso2 product update --all is the form #112
+// trap remove is proved against: choreo product update --all is the form #112
 // §7 names as acting immediately today. An unpinned module is installed so
 // NothingWouldMove (F6, fix round 1) does not skip the confirmation this test
 // is proving: without something that might move, there would be nothing to
@@ -627,10 +627,10 @@ func TestModuleUpdateNamedModuleDryRunReportsWithoutChanging(t *testing.T) {
 }
 
 // TestModuleUpdateOfOneNamedModuleNeedsNoConfirmation pins the scope judgment
-// call this task left open: #112 §7 names wso2 product update --all as the
+// call this task left open: #112 §7 names choreo product update --all as the
 // form that acts immediately, not a named update, which is already as
 // explicit an intent as this shell asks anywhere else (the same intent a
-// single wso2 product remove <product> already carries). No reader is
+// single choreo product remove <product> already carries). No reader is
 // injected and no answer is possible, so this also proves the confirmation
 // gate is not consulted for a named target: a real (non-failing) reader
 // would be needed if it were.
@@ -663,11 +663,11 @@ func TestProductUpdateRejectsSeveralNamedProducts(t *testing.T) {
 		t.Fatalf("exit code = %d, want %d (usage); stderr: %s", code, exit.Usage, errOut)
 	}
 	requireRefusal(t, errOut.String(), "shell.unexpected_argument")
-	if !strings.Contains(errOut.String(), "wso2 product update takes one argument, got 3") {
+	if !strings.Contains(errOut.String(), "choreo product update takes one argument, got 3") {
 		t.Errorf("the refusal does not report the command path and argument count:\n%s", errOut)
 	}
-	if !strings.Contains(errOut.String(), "wso2 product update <product>") ||
-		!strings.Contains(errOut.String(), "wso2 product update --all") {
+	if !strings.Contains(errOut.String(), "choreo product update <product>") ||
+		!strings.Contains(errOut.String(), "choreo product update --all") {
 		t.Errorf("the refusal does not name the two accepted forms:\n%s", errOut)
 	}
 	if out.String() != "" {
@@ -728,7 +728,7 @@ func unreachableCatalogOrigin(t *testing.T) string {
 }
 
 // TestModuleListStillReportsInstalledModulesOffline is fix round 2's F4:
-// what is installed is purely local — wso2 version already answers it with no
+// what is installed is purely local — choreo version already answers it with no
 // network — so an unreachable catalog must not take the whole report down.
 // The installed half is rendered, the update column says "unknown" (nothing
 // was asked, which is not the same fact as "not published"), the catalog
@@ -759,7 +759,7 @@ func TestModuleListStillReportsInstalledModulesOffline(t *testing.T) {
 
 // TestModuleListOfflineNamesTheConfigFixForAConfiguredOrigin is F4 crossed
 // with F3(b): when the unreachable origin came from the "catalog-origin"
-// preference, the offline listing's warning must carry the wso2 config way
+// preference, the offline listing's warning must carry the choreo config way
 // out, not a suggestion to check the network.
 func TestModuleListOfflineNamesTheConfigFixForAConfiguredOrigin(t *testing.T) {
 	shell, out, errOut := newShell(t)
@@ -778,7 +778,7 @@ func TestModuleListOfflineNamesTheConfigFixForAConfiguredOrigin(t *testing.T) {
 	if !strings.Contains(out.String(), "reference") {
 		t.Errorf("stdout lost the installed module:\n%s", out)
 	}
-	if !strings.Contains(errOut.String(), "wso2 config unset catalog-origin") {
+	if !strings.Contains(errOut.String(), "choreo config unset catalog-origin") {
 		t.Errorf("the warning does not name the config fix for a configured origin:\n%s", errOut)
 	}
 }
@@ -806,7 +806,7 @@ func TestProductListOfflineWithNothingInstalledSaysWhatItCannotList(t *testing.T
 
 // TestModuleUpdateOfAPinnedModuleNamesTheClearingCommand pins the escape
 // hatch at the command seam: an update run that passes a pinned module over
-// tells the user how to release it, because a plain wso2 product install being
+// tells the user how to release it, because a plain choreo product install being
 // the way to clear a pin is documented nowhere else the user would be looking
 // at that moment (F7).
 func TestModuleUpdateOfAPinnedModuleNamesTheClearingCommand(t *testing.T) {
@@ -822,7 +822,7 @@ func TestModuleUpdateOfAPinnedModuleNamesTheClearingCommand(t *testing.T) {
 		t.Fatalf("exit code = %d, want %d; stderr: %s", code, exit.OK, errOut)
 	}
 	want := "reference is pinned to v0.1.0 and was not updated. " +
-		"Run wso2 product install reference to clear the pin."
+		"Run choreo product install reference to clear the pin."
 	if !strings.Contains(out.String(), want) {
 		t.Errorf("stdout does not report the pin with its way out:\n%s", out)
 	}
@@ -856,11 +856,11 @@ func TestTheProductCommandReplacesModuleAndModuleStaysAsAnAlias(t *testing.T) {
 	shell, out, errOut := newShell(t)
 	catalogServing(t, emptyCatalog)
 	if code := shell.Run([]string{"product", "list"}); code != exit.OK {
-		t.Fatalf("wso2 product list exited %d: %s", code, errOut)
+		t.Fatalf("choreo product list exited %d: %s", code, errOut)
 	}
 	out.Reset()
 	if code := shell.Run([]string{"module", "list"}); code != exit.OK {
-		t.Fatalf("wso2 product list exited %d, so the alias was not kept: %s", code, errOut)
+		t.Fatalf("choreo product list exited %d, so the alias was not kept: %s", code, errOut)
 	}
 }
 
@@ -870,9 +870,9 @@ func TestTheModuleAliasIsMarkedDeprecated(t *testing.T) {
 	shell, _, errOut := newShell(t)
 	catalogServing(t, emptyCatalog)
 	if code := shell.Run([]string{"module", "list"}); code != exit.OK {
-		t.Fatalf("wso2 product list exited %d: %s", code, errOut)
+		t.Fatalf("choreo product list exited %d: %s", code, errOut)
 	}
-	if !strings.Contains(errOut.String(), "wso2 product") {
+	if !strings.Contains(errOut.String(), "choreo product") {
 		t.Fatalf("the deprecated alias does not name the command that replaced it:\n%s", errOut)
 	}
 }
@@ -886,12 +886,12 @@ func TestTheModuleAliasStillUpdatesAProduct(t *testing.T) {
 		`[{"channel":"stable","version":"0.1.0"}]}]}`)
 
 	if code := shell.Run([]string{"module", "update", "reference"}); code != exit.OK {
-		t.Fatalf("wso2 module update exited %d: %s", code, errOut)
+		t.Fatalf("choreo module update exited %d: %s", code, errOut)
 	}
 	if !strings.Contains(out.String(), "reference is current at v0.1.0") {
 		t.Fatalf("the deprecated alias did not run product update:\n%s", out)
 	}
-	if !strings.Contains(errOut.String(), "wso2 module is the deprecated spelling of wso2 product") {
+	if !strings.Contains(errOut.String(), "choreo module is the deprecated spelling of choreo product") {
 		t.Fatalf("the deprecated alias did not emit its notice:\n%s", errOut)
 	}
 }
@@ -930,7 +930,7 @@ func TestProductListNamesAProductThatIsNotInstalled(t *testing.T) {
 		t.Errorf("row = %q, want %q", row, want)
 	}
 	if !strings.Contains(out.String(),
-		"1 product is not installed. Run wso2 product install reference to install it.") {
+		"1 product is not installed. Run choreo product install reference to install it.") {
 		t.Errorf("the summary does not name the install command:\n%s", out)
 	}
 }
@@ -951,7 +951,7 @@ func TestProductListNamesTheChannelAPrereleaseOnlyProductNeeds(t *testing.T) {
 		t.Errorf("row = %q, want %q", row, want)
 	}
 	if !strings.Contains(out.String(),
-		"1 product is not installed. Run wso2 product install beta --channel prerelease to install it.") {
+		"1 product is not installed. Run choreo product install beta --channel prerelease to install it.") {
 		t.Errorf("the summary does not name the channel the install needs:\n%s", out)
 	}
 }
@@ -998,11 +998,11 @@ func TestProductListReportsEveryStateInOneTable(t *testing.T) {
 		t.Errorf("rows are in the order %q, want them sorted by product", got)
 	}
 	for _, want := range []string{
-		"1 product has an update available. Run wso2 product update --all to take it.",
+		"1 product has an update available. Run choreo product update --all to take it.",
 		"1 product is current.",
 		"1 product is pinned and will not be updated.",
 		"1 product is not published on the channel it follows",
-		"2 products are not installed. Run wso2 product install <product> to install one, " +
+		"2 products are not installed. Run choreo product install <product> to install one, " +
 			"adding --channel prerelease for beta.",
 	} {
 		if !strings.Contains(out.String(), want) {
@@ -1014,7 +1014,7 @@ func TestProductListReportsEveryStateInOneTable(t *testing.T) {
 // TestProductListOffersNothingItCannotInstallOrCallUninstalled pins the two
 // catalog entries that are not rows: a namespace on this machine whose
 // receipt cannot be read is still there, so calling it not installed would be
-// false (wso2 version reports why it cannot be read), and a namespace
+// false (choreo version reports why it cannot be read), and a namespace
 // published on no channel has nothing an install could take.
 func TestProductListOffersNothingItCannotInstallOrCallUninstalled(t *testing.T) {
 	shell, out, errOut := newShell(t)
@@ -1053,8 +1053,8 @@ func TestProductListSaysWhenTheCatalogPublishesNothingAndNothingIsInstalled(t *t
 }
 
 // TestProductAvailableRunsTheMergedList pins the deprecated spelling ADR 0015
-// left behind: wso2 product available answers with the merged table, under
-// wso2 module as well, and names wso2 product list on the diagnostic stream
+// left behind: choreo product available answers with the merged table, under
+// choreo module as well, and names choreo product list on the diagnostic stream
 // so a script parsing stdout is unaffected by the notice.
 func TestProductAvailableRunsTheMergedList(t *testing.T) {
 	for _, args := range [][]string{{"product", "available"}, {"module", "available"}} {
@@ -1069,10 +1069,10 @@ func TestProductAvailableRunsTheMergedList(t *testing.T) {
 			if row := strings.Join(rowOf(t, out.String(), "reference"), " "); row != "reference — stable v0.1.0 to install" {
 				t.Errorf("row = %q, want the merged list's row", row)
 			}
-			// The notice repeats what was typed, so under wso2 module it does
+			// The notice repeats what was typed, so under choreo module it does
 			// not correct a spelling the user never wrote.
-			typed := "wso2 " + strings.Join(args, " ")
-			if !strings.Contains(errOut.String(), typed+" is now wso2 product list") {
+			typed := "choreo " + strings.Join(args, " ")
+			if !strings.Contains(errOut.String(), typed+" is now choreo product list") {
 				t.Errorf("stderr does not name %s and the command that replaced it:\n%s", typed, errOut)
 			}
 		})
@@ -1108,12 +1108,12 @@ func TestProductListReportsProductsNotModules(t *testing.T) {
 	catalogServing(t, emptyCatalog)
 	installFixture(t, shell, fixture.Module{Namespace: "reference", Version: "0.1.0"})
 	if code := shell.Run([]string{"product", "list"}); code != exit.OK {
-		t.Fatalf("wso2 product list exited %d: %s", code, errOut)
+		t.Fatalf("choreo product list exited %d: %s", code, errOut)
 	}
 	if strings.Contains(out.String(), "MODULE") {
-		t.Fatalf("wso2 product list still reports a module column:\n%s", out)
+		t.Fatalf("choreo product list still reports a module column:\n%s", out)
 	}
 	if !strings.Contains(out.String(), "PRODUCT") {
-		t.Fatalf("wso2 product list does not report a product column:\n%s", out)
+		t.Fatalf("choreo product list does not report a product column:\n%s", out)
 	}
 }

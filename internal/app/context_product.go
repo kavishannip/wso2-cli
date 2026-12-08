@@ -32,20 +32,20 @@ import (
 
 // The way back from the product subcommands' usage refusals.
 const (
-	contextProductAddUsage = "Run wso2 context product add <product> --url <url> [--gateway <url>] " +
+	contextProductAddUsage = "Run choreo context product add <product> --url <url> [--gateway <url>] " +
 		"[--audience <uri>] [--scopes <list>] [--gateway-audience <uri>] [--gateway-scopes <list>] " +
 		"[--replace] [--dry-run] [--context <name>]."
-	contextProductRemoveUsage = "Run wso2 context product remove <product> [--yes] [--dry-run] [--context <name>], " +
+	contextProductRemoveUsage = "Run choreo context product remove <product> [--yes] [--dry-run] [--context <name>], " +
 		"where <product> is a product or <product>/gateway for its gateway record alone."
 
-	contextProductAddMissing = "Run wso2 product list to see the products, " +
-		"then wso2 context product add <product> --url <url>."
-	contextProductRemoveMissing = "Run wso2 context show to see the selected context's products, " +
-		"then wso2 context product remove <product> [--dry-run] [--context <name>], " +
+	contextProductAddMissing = "Run choreo product list to see the products, " +
+		"then choreo context product add <product> --url <url>."
+	contextProductRemoveMissing = "Run choreo context show to see the selected context's products, " +
+		"then choreo context product remove <product> [--dry-run] [--context <name>], " +
 		"where <product> is a product or <product>/gateway for its gateway record alone."
 )
 
-// contextProductFlags are what wso2 context product add takes beyond the
+// contextProductFlags are what choreo context product add takes beyond the
 // namespace. None of it is a credential: the variables are names.
 type contextProductFlags struct {
 	url, gateway, audience, gatewayAudience string
@@ -64,14 +64,14 @@ func (s Shell) contextProductCommand() *cobra.Command {
 	command := &cobra.Command{
 		Use:                   "product <subcommand>",
 		Short:                 "Add or remove the products a context reaches.",
-		Long:                  "Run wso2 context product add <product> --url <url> to record where a product runs, or wso2 context product remove <product> to stop reaching it.",
+		Long:                  "Run choreo context product add <product> --url <url> to record where a product runs, or choreo context product remove <product> to stop reaching it.",
 		DisableFlagsInUseLine: true,
 		RunE: func(command *cobra.Command, args []string) error {
 			if len(args) == 0 {
 				return helpForBareFamily(command)
 			}
 			return problem.New(problem.CategoryUsage, "shell.unknown_command",
-				fmt.Sprintf("%q is not a wso2 context product subcommand", args[0])).
+				fmt.Sprintf("%q is not a choreo context product subcommand", args[0])).
 				WithRecovery(contextProductAddUsage)
 		},
 	}
@@ -98,7 +98,7 @@ func (s Shell) contextProductAddCommand() *cobra.Command {
 			if len(args) == 1 {
 				namespace = args[0]
 			}
-			// A WSO2 Cloud context's products come from its login, so the
+			// A Choreo Cloud context's products come from its login, so the
 			// questions are for a context a person sets up by hand.
 			if flags.url == "" && !s.targetsWSO2Cloud(command, flags) {
 				if may, _ := s.mayPrompt(flags.noInput); may {
@@ -153,7 +153,7 @@ func (s Shell) contextProductRemoveCommand() *cobra.Command {
 }
 
 // targetContextName is the context a product subcommand acts on: --context,
-// else WSO2_CONTEXT, else the selected one. The document is what refuses a
+// else CHOREO_CONTEXT, else the selected one. The document is what refuses a
 // name it does not declare.
 func targetContextName(command *cobra.Command, document contexts.Document) (string, error) {
 	name := ""
@@ -161,7 +161,7 @@ func targetContextName(command *cobra.Command, document contexts.Document) (stri
 		name = flag.Value.String()
 	}
 	if name == "" {
-		name = os.Getenv("WSO2_CONTEXT")
+		name = os.Getenv("CHOREO_CONTEXT")
 	}
 	selected, err := document.Select(name)
 	if err != nil {
@@ -187,7 +187,7 @@ func (s Shell) contextProductAdd(command *cobra.Command, namespace string, flags
 	}
 	if flags.url == "" {
 		return problem.New(problem.CategoryUsage, "shell.missing_required_flag",
-			fmt.Sprintf("wso2 context product add %s needs --url with the product's URL", namespace)).
+			fmt.Sprintf("choreo context product add %s needs --url with the product's URL", namespace)).
 			WithRecovery(contextProductAddUsage)
 	}
 	spec, err := productSpecFromFlags(flags)
@@ -388,26 +388,26 @@ func (s Shell) productNext(root string, context contexts.Context, namespace stri
 		flag = ""
 	}
 	if context.Login.Kind == contexts.KindClientCredentials {
-		return fmt.Sprintf("Run wso2 %s --help%s. A client-credentials context needs no login.", namespace, flag)
+		return fmt.Sprintf("Run choreo %s --help%s. A client-credentials context needs no login.", namespace, flag)
 	}
 	account := context.Account()
 	store := session.Store{StateRoot: root}
 	login := account.LoginAccess()
 	if _, err := store.Load(login.SessionRef); err != nil {
-		return fmt.Sprintf("Run wso2 login%s.", flag)
+		return fmt.Sprintf("Run choreo login%s.", flag)
 	}
 	access, _ := account.Access(namespace)
 	if access.Strategy == contexts.StrategyExchanged || access.Strategy == contexts.StrategyDirect {
-		return fmt.Sprintf("Run wso2 %s --help. The context's login session already reaches it.", namespace)
+		return fmt.Sprintf("Run choreo %s --help. The context's login session already reaches it.", namespace)
 	}
-	return fmt.Sprintf("Run wso2 login --only %s%s.", namespace, flag)
+	return fmt.Sprintf("Run choreo login --only %s%s.", namespace, flag)
 }
 
 // productExists refuses a second record of one product without --replace.
 func productExists(context, namespace string) problem.Problem {
 	return problem.New(problem.CategoryConflict, "contexts.product_exists",
 		fmt.Sprintf("the context %q already records the %q product", context, namespace)).
-		WithRecovery("Run wso2 context show to see what it records. Pass --replace to overwrite the " +
+		WithRecovery("Run choreo context show to see what it records. Pass --replace to overwrite the " +
 			"record, which replaces the whole of it and ends the sessions it no longer matches.")
 }
 
@@ -507,7 +507,7 @@ func loginProductRemoval(context contexts.Context, key string) error {
 		return candidate == key
 	})
 	recovery := "To log in through another product, create a context that logs in through it: " +
-		"wso2 context create <name> --login-product <product> --url <url>."
+		"choreo context create <name> --login-product <product> --url <url>."
 	if len(others) > 0 {
 		recovery += fmt.Sprintf(" The context's other records can be removed: %s.", strings.Join(others, ", "))
 	}
@@ -526,7 +526,7 @@ func recordNotHeld(context, key string, recorded []string) problem.Problem {
 	}
 	return problem.New(problem.CategoryNotFound, "contexts.unknown_product",
 		fmt.Sprintf("the context %q records nothing under %q", context, key)).
-		WithRecovery(holds + " Run wso2 context show to see what each context reaches.")
+		WithRecovery(holds + " Run choreo context show to see what each context reaches.")
 }
 
 // The results the product subcommands report.

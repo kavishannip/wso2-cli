@@ -24,10 +24,10 @@
 # Locally built executables. The last two cover a go build run from inside a
 # module, which drops the executable beside the source rather than in bin/.
 /wso2
-/wso2-module-example
-/modules/example/wso2-module-example
-/modules/*/wso2-module-*
-/modules/*/cmd/wso2-module-*/wso2-module-*
+/choreo-module-example
+/modules/example/choreo-module-example
+/modules/*/choreo-module-*
+/modules/*/cmd/choreo-module-*/choreo-module-*
 
 # Local workspace files
 go.work.sum

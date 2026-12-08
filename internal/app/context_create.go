@@ -28,7 +28,7 @@ import (
 	"github.com/wso2/wso2-cli/sdk/problem"
 )
 
-// contextCreateFlags are what wso2 context create takes beyond the name. None
+// contextCreateFlags are what choreo context create takes beyond the name. None
 // of it is a credential: the secret variable is a name.
 type contextCreateFlags struct {
 	loginProduct, url          string
@@ -51,13 +51,13 @@ func (s Shell) contextCreateCommand() *cobra.Command {
 		Use:   "create [<name>]",
 		Short: "Create a context that logs in through a product or an issuer. Makes no network call.",
 		Long: "Create a context in one of two forms.\n\n" +
-			"  wso2 context create <name> --login-product <product> --url <url>\n" +
+			"  choreo context create <name> --login-product <product> --url <url>\n" +
 			"      logs in through an installed product that is a login provider, such as iam.\n" +
 			"      Its descriptor fills in the issuer, client, audience and scopes, and the values are\n" +
 			"      written to the context file. The product is installed first when it is missing.\n\n" +
-			"  wso2 context create <name> --issuer <url> --client-id <id>\n" +
+			"  choreo context create <name> --issuer <url> --client-id <id>\n" +
 			"      logs in through any OpenID provider directly. Nothing needs to be installed.\n\n" +
-			"Add the products the context reaches with wso2 context product add, then run wso2 login.\n\n" +
+			"Add the products the context reaches with choreo context product add, then run choreo login.\n\n" +
 			"Run with neither form on a terminal, and it asks for everything instead: where the context\n" +
 			"logs in, how you sign in, the products it reaches and its name, then offers to log in.",
 		Args: atMostOneArgument(contextCreateUsage),
@@ -112,7 +112,7 @@ func (s Shell) contextCreateCommand() *cobra.Command {
 // contextCreate writes one new context.
 //
 // It performs no network call besides installing a missing login product,
-// which it reports: an issuer typo has to surface at wso2 login, where a user
+// which it reports: an issuer typo has to surface at choreo login, where a user
 // is already waiting on the identity provider, rather than here (ADR 0011).
 func (s Shell) contextCreate(command *cobra.Command, name string, flags contextCreateFlags) error {
 	mode, err := s.shellOutputMode(command)
@@ -182,7 +182,7 @@ func (s Shell) contextCreate(command *cobra.Command, name string, flags contextC
 			return problem.New(problem.CategoryUsage, "shell.conflicting_arguments",
 				"a thunder deployment binds every login to a product, and --issuer creates a context "+
 					"that records none").
-				WithRecovery(fmt.Sprintf("Log in through the iam product instead: wso2 context create "+
+				WithRecovery(fmt.Sprintf("Log in through the iam product instead: choreo context create "+
 					"%s --login-product iam --url <thunder-url>.", name))
 		}
 	}
@@ -299,7 +299,7 @@ func checkContextCreateFlags(name string, flags contextCreateFlags) error {
 			WithRecovery(contextCreateUsage)
 	case flags.loginProduct == "" && flags.issuer == "":
 		return problem.New(problem.CategoryUsage, "shell.missing_required_flag",
-			"wso2 context create needs --login-product <product> --url <url>, or --issuer <url> --client-id <id>").
+			"choreo context create needs --login-product <product> --url <url>, or --issuer <url> --client-id <id>").
 			WithRecovery(contextCreateUsage)
 	case flags.issuer != "" && flags.clientID == "":
 		return problem.New(problem.CategoryUsage, "shell.missing_required_flag",
@@ -308,7 +308,7 @@ func checkContextCreateFlags(name string, flags contextCreateFlags) error {
 	case flags.issuer != "" && (flags.audience != "" || flags.scopesSet):
 		return problem.New(problem.CategoryUsage, "shell.conflicting_arguments",
 			"--audience and --scopes describe a login product, and --issuer logs in without one").
-			WithRecovery("Add products with wso2 context product add once the context exists. " +
+			WithRecovery("Add products with choreo context product add once the context exists. " +
 				contextCreateUsage)
 	case flags.issuerIDSet && flags.issuer == "":
 		return problem.New(problem.CategoryUsage, "shell.conflicting_arguments",
@@ -358,7 +358,7 @@ func (s Shell) ensureInstalled(namespace string, noInstall bool) (string, error)
 	if noInstall {
 		return "", problem.New(problem.CategoryNotFound, "shell.product_not_installed",
 			fmt.Sprintf("the %s product is not installed, and --no-install forbids installing it", namespace)).
-			WithRecovery(fmt.Sprintf("Run wso2 product install %s first, or drop --no-install.", namespace))
+			WithRecovery(fmt.Sprintf("Run choreo product install %s first, or drop --no-install.", namespace))
 	}
 	if _, err := fmt.Fprintf(s.Streams.Err, "The %s product is not installed; its descriptor supplies "+
 		"this context's defaults, so it is installed first.\n", namespace); err != nil {
@@ -374,7 +374,7 @@ func (s Shell) ensureInstalled(namespace string, noInstall bool) (string, error)
 	return after.Receipt.ModuleVersion, nil
 }
 
-// contextCreated is what wso2 context create reports.
+// contextCreated is what choreo context create reports.
 type contextCreated struct {
 	Context      string   `json:"context"`
 	Type         string   `json:"type"`
@@ -413,13 +413,13 @@ func (c contextCreated) next() string {
 	}
 	switch {
 	case c.Kind == contexts.KindClientCredentials:
-		return fmt.Sprintf("Run wso2 context product add <product> --url <url>%s to add what it reaches.", context)
+		return fmt.Sprintf("Run choreo context product add <product> --url <url>%s to add what it reaches.", context)
 	case c.LoginProduct == "":
-		return fmt.Sprintf("Run wso2 context product add <product> --url <url>%s, then wso2 login%s.",
+		return fmt.Sprintf("Run choreo context product add <product> --url <url>%s, then choreo login%s.",
 			context, context)
 	case !c.Selected:
-		return fmt.Sprintf("Run wso2 context use %s, then wso2 login. Add more products with wso2 context "+
+		return fmt.Sprintf("Run choreo context use %s, then choreo login. Add more products with choreo context "+
 			"product add <product> --url <url>.", c.Context)
 	}
-	return "Run wso2 login. Add more products with wso2 context product add <product> --url <url>."
+	return "Run choreo login. Add more products with choreo context product add <product> --url <url>."
 }

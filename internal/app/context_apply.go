@@ -39,12 +39,12 @@ import (
 
 // The way back from apply's and export's usage refusals.
 const (
-	contextApplyUsage = "Run wso2 context apply -f <file> [--use <name>] [--yes] [--dry-run] [--no-install] " +
+	contextApplyUsage = "Run choreo context apply -f <file> [--use <name>] [--yes] [--dry-run] [--no-install] " +
 		"[--update-products]."
-	contextExportUsage = "Run wso2 context export [<name>] > <file>."
+	contextExportUsage = "Run choreo context export [<name>] > <file>."
 )
 
-// inputFile is the shareable file wso2 context apply reads: contexts only, each
+// inputFile is the shareable file choreo context apply reads: contexts only, each
 // as short as the installed descriptors allow. It never selects a context and
 // never names a credential reference; those belong to one machine.
 type inputFile struct {
@@ -76,7 +76,7 @@ type inputProduct struct {
 	Version              string            `json:"version,omitempty"`
 }
 
-// applyFlags are what wso2 context apply takes.
+// applyFlags are what choreo context apply takes.
 type applyFlags struct {
 	file, use                              string
 	dryRun, noInstall, updateProducts, yes bool
@@ -136,7 +136,7 @@ func (s Shell) contextExportCommand() *cobra.Command {
 func (s Shell) readInputFile(path string) (inputFile, error) {
 	if path == "" {
 		return inputFile{}, problem.New(problem.CategoryUsage, "shell.missing_required_flag",
-			"wso2 context apply needs -f <file>").WithRecovery(contextApplyUsage)
+			"choreo context apply needs -f <file>").WithRecovery(contextApplyUsage)
 	}
 	var data []byte
 	var err error
@@ -180,7 +180,7 @@ func decodeInputFile(data []byte) (inputFile, error) {
 			return inputFile{}, problem.New(problem.CategoryUsage, "shell.input_malformed",
 				"the context file names a credentialRef, which belongs to one machine's secure store").
 				WithRecovery("Remove credentialRef from the file; apply keeps a replaced context's own and " +
-					"assigns one to a new context. wso2 context export writes files without it.")
+					"assigns one to a new context. choreo context export writes files without it.")
 		}
 	}
 	// Before the strict decode, which would report an issuerId on a grant as
@@ -372,7 +372,7 @@ func (s Shell) contextApply(command *cobra.Command, flags applyFlags) error {
 	if flags.use != "" && !slices.ContainsFunc(file.Contexts, func(c inputContext) bool { return c.Name == flags.use }) {
 		return problem.New(problem.CategoryUsage, "shell.invalid_argument",
 			fmt.Sprintf("--use %s names a context the file does not declare", flags.use)).
-			WithRecovery("Pass --use with one of the file's contexts, or select another later with wso2 " +
+			WithRecovery("Pass --use with one of the file's contexts, or select another later with choreo " +
 				"context use <name>.")
 	}
 	root, err := s.stateRoot()
@@ -576,7 +576,7 @@ func flatten(context contexts.Context) map[string]string {
 	return flat
 }
 
-// applyReport is what wso2 context apply reports.
+// applyReport is what choreo context apply reports.
 type applyReport struct {
 	DryRun     bool           `json:"dryRun"`
 	Install    []string       `json:"install"`
@@ -652,17 +652,17 @@ func (s Shell) reportApply(mode output.Mode, report applyReport, flags applyFlag
 	return output.NextStep(w, applyNext(report, flags))
 }
 
-// applyNext is what to run after wso2 context apply.
+// applyNext is what to run after choreo context apply.
 func applyNext(report applyReport, flags applyFlags) string {
 	switch {
 	case report.DryRun:
 		return "Run the command without --dry-run to apply it."
 	case report.Selected == "":
-		return "No context is selected. Run wso2 context use <name>, then wso2 login."
+		return "No context is selected. Run choreo context use <name>, then choreo login."
 	case flags.use != "":
-		return "Run wso2 login."
+		return "Run choreo login."
 	default:
-		return fmt.Sprintf("Run wso2 login --context <name> for a context the file set up; %q stays "+
+		return fmt.Sprintf("Run choreo login --context <name> for a context the file set up; %q stays "+
 			"selected.", report.Selected)
 	}
 }
@@ -724,7 +724,7 @@ type recordDrift struct {
 	fact, adopt string
 }
 
-// note is the drift as one sentence pair, as wso2 context show prints it.
+// note is the drift as one sentence pair, as choreo context show prints it.
 func (d recordDrift) note() string {
 	return d.fact + " If that was not set deliberately, adopt the new value with " + d.adopt +
 		", or by applying the context file again."
@@ -754,7 +754,7 @@ func recordDrifts(document contexts.Document, lookup descriptorLookup) []recordD
 			for _, drift := range productDrift(namespace, *descriptor, context) {
 				drifts = append(drifts, recordDrift{
 					fact: fmt.Sprintf("The %q product on the %q context records %s.", namespace, context.Name, drift),
-					adopt: fmt.Sprintf("wso2 context product add %s --url %s --replace --context %s",
+					adopt: fmt.Sprintf("choreo context product add %s --url %s --replace --context %s",
 						namespace, context.Products[namespace].Endpoint, context.Name),
 				})
 			}
@@ -765,7 +765,7 @@ func recordDrifts(document contexts.Document, lookup descriptorLookup) []recordD
 
 // productDrift describes how a context's record of a product differs from
 // what its descriptor would write there now, in the members the descriptor
-// alone decides. On WSO2 Cloud the descriptor's grant is set aside (ADR 0022)
+// alone decides. On Choreo Cloud the descriptor's grant is set aside (ADR 0022)
 // and the Cloud product table's scopes, where it states any, stand in for the
 // descriptor's. A scope list stated empty was stated on purpose, so it is not
 // drift.

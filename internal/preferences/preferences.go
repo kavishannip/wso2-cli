@@ -19,11 +19,11 @@
 //
 // The key set this document may hold is closed (R8, #112): exactly the
 // default output mode and the catalog origin override. Each already has a
-// higher-precedence source — the --output flag and WSO2_CLI_CATALOG_ORIGIN
+// higher-precedence source — the --output flag and CHOREO_CLI_CATALOG_ORIGIN
 // respectively — and this document is always the new, lowest layer above the
 // shell's own built-in default. It never overrides something more specific,
 // and it must never be read by anything that would let it override
-// WSO2_CLI_CATALOG_ORIGIN: that variable exists so the acceptance suite can
+// CHOREO_CLI_CATALOG_ORIGIN: that variable exists so the acceptance suite can
 // point at a local origin and no test may ever reach the real one, and a
 // configuration file with higher precedence than the variable would let a
 // developer's saved preference silently redirect the test suite.
@@ -69,17 +69,17 @@ const FileName = "preferences.json"
 
 // Key names one of the closed set of preferences this shell reads and
 // writes. The set is closed on purpose: naming a key here and switching on it
-// everywhere else in this package is what stops wso2 config set from
+// everywhere else in this package is what stops choreo config set from
 // becoming a place arbitrary state accumulates and then has to be supported
 // forever.
 //
 // This package emits problem codes under two prefixes, and the rule is what a
 // script is matching on. config.unknown_key and config.invalid_value refuse
-// what a caller typed at wso2 config, so they are named for the command
+// what a caller typed at choreo config, so they are named for the command
 // surface that raised them and belong with that family's other refusals; a
 // script matching them is handling its own arguments. Everything else this
 // package refuses — preferences.document_malformed and its siblings — is
-// about the document on disk, which no wso2 config argument chose and which
+// about the document on disk, which no choreo config argument chose and which
 // every other command reads too, so those are named for the store; a script
 // matching them is handling a broken machine. A single prefix would put those
 // two unrelated jobs behind one pattern.
@@ -90,7 +90,7 @@ const (
 	// given.
 	KeyOutputMode Key = "output"
 	// KeyCatalogOrigin governs what catalog.Origin returns between
-	// WSO2_CLI_CATALOG_ORIGIN and catalog.DefaultOrigin.
+	// CHOREO_CLI_CATALOG_ORIGIN and catalog.DefaultOrigin.
 	KeyCatalogOrigin Key = "catalog-origin"
 )
 
@@ -281,7 +281,7 @@ func Load(stateRoot string) (Document, *problem.Problem) {
 		return Document{}, nil
 	case err != nil:
 		diagnostic := preferenceProblem("preferences.document_unreadable",
-			fmt.Sprintf("the WSO2 CLI preferences document could not be read: %s", err.Error()),
+			fmt.Sprintf("the Choreo CLI preferences document could not be read: %s", err.Error()),
 			"Falling back to default preferences. Check that the preferences document is "+
 				"readable, or remove it to clear this warning.")
 		return Document{}, &diagnostic
@@ -292,7 +292,7 @@ func Load(stateRoot string) (Document, *problem.Problem) {
 		// inside Decode and Document.validate constructs one. Its own Code
 		// and Recovery are reused rather than collapsed into one generic
 		// preferences.document_malformed — a newer-version document (Code
-		// preferences.schema_unsupported, Recovery "Update the WSO2 CLI...")
+		// preferences.schema_unsupported, Recovery "Update the Choreo CLI...")
 		// is a different fact from a corrupt one (Code
 		// preferences.document_malformed, Recovery "Correct the
 		// document..."), and telling a user their up-to-date file is
@@ -305,13 +305,13 @@ func Load(stateRoot string) (Document, *problem.Problem) {
 		var typed problem.Problem
 		if errors.As(decodeErr, &typed) {
 			diagnostic := preferenceProblem(typed.Code,
-				fmt.Sprintf("the WSO2 CLI preferences document at %s could not be used, so this "+
+				fmt.Sprintf("the Choreo CLI preferences document at %s could not be used, so this "+
 					"invocation falls back to default preferences: %s", Path(stateRoot), typed.Message),
 				typed.Recovery)
 			return Document{}, &diagnostic
 		}
 		diagnostic := preferenceProblem("preferences.document_malformed",
-			fmt.Sprintf("the WSO2 CLI preferences document at %s could not be used: %s",
+			fmt.Sprintf("the Choreo CLI preferences document at %s could not be used: %s",
 				Path(stateRoot), decodeErr.Error()),
 			"Falling back to default preferences. Correct the document, or remove it to use defaults.")
 		return Document{}, &diagnostic
@@ -326,7 +326,7 @@ func UnknownKey(name string) problem.Problem {
 		valid[index] = string(key)
 	}
 	return problem.New(problem.CategoryUsage, "config.unknown_key",
-		fmt.Sprintf("%q is not a wso2 config key", name)).
+		fmt.Sprintf("%q is not a choreo config key", name)).
 		WithRecovery(fmt.Sprintf("Valid keys: %s.", strings.Join(valid, ", ")))
 }
 
@@ -341,13 +341,13 @@ func invalidValue(key Key, value, acceptable string) problem.Problem {
 func schemaUnsupported(version int) problem.Problem {
 	return preferenceProblem("preferences.schema_unsupported",
 		fmt.Sprintf("preferences document schema version %d is not supported by this shell", version),
-		"Update the WSO2 CLI, or remove the preferences document to use defaults.")
+		"Update the Choreo CLI, or remove the preferences document to use defaults.")
 }
 
 // malformed reports a document this shell cannot make sense of.
 func malformed(detail string) problem.Problem {
 	return preferenceProblem("preferences.document_malformed",
-		"the WSO2 CLI preferences document "+detail,
+		"the Choreo CLI preferences document "+detail,
 		"Correct the preferences document, or remove it to use defaults.")
 }
 

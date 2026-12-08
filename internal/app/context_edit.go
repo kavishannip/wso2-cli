@@ -31,7 +31,7 @@ import (
 )
 
 // contextEditUsage is the way back from edit's usage refusals.
-const contextEditUsage = "Run wso2 context edit."
+const contextEditUsage = "Run choreo context edit."
 
 func (s Shell) contextEditCommand() *cobra.Command {
 	var noInput bool
@@ -42,7 +42,7 @@ func (s Shell) contextEditCommand() *cobra.Command {
 			"result is validated as a whole: an invalid document is refused and the file on disk is left " +
 			"as it was. Sessions a changed record no longer matches are ended before the write. The " +
 			"editor takes complete records only; to write short records with defaults filled in, use " +
-			"wso2 context apply -f <file>.",
+			"choreo context apply -f <file>.",
 		Args: noArguments(contextEditUsage),
 		RunE: func(command *cobra.Command, args []string) error {
 			return s.contextEdit(command, noInput)
@@ -65,8 +65,8 @@ func (s Shell) contextEdit(command *cobra.Command, noInput bool) error {
 	if s.RunEditor == nil {
 		if may, reason := s.mayPrompt(noInput); !may {
 			return problem.New(problem.CategoryUsage, "shell.not_interactive",
-				"wso2 context edit opens an editor, and "+reason).
-				WithRecovery(fmt.Sprintf("Edit %s directly, or apply a file with wso2 context apply -f <file>.",
+				"choreo context edit opens an editor, and "+reason).
+				WithRecovery(fmt.Sprintf("Edit %s directly, or apply a file with choreo context apply -f <file>.",
 					contexts.Path(root)))
 		}
 	}
@@ -84,7 +84,7 @@ func (s Shell) contextEdit(command *cobra.Command, noInput bool) error {
 	if err != nil {
 		return err
 	}
-	scratch, err := os.CreateTemp("", "wso2-contexts-*.yaml")
+	scratch, err := os.CreateTemp("", "choreo-contexts-*.yaml")
 	if err != nil {
 		return err
 	}
@@ -124,7 +124,7 @@ func (s Shell) contextEdit(command *cobra.Command, noInput bool) error {
 		if s.RunEditor != nil {
 			return problem.New(problem.CategoryUsage, "contexts.document_malformed",
 				"the edited document is not valid, so nothing was written").
-				WithRecovery("Run wso2 context edit again and correct it.")
+				WithRecovery("Run choreo context edit again and correct it.")
 		}
 		again, err := s.confirm("Edit again?")
 		if err != nil {
@@ -133,7 +133,7 @@ func (s Shell) contextEdit(command *cobra.Command, noInput bool) error {
 		if !again {
 			return problem.New(problem.CategoryUsage, "contexts.document_malformed",
 				"the edited document is not valid, so nothing was written").
-				WithRecovery("Run wso2 context edit again and correct it.")
+				WithRecovery("Run choreo context edit again and correct it.")
 		}
 	}
 

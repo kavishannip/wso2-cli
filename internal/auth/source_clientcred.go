@@ -143,7 +143,7 @@ func (s clientCredentialsSource) refusedGrant(err error, sent string) error {
 			narrowingRecovery)
 	case errors.As(err, &refusal) && refusal.rejectedClient():
 		// A rotated or mistyped secret. It is never reported as a login to
-		// run: wso2 login refuses this kind of identity outright, so pointing
+		// run: choreo login refuses this kind of identity outright, so pointing
 		// there would leave the user with nothing to do.
 		return Denial{
 			Problem: problem.New(problem.CategoryAuthPolicy, "auth.credential_unavailable",

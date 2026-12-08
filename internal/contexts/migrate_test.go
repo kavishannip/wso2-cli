@@ -101,7 +101,7 @@ func TestMigratingASharedAccountGivesItsSessionsToTheSelectedContext(t *testing.
 		t.Fatalf("relogin = %v, want alpha and gamma", migration.Relogin)
 	}
 	notes := strings.Join(migration.Notes(), "\n")
-	if !strings.Contains(notes, "wso2 login --context alpha") || !strings.Contains(notes, "wso2 login --context gamma") {
+	if !strings.Contains(notes, "choreo login --context alpha") || !strings.Contains(notes, "choreo login --context gamma") {
 		t.Fatalf("the notes do not name the logins needed:\n%s", notes)
 	}
 }

@@ -29,7 +29,7 @@ import (
 	"github.com/wso2/wso2-cli/sdk/problem"
 )
 
-const referenceExecutable = "wso2-module-reference"
+const referenceExecutable = "choreo-module-reference"
 
 func TestResolveReturnsTheActiveIntegrityCheckedModule(t *testing.T) {
 	store, receipt := installReference(t, fixture.Module{

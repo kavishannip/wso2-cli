@@ -44,7 +44,7 @@ func TestLoginReportsTheOrganizationTheReadyProductsAndANextStep(t *testing.T) {
 			t.Errorf("the login report has no %s %q:\n%s", field[0], field[1], out)
 		}
 	}
-	if !strings.Contains(out, "Next") || !strings.Contains(out, "wso2 apim status") {
+	if !strings.Contains(out, "Next") || !strings.Contains(out, "choreo apim status") {
 		t.Errorf("the login report names no next step:\n%s", out)
 	}
 }
@@ -71,7 +71,7 @@ func TestLoginWithNoProductNamesHowToAddOne(t *testing.T) {
 	if code := shell.Run([]string{"login"}); code != exit.OK {
 		t.Fatalf("login failed: exit %d, stderr %s", code, errOut)
 	}
-	if !hasField(out.String(), "Products", "none") || !strings.Contains(out.String(), "wso2 context product add") {
+	if !hasField(out.String(), "Products", "none") || !strings.Contains(out.String(), "choreo context product add") {
 		t.Errorf("the login report does not say how to add a product:\n%s", out)
 	}
 }

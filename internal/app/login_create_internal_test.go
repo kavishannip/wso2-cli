@@ -73,7 +73,7 @@ func TestTheProductlessLoginReportMatchesTheDeploymentKind(t *testing.T) {
 			wants: []string{
 				"No products are configured for this context.",
 				"not discovered automatically",
-				"wso2 context product add <product> --url <url> --context customer",
+				"choreo context product add <product> --url <url> --context customer",
 			},
 			refuses: []string{"self-hosted"},
 		},
@@ -83,7 +83,7 @@ func TestTheProductlessLoginReportMatchesTheDeploymentKind(t *testing.T) {
 			wants: []string{
 				"No products are configured for this context.",
 				"A self-hosted deployment is not discoverable",
-				"wso2 context product add <product> --url <url> --context customer",
+				"choreo context product add <product> --url <url> --context customer",
 			},
 			refuses: []string{"discovered automatically"},
 		},
@@ -114,7 +114,7 @@ func TestTheProductlessLoginReportMatchesTheDeploymentKind(t *testing.T) {
 // TestPlanLoginRecordsTheAsgardeoTenantAsTheOrganization pins the two members
 // finding N4 was about: an Asgardeo login records the tenant from the issuer's
 // /t/<tenant>/ path as the identity's home tenant and the context's
-// organization, so wso2 org current has an answer and the broker is handed the
+// organization, so choreo org current has an answer and the broker is handed the
 // organization the session was minted in. Any other issuer records neither,
 // because the derivation fails closed. It calls planLogin directly for the
 // reason the tests above state — the fake issuer lives on localhost, so an
@@ -149,7 +149,7 @@ func TestPlanLoginRecordsTheAsgardeoTenantAsTheOrganization(t *testing.T) {
 
 // TestPlanLoginKeepsADeclaredContextsOrganization pins the re-login case: a
 // context that already stands keeps what it says, so logging in again does not
-// undo an organization wso2 org use recorded.
+// undo an organization choreo org use recorded.
 func TestPlanLoginKeepsADeclaredContextsOrganization(t *testing.T) {
 	document := contexts.Document{
 		SchemaVersion: contexts.SchemaVersion,

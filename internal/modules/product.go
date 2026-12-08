@@ -45,7 +45,7 @@ const (
 )
 
 // ProductDescriptor is what a module declares about reaching its product,
-// so wso2 <namespace> connect <url> can write the product record from the
+// so choreo <namespace> connect <url> can write the product record from the
 // URL alone. It is published in the module manifest, travels through the
 // catalog and the release record, and lands in the receipt beside the
 // access requests, because it is the same kind of fact: what this module
@@ -162,7 +162,7 @@ var legalDescriptorGrants = []string{
 	// A product whose deployment validates the login provider's tokens
 	// directly needs no authorization of its own, and connect is what records
 	// that shape. Without it here, every such product would have to be
-	// recorded by hand with wso2 account add-product --grant exchange.
+	// recorded by hand with choreo account add-product --grant exchange.
 	contexts.GrantExchange,
 }
 

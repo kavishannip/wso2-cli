@@ -120,7 +120,7 @@ func (s Store) ReadActive(namespace string) (Active, error) {
 	if !namespacePattern.MatchString(namespace) {
 		return Active{}, problem.New(problem.CategoryUsage, "modules.invalid_namespace",
 			fmt.Sprintf("%q is not a valid product namespace", namespace)).
-			WithRecovery("Run wso2 version to see the installed products.")
+			WithRecovery("Run choreo version to see the installed products.")
 	}
 
 	data, err := os.ReadFile(s.ActivePath(namespace))
@@ -194,7 +194,7 @@ func (s Store) Installed(namespace string) (bool, error) {
 	if !ValidNamespace(namespace) {
 		return false, problem.New(problem.CategoryUsage, "modules.invalid_namespace",
 			fmt.Sprintf("%q is not a valid product namespace", namespace)).
-			WithRecovery("Run wso2 product list to see the installed products.")
+			WithRecovery("Run choreo product list to see the installed products.")
 	}
 	switch _, err := os.Stat(s.NamespaceDir(namespace)); {
 	case os.IsNotExist(err):
@@ -230,7 +230,7 @@ func (s Store) Remove(namespace string) (bool, error) {
 	if !ValidNamespace(namespace) {
 		return false, problem.New(problem.CategoryUsage, "modules.invalid_namespace",
 			fmt.Sprintf("%q is not a valid product namespace", namespace)).
-			WithRecovery("Run wso2 product list to see the installed products.")
+			WithRecovery("Run choreo product list to see the installed products.")
 	}
 
 	directory := s.NamespaceDir(namespace)

@@ -189,7 +189,7 @@ func TestGenerateCarriesTheDeclaredTitleIntoTheIndex(t *testing.T) {
 	generated, err := catalog.Generate(catalog.Input{
 		Tags: []string{"api/v1.0.0", "reference/v1.0.0"},
 		Modules: []catalog.Declaration{
-			{SchemaVersion: catalog.SchemaVersion, Namespace: "api", Title: "API Platform"},
+			{SchemaVersion: catalog.SchemaVersion, Namespace: "api", Title: "API Management"},
 			{SchemaVersion: catalog.SchemaVersion, Namespace: "reference"},
 		},
 		Published: map[string]catalog.Release{"api/v1.0.0": sound, "reference/v1.0.0": sound},
@@ -208,7 +208,7 @@ func TestGenerateCarriesTheDeclaredTitleIntoTheIndex(t *testing.T) {
   "modules": [
     {
       "namespace": "api",
-      "title": "API Platform",
+      "title": "API Management",
       "path": "modules/api.json",
       "channels": [
         {

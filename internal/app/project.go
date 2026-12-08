@@ -47,12 +47,12 @@ const (
 	// forever.
 	projectPageLimit = 100
 
-	projectListNext = "Run wso2 project list to see the projects, then "
+	projectListNext = "Run choreo project list to see the projects, then "
 
-	projectUseUsage    = "Run wso2 project use <project>."
-	projectCreateUsage = "Run wso2 project create <display-name> [--id <id>] [--description <text>] " +
+	projectUseUsage    = "Run choreo project use <project>."
+	projectCreateUsage = "Run choreo project create <display-name> [--id <id>] [--description <text>] " +
 		"[--pipeline <pipeline>]."
-	projectDeleteUsage = "Run wso2 project delete <project> [--yes]."
+	projectDeleteUsage = "Run choreo project delete <project> [--yes]."
 
 	displayNameAnnotation = "openchoreo.dev/display-name"
 	descriptionAnnotation = "openchoreo.dev/description"
@@ -64,7 +64,7 @@ const (
 var projectIDPattern = regexp.MustCompile(`^[a-z0-9]([-a-z0-9]*[a-z0-9])?$`)
 
 // reservedProjectIDs name pages that stand where a project's would in the
-// WSO2 Cloud consoles, which the console refuses as ids too.
+// Choreo Cloud consoles, which the console refuses as ids too.
 var reservedProjectIDs = []string{"new", "create", "redirect"}
 
 // cloudProject is one project as the shell reports it.
@@ -115,7 +115,7 @@ func (p openChoreoProject) project() cloudProject {
 func (s Shell) projectCommand() *cobra.Command {
 	command := &cobra.Command{
 		Use:                   "project <subcommand>",
-		Short:                 "Select, create, and delete WSO2 Cloud projects.",
+		Short:                 "Select, create, and delete Choreo Cloud projects.",
 		Long:                  projectRecovery,
 		DisableFlagsInUseLine: true,
 		RunE: func(command *cobra.Command, args []string) error {
@@ -123,7 +123,7 @@ func (s Shell) projectCommand() *cobra.Command {
 				return helpForBareFamily(command)
 			}
 			return problem.New(problem.CategoryUsage, "shell.unknown_command",
-				fmt.Sprintf("%q is not a wso2 project subcommand", args[0])).
+				fmt.Sprintf("%q is not a choreo project subcommand", args[0])).
 				WithRecovery(projectRecovery)
 		},
 	}
@@ -132,14 +132,14 @@ func (s Shell) projectCommand() *cobra.Command {
 	return command
 }
 
-const projectRecovery = "Run wso2 project list to see the organization's projects, wso2 project use <project> " +
-	"to select one, or wso2 project current to show the selected one."
+const projectRecovery = "Run choreo project list to see the organization's projects, choreo project use <project> " +
+	"to select one, or choreo project current to show the selected one."
 
 func (s Shell) projectListCommand() *cobra.Command {
 	return &cobra.Command{
 		Use:   "list",
 		Short: "List the organization's projects, marking the selected one.",
-		Args:  noArguments("Run wso2 project list."),
+		Args:  noArguments("Run choreo project list."),
 		RunE: func(command *cobra.Command, _ []string) error {
 			mode, err := s.shellOutputMode(command)
 			if err != nil {
@@ -174,10 +174,10 @@ func projectListing(projects []cloudProject, selected string) result.Result {
 		listing = listing.WithRow(mark, project.Name, project.ID, project.Pipeline, description)
 	}
 	if len(projects) > 0 {
-		listing = listing.With("next", "", fmt.Sprintf("Run wso2 project use %s to select a project.",
+		listing = listing.With("next", "", fmt.Sprintf("Run choreo project use %s to select a project.",
 			projects[0].ID))
 	} else {
-		listing = listing.With("next", "", "Run wso2 project create <display-name> to create one.")
+		listing = listing.With("next", "", "Run choreo project create <display-name> to create one.")
 	}
 	return listing
 }
@@ -213,7 +213,7 @@ func (c platformClient) projects() ([]cloudProject, error) {
 		cursor = page.Pagination.NextCursor
 	}
 	return nil, problem.New(problem.CategoryProductService, "shell.platform_answer_malformed",
-		"WSO2 Cloud's platform service kept answering the project list with another page").
+		"Choreo Cloud's platform service kept answering the project list with another page").
 		WithRecovery("Retry the command. Report it if it keeps happening.")
 }
 
@@ -252,7 +252,7 @@ func (s Shell) projectUseCommand() *cobra.Command {
 	command := &cobra.Command{
 		Use:   "use <project>",
 		Short: "Select a project, by id or display name, for the selected context.",
-		Args:  exactlyOneArgument("a project id or name", projectListNext+"wso2 project use <project>.", projectUseUsage),
+		Args:  exactlyOneArgument("a project id or name", projectListNext+"choreo project use <project>.", projectUseUsage),
 		RunE: func(command *cobra.Command, args []string) error {
 			mode, err := s.shellOutputMode(command)
 			if err != nil {
@@ -318,7 +318,7 @@ func (s Shell) updateProject(was contexts.Context, change func(current string) s
 		if err != nil || still.Context.Name != was.Name || still.Context.Organization != was.Organization {
 			return document, problem.New(problem.CategoryUsage, "contexts.document_busy",
 				"the selected context changed while the project was being set").
-				WithRecovery("Run the same wso2 project command again.")
+				WithRecovery("Run the same choreo project command again.")
 		}
 		for i := range document.Contexts {
 			if document.Contexts[i].Name == was.Name {
@@ -339,7 +339,7 @@ func (s Shell) projectCurrentCommand() *cobra.Command {
 	command := &cobra.Command{
 		Use:   "current",
 		Short: "Show the project the selected context selects.",
-		Args:  noArguments("Run wso2 project current."),
+		Args:  noArguments("Run choreo project current."),
 		RunE: func(command *cobra.Command, _ []string) error {
 			mode, err := s.shellOutputMode(command)
 			if err != nil {
@@ -359,7 +359,7 @@ func (s Shell) projectCurrentCommand() *cobra.Command {
 				return output.Result(s.Streams.Out, mode, s.withProjectConsole(current, selected,
 					selected.Context.Project))
 			}
-			next := projectListNext + "wso2 project use <project> to select one."
+			next := projectListNext + "choreo project use <project> to select one."
 			if mode == output.ModeJSON {
 				return output.Result(s.Streams.Out, mode, current.With("next", "", next))
 			}
@@ -382,7 +382,7 @@ func (s Shell) projectCreateCommand() *cobra.Command {
 		Use:   "create <display-name>",
 		Short: "Create a project in the organization.",
 		Long: "Create a project in the organization.\n\n" +
-			"Its id is derived from the display name, as the WSO2 Cloud console derives it, unless --id " +
+			"Its id is derived from the display name, as the Choreo Cloud console derives it, unless --id " +
 			"names one. Creating a project does not select it.",
 		Args: exactlyOneArgument("the project's display name", projectCreateUsage, projectCreateUsage),
 		RunE: func(command *cobra.Command, args []string) error {
@@ -412,7 +412,7 @@ func (s Shell) projectCreateCommand() *cobra.Command {
 				With("name", "Name", project.Name).
 				With("pipeline", "Pipeline", project.Pipeline), selected, project.ID)
 			return output.Result(s.Streams.Out, mode,
-				report.With("next", "", fmt.Sprintf("Run wso2 project use %s to select it.", project.ID)))
+				report.With("next", "", fmt.Sprintf("Run choreo project use %s to select it.", project.ID)))
 		},
 	}
 	f := command.Flags()
@@ -472,7 +472,7 @@ func newProjectBody(displayName string, flags projectCreateFlags) (openChoreoPro
 	return body, nil
 }
 
-// projectID derives an id from a display name the way the WSO2 Cloud
+// projectID derives an id from a display name the way the Choreo Cloud
 // console does: lowercased, every run of other characters a hyphen, at most
 // 63 characters. The console also folds accented letters to their base
 // letter; here they become hyphens, and --id names an id where that matters.
@@ -503,10 +503,10 @@ func (s Shell) projectDeleteCommand() *cobra.Command {
 		Use:   "delete <project>",
 		Short: "Delete a project, by id or display name, from the organization.",
 		Long: "Delete a project, by id or display name, from the organization.\n\n" +
-			"WSO2 Cloud refuses to delete a project that still holds APIs, integrations or other items. " +
+			"Choreo Cloud refuses to delete a project that still holds APIs, integrations or other items. " +
 			"An accepted delete finishes in the background. Deleting the project the selected context " +
 			"selects clears that selection.",
-		Args: exactlyOneArgument("a project id or name", projectListNext+"wso2 project delete <project> [--yes].", projectDeleteUsage),
+		Args: exactlyOneArgument("a project id or name", projectListNext+"choreo project delete <project> [--yes].", projectDeleteUsage),
 		RunE: func(command *cobra.Command, args []string) error {
 			mode, err := s.shellOutputMode(command)
 			if err != nil {

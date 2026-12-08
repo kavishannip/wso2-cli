@@ -30,7 +30,7 @@ import (
 // The shell parses its own flags with pflag everywhere except the product
 // namespace path, which parses them again by hand because flag parsing has to
 // stay disabled there for a module's own arguments to arrive unparsed (#86's
-// namespace boundary, deliberately left alone by #89). wso2 logout used to be
+// namespace boundary, deliberately left alone by #89). choreo logout used to be
 // a second hand-parser of this flag; #89 converted it to a declared flag, so
 // this test now proves logout's declared flag agrees with pflag's own answer
 // instead of proving two hand-written scanners agreed with each other.
@@ -75,7 +75,7 @@ func TestEveryOutputFlagInterpreterAgrees(t *testing.T) {
 			// exactly as every other declared-flag command does. Finding it
 			// from a freshly built root and parsing onto it (rather than
 			// calling parseLogoutArgs, which #89 deleted) is what proves the
-			// actual command wso2 logout runs agrees with pflag, not a
+			// actual command choreo logout runs agrees with pflag, not a
 			// separate hand-rolled stand-in for it.
 			// A fresh root, so the value can come only from logout's own parse
 			// and not from the persistent flag the root parse above already set.

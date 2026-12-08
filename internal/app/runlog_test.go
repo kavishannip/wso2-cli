@@ -33,7 +33,7 @@ import (
 
 func newRunLogShell(t *testing.T) (app.Shell, *bytes.Buffer, *bytes.Buffer) {
 	t.Helper()
-	t.Setenv("WSO2_DEBUG", "")
+	t.Setenv("CHOREO_DEBUG", "")
 	shell, out, errOut := newShell(t)
 	shell.RunLog = true
 	return shell, out, errOut
@@ -72,7 +72,7 @@ func TestEveryRunIsRecordedInTheStateRoot(t *testing.T) {
 	if started["msg"] != runlog.StartedMessage || started["shell_version"] == nil || started["platform"] == nil {
 		t.Errorf("the start record is %v", started)
 	}
-	if ended["msg"] != runlog.EndedMessage || ended["command"] != "wso2 version" ||
+	if ended["msg"] != runlog.EndedMessage || ended["command"] != "choreo version" ||
 		ended["exit_code"] != float64(0) || ended["duration_ms"] == nil {
 		t.Errorf("the end record is %v", ended)
 	}
@@ -97,7 +97,7 @@ func TestAFailedRunRecordsItsCodeAndNotItsMessage(t *testing.T) {
 	}
 	records := runLogRecords(t, shell)
 	ended := records[len(records)-1]
-	if ended["command"] != "wso2 context use" || ended["exit_code"] != float64(code) || ended["problem"] == "" {
+	if ended["command"] != "choreo context use" || ended["exit_code"] != float64(code) || ended["problem"] == "" {
 		t.Fatalf("the end record is %v", ended)
 	}
 	content, _ := os.ReadFile(runlog.Path(shell.StateRoot))
@@ -126,7 +126,7 @@ func TestATokenShapedArgumentLeavesNoTraceInTheRunLog(t *testing.T) {
 			}
 			t.Run(name+" debug="+debug, func(t *testing.T) {
 				shell, _, _ := newRunLogShell(t)
-				t.Setenv("WSO2_DEBUG", debug)
+				t.Setenv("CHOREO_DEBUG", debug)
 				installFixture(t, shell, fixture.Module{Namespace: "reference", Version: "0.1.0"})
 				shell.Run(args)
 				content, err := os.ReadFile(runlog.Path(shell.StateRoot))
@@ -243,10 +243,10 @@ func TestDoctorPointsAtTheRunLogAfterAFailedRun(t *testing.T) {
 	if finding.Status != "notice" {
 		t.Errorf("last-run status = %q, want notice", finding.Status)
 	}
-	if !strings.Contains(finding.Detail, "wso2 context use") || !strings.Contains(finding.Detail, "exited") {
+	if !strings.Contains(finding.Detail, "choreo context use") || !strings.Contains(finding.Detail, "exited") {
 		t.Errorf("last-run detail = %q", finding.Detail)
 	}
-	if !strings.Contains(finding.Recovery, "WSO2_DEBUG=1") || !strings.Contains(finding.Recovery, runlog.Path(shell.StateRoot)) {
+	if !strings.Contains(finding.Recovery, "CHOREO_DEBUG=1") || !strings.Contains(finding.Recovery, runlog.Path(shell.StateRoot)) {
 		t.Errorf("last-run recovery = %q", finding.Recovery)
 	}
 
@@ -302,14 +302,14 @@ func TestARenamedShellRecordsCommandsUnderTheSourceName(t *testing.T) {
 	shell.Name = "ws"
 	shell.Run([]string{"context", "use", "staging-acme"})
 	records := runLogRecords(t, shell)
-	if got := records[len(records)-1]["command"]; got != "wso2 context use" {
-		t.Fatalf("the end record names %q, want %q", got, "wso2 context use")
+	if got := records[len(records)-1]["command"]; got != "choreo context use" {
+		t.Fatalf("the end record names %q, want %q", got, "choreo context use")
 	}
 }
 
 func TestACompletionRequestWritesNothingUnderWSO2Debug(t *testing.T) {
 	shell, _, errOut := newRunLogShell(t)
-	t.Setenv("WSO2_DEBUG", "1")
+	t.Setenv("CHOREO_DEBUG", "1")
 	shell.Run([]string{"__complete", "con"})
 	if strings.Contains(errOut.String(), debugStarted) || strings.Contains(errOut.String(), runlog.EndedMessage) {
 		t.Fatalf("a completion request wrote diagnostics:\n%s", errOut)

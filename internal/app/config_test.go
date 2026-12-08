@@ -32,7 +32,7 @@ import (
 	"github.com/wso2/wso2-cli/internal/preferences"
 )
 
-// configEntry mirrors what wso2 config get/set/list publish in JSON, so a
+// configEntry mirrors what choreo config get/set/list publish in JSON, so a
 // test can decode it without depending on the command's own unexported type.
 type configEntry struct {
 	Key   string `json:"key"`
@@ -77,7 +77,7 @@ func TestConfigListShowsTheClosedKeySetUnset(t *testing.T) {
 }
 
 // TestConfigListRenderingsAgreeAndPublishNoSchemaKey pins Global Constraint
-// 6: the table and JSON renderings of wso2 config list must report the same
+// 6: the table and JSON renderings of choreo config list must report the same
 // facts, and neither publishes a "schema" discriminator key.
 func TestConfigListRenderingsAgreeAndPublishNoSchemaKey(t *testing.T) {
 	shell, out, errOut := newShell(t)
@@ -131,7 +131,7 @@ func TestConfigSetThenGetRoundTrips(t *testing.T) {
 
 // TestConfigSetDoesNotDisturbTheOtherKey is the app-level half of the
 // preferences package's own proof: a read-modify-write through the command
-// layer preserves what an earlier wso2 config set wrote.
+// layer preserves what an earlier choreo config set wrote.
 func TestConfigSetDoesNotDisturbTheOtherKey(t *testing.T) {
 	shell, _, errOut := newShell(t)
 	if code := shell.Run([]string{"config", "set", "output", "json"}); code != exit.OK {
@@ -247,7 +247,7 @@ func TestConfigSetWrites0600IntoA0700Directory(t *testing.T) {
 // TestOutputFlagWinsOverConfiguredOutputMode and
 // TestConfiguredOutputModeWinsOverTheBuiltInDefault together mutation-prove
 // the output-mode precedence table this task pins: --output, then the
-// "output" preference, then output.ModeTable. wso2 context list is used as
+// "output" preference, then output.ModeTable. choreo context list is used as
 // the probe command because its table and JSON renderings are easy to tell
 // apart even on an unconfigured machine (a sentence versus a JSON object).
 func TestOutputFlagWinsOverConfiguredOutputMode(t *testing.T) {
@@ -295,7 +295,7 @@ func TestUnconfiguredOutputModeDefaultsToTable(t *testing.T) {
 // break the command that happens to run next, but the fallback must be
 // diagnosed on Streams.Err, not silent. The diagnostic is written once, by
 // dispatch (see app.go, moved there from applyShellFlags in fix round 1,
-// F1), before wso2 config list even runs — this asserts the diagnostic
+// F1), before choreo config list even runs — this asserts the diagnostic
 // itself, not just that the command still produced defaults.
 func TestACorruptPreferencesDocumentFallsBackWithADiagnostic(t *testing.T) {
 	shell, out, errOut := newShell(t)
@@ -368,7 +368,7 @@ func TestProductNamespaceDispatchDiagnosesACorruptPreferencesDocument(t *testing
 // fix. The review dismissed the residual risk behind the missing test (both
 // production callers of catalog.Origin were checked by hand to pass a real
 // Shell.StateRoot) but asked for the acceptance-shaped proof anyway, since
-// WSO2_CLI_CATALOG_ORIGIN is the test suite's own safety belt and this is
+// CHOREO_CLI_CATALOG_ORIGIN is the test suite's own safety belt and this is
 // the command that would notice if a real Shell ever passed the wrong root.
 func TestDoctorOnlineHonorsTheConfiguredCatalogOrigin(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -492,7 +492,7 @@ func TestConfigUnsetRestoresTheBuiltInDefault(t *testing.T) {
 
 // TestConfigUnsetOfANeverSetKeySucceedsWithoutWriting pins the idempotent
 // arm: unsetting a key that was never set asks for the state the machine is
-// already in, which the config family reports as a fact, not a failure (wso2
+// already in, which the config family reports as a fact, not a failure (choreo
 // config get already exits 0 for an unset key). Nothing is written: a command
 // that changed nothing must not create a preferences document to say so.
 func TestConfigUnsetOfANeverSetKeySucceedsWithoutWriting(t *testing.T) {
@@ -554,7 +554,7 @@ func TestConfigUnknownSubcommandRecoveryNamesUnset(t *testing.T) {
 		t.Fatalf("exit code = %d, want %d (usage); stderr: %s", code, exit.Usage, errOut)
 	}
 	requireRefusal(t, errOut.String(), "shell.unknown_command")
-	if !strings.Contains(errOut.String(), "wso2 config unset <key>") {
+	if !strings.Contains(errOut.String(), "choreo config unset <key>") {
 		t.Errorf("the recovery does not name config unset:\n%s", errOut)
 	}
 }

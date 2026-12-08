@@ -38,7 +38,7 @@ import (
 const (
 	// clientSecretVariable is the environment variable an inline identity
 	// names as its client secret source.
-	clientSecretVariable = "WSO2_REFERENCE_CLIENT_SECRET"
+	clientSecretVariable = "CHOREO_REFERENCE_CLIENT_SECRET"
 	// clientSecret is the canary. It is what CI would really hold, and no
 	// refusal, no grant, and no surface the shell writes may contain it.
 	clientSecret = "canary-client-secret-4b71"
@@ -277,7 +277,7 @@ func TestAnInlineIdentityRefusesADeploymentThatWillNotNarrow(t *testing.T) {
 func TestAnInlineIdentityWhoseSecretTheDeploymentRejectsIsNotSentToLogIn(t *testing.T) {
 	// A rotated or mistyped secret is the likeliest CI failure there is. It is
 	// reported as a credential the deployment would not take — never as a
-	// login to run, because wso2 login refuses this kind of identity outright
+	// login to run, because choreo login refuses this kind of identity outright
 	// and would leave the user with nothing to do.
 	deployment := deployInline(t, fakeissuer.Options{})
 	broker := deployment.brokerHolding(t, "a-secret-the-deployment-does-not-know", true)
@@ -334,7 +334,7 @@ func TestNoInlineRefusalOrGrantRevealsTheClientSecret(t *testing.T) {
 
 // clientCredentialsBroker builds the broker a client-credentials account that
 // logs in at issuer would use, with its own client secret in
-// WSO2_ACME_CLIENT_SECRET. Individual tests register whichever products they
+// CHOREO_ACME_CLIENT_SECRET. Individual tests register whichever products they
 // need and override Credentials when a test names a different set of
 // variables.
 func clientCredentialsBroker(t *testing.T, issuer *fakeissuer.Issuer) *auth.Broker {
@@ -342,10 +342,10 @@ func clientCredentialsBroker(t *testing.T, issuer *fakeissuer.Issuer) *auth.Brok
 	broker := productionBroker(t, contexts.KindClientCredentials)
 	broker.Selection.Identity.Auth.Issuer = issuer.URL
 	broker.Selection.Identity.Auth.CredentialRef = ""
-	broker.Selection.Identity.Auth.ClientSecretVariable = "WSO2_ACME_CLIENT_SECRET"
+	broker.Selection.Identity.Auth.ClientSecretVariable = "CHOREO_ACME_CLIENT_SECRET"
 	broker.HTTPClient = issuer.HTTPClient()
 	broker.Credentials = func(name string) (string, bool) {
-		if name != "WSO2_ACME_CLIENT_SECRET" {
+		if name != "CHOREO_ACME_CLIENT_SECRET" {
 			return "", false
 		}
 		return "machine-secret", true
@@ -356,21 +356,21 @@ func clientCredentialsBroker(t *testing.T, issuer *fakeissuer.Issuer) *auth.Brok
 func TestAProductCredentialIsPresentedAtTheProductIssuer(t *testing.T) {
 	login := fakeissuer.New(t, fakeissuer.Options{ClientSecret: "machine-secret", RequireResource: true})
 	product := fakeissuer.New(t, fakeissuer.Options{ClientSecret: "apim-secret", Audience: "apim-cli"})
-	broker := clientCredentialsBroker(t, login) // identity secret in WSO2_ACME_CLIENT_SECRET
+	broker := clientCredentialsBroker(t, login) // identity secret in CHOREO_ACME_CLIENT_SECRET
 	broker.Selection.Identity.Auth.Provider = contexts.ProviderThunder
 	broker.Selection.Identity.Products["apim"] = contexts.Product{
 		Endpoint: product.URL, Audience: "apim-cli", Scopes: []string{"apim:api_view"},
 		Grant:            &contexts.Grant{Kind: contexts.GrantFederated, Issuer: product.URL, ClientID: "unused"},
-		ClientIDVariable: "WSO2_APIM_CLIENT_ID", ClientSecretVariable: "WSO2_APIM_CLIENT_SECRET",
+		ClientIDVariable: "CHOREO_APIM_CLIENT_ID", ClientSecretVariable: "CHOREO_APIM_CLIENT_SECRET",
 	}
 	broker.Namespace = "apim"
 	broker.Capabilities.AuthAudiences = []string{"apim-cli"}
 	broker.Capabilities.AuthScopes = []string{"apim:api_view"}
 	broker.Credentials = func(name string) (string, bool) {
 		return map[string]string{
-			"WSO2_ACME_CLIENT_SECRET": "machine-secret",
-			"WSO2_APIM_CLIENT_ID":     "apim-machine",
-			"WSO2_APIM_CLIENT_SECRET": "apim-secret",
+			"CHOREO_ACME_CLIENT_SECRET": "machine-secret",
+			"CHOREO_APIM_CLIENT_ID":     "apim-machine",
+			"CHOREO_APIM_CLIENT_SECRET": "apim-secret",
 		}[name], true
 	}
 	broker.HTTPClient = product.HTTPClient()
@@ -391,16 +391,16 @@ func TestAMissingProductCredentialNamesItsVariable(t *testing.T) {
 	broker.Selection.Identity.Products["apim"] = contexts.Product{
 		Endpoint: product.URL, Audience: "apim-cli", Scopes: []string{"apim:api_view"},
 		Grant:            &contexts.Grant{Kind: contexts.GrantFederated, Issuer: product.URL, ClientID: "unused"},
-		ClientIDVariable: "WSO2_APIM_CLIENT_ID", ClientSecretVariable: "WSO2_APIM_CLIENT_SECRET",
+		ClientIDVariable: "CHOREO_APIM_CLIENT_ID", ClientSecretVariable: "CHOREO_APIM_CLIENT_SECRET",
 	}
 	broker.Namespace = "apim"
 	broker.Capabilities.AuthAudiences = []string{"apim-cli"}
 	broker.Capabilities.AuthScopes = []string{"apim:api_view"}
 	broker.Credentials = func(name string) (string, bool) {
 		return map[string]string{
-			"WSO2_ACME_CLIENT_SECRET": "machine-secret",
-			"WSO2_APIM_CLIENT_ID":     "apim-machine",
-			// WSO2_APIM_CLIENT_SECRET is deliberately absent.
+			"CHOREO_ACME_CLIENT_SECRET": "machine-secret",
+			"CHOREO_APIM_CLIENT_ID":     "apim-machine",
+			// CHOREO_APIM_CLIENT_SECRET is deliberately absent.
 		}[name], true
 	}
 	broker.HTTPClient = product.HTTPClient()
@@ -410,11 +410,11 @@ func TestAMissingProductCredentialNamesItsVariable(t *testing.T) {
 	if refusal.Problem.Code != "auth.credential_unavailable" {
 		t.Errorf("code = %q, want auth.credential_unavailable", refusal.Problem.Code)
 	}
-	if !strings.Contains(refusal.Reported().Recovery, "WSO2_APIM_CLIENT_SECRET") {
+	if !strings.Contains(refusal.Reported().Recovery, "CHOREO_APIM_CLIENT_SECRET") {
 		t.Errorf("the user is not told which variable to set: %q", refusal.Reported().Recovery)
 	}
 	moduleSafe := refusal.Problem.Message + " " + refusal.Problem.Recovery
-	if strings.Contains(moduleSafe, "WSO2_APIM_CLIENT_SECRET") {
+	if strings.Contains(moduleSafe, "CHOREO_APIM_CLIENT_SECRET") {
 		t.Errorf("the module-safe refusal names the credential source: %q", moduleSafe)
 	}
 	if strings.Contains(moduleSafe, "apim-secret") {

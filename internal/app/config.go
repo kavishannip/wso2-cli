@@ -31,23 +31,23 @@ import (
 
 // The way back from each subcommand's usage refusals.
 const (
-	configListUsage  = "Run wso2 config list [--output table|json]."
-	configGetUsage   = "Run wso2 config get <key> [--output table|json]."
-	configSetUsage   = "Run wso2 config set <key> <value> [--output table|json]."
-	configUnsetUsage = "Run wso2 config unset <key> [--output table|json]."
+	configListUsage  = "Run choreo config list [--output table|json]."
+	configGetUsage   = "Run choreo config get <key> [--output table|json]."
+	configSetUsage   = "Run choreo config set <key> <value> [--output table|json]."
+	configUnsetUsage = "Run choreo config unset <key> [--output table|json]."
 
-	configGetMissing   = "Run wso2 config list to see the preference keys, then wso2 config get <key>."
-	configSetMissing   = "Run wso2 config list to see the preference keys, then wso2 config set <key> <value>."
-	configUnsetMissing = "Run wso2 config list to see the preference keys, then wso2 config unset <key>."
+	configGetMissing   = "Run choreo config list to see the preference keys, then choreo config get <key>."
+	configSetMissing   = "Run choreo config list to see the preference keys, then choreo config set <key> <value>."
+	configUnsetMissing = "Run choreo config list to see the preference keys, then choreo config unset <key>."
 )
 
 // configRecovery is what a refusal from the config command itself, rather
 // than one of its subcommands, points a user at.
-const configRecovery = "Run wso2 config list to show every preference, wso2 config get <key> to " +
-	"show one, wso2 config set <key> <value> to change one, or wso2 config unset <key> to " +
+const configRecovery = "Run choreo config list to show every preference, choreo config get <key> to " +
+	"show one, choreo config set <key> <value> to change one, or choreo config unset <key> to " +
 	"restore one to its built-in default."
 
-// configCommand builds the wso2 config tree.
+// configCommand builds the choreo config tree.
 //
 // It reads and writes the shell's non-secret, machine-local preferences: the
 // default output mode and the catalog origin override. The key set is closed
@@ -64,18 +64,18 @@ func (s Shell) configCommand() *cobra.Command {
 		DisableFlagsInUseLine: true,
 		// A RunE is declared here so that a mistyped subcommand is refused:
 		// Cobra validates a non-leaf command's arguments only when the command
-		// is Runnable, so without this, wso2 config bogus prints help and
+		// is Runnable, so without this, choreo config bogus prints help and
 		// exits 0 — a typo reported as success to whatever script ran it.
 		// All five families agree on this, since #133.
 		//
-		// A bare wso2 config is the other arm, and is deliberately not a
+		// A bare choreo config is the other arm, and is deliberately not a
 		// refusal. See helpForBareFamily.
 		RunE: func(command *cobra.Command, args []string) error {
 			if len(args) == 0 {
 				return helpForBareFamily(command)
 			}
 			return problem.New(problem.CategoryUsage, "shell.unknown_command",
-				fmt.Sprintf("%q is not a wso2 config subcommand", args[0])).
+				fmt.Sprintf("%q is not a choreo config subcommand", args[0])).
 				WithRecovery(configRecovery)
 		},
 	}
@@ -192,7 +192,7 @@ func (s Shell) configGet(command *cobra.Command, rawKey string) error {
 //
 // The write goes through preferences.Update, which holds the document lock
 // across the whole read-modify-write, so the other two keys a previous
-// wso2 config set wrote are preserved rather than clobbered.
+// choreo config set wrote are preserved rather than clobbered.
 func (s Shell) configSet(command *cobra.Command, rawKey, rawValue string) error {
 	mode, err := s.shellOutputMode(command)
 	if err != nil {
@@ -222,8 +222,8 @@ func (s Shell) configSet(command *cobra.Command, rawKey, rawValue string) error 
 
 	// The confirmation is rendered in the mode just written, not the one
 	// being replaced. shellOutputMode resolved mode before the write, so
-	// wso2 config set output json used to answer with a table and
-	// wso2 config set output table with JSON — internally consistent, and it
+	// choreo config set output json used to answer with a table and
+	// choreo config set output table with JSON — internally consistent, and it
 	// reads as a bug every time, because the one thing the command reports is
 	// the setting it has just changed. An explicit --output still wins: it is
 	// the more specific source, and a caller who asked for JSON is parsing
@@ -252,7 +252,7 @@ func (s Shell) configSet(command *cobra.Command, rawKey, rawValue string) error 
 // Unsetting a key that was never set succeeds: the caller asked for the state
 // the machine is already in, and refusing would make a recovery script check
 // before it clears (the config family already treats "unset" as a fact, not a
-// failure — wso2 config get reports it with exit 0). The two cases render the
+// failure — choreo config get reports it with exit 0). The two cases render the
 // same rows and differ only in the sentence above them, so a script parses one
 // shape either way. Nothing is written in the already-unset case; a command
 // that changes nothing should not create a preferences document to say so.
@@ -301,7 +301,7 @@ func (s Shell) configUnset(command *cobra.Command, rawKey string) error {
 	}
 
 	// The Value row carries what governs now — the built-in default — rather
-	// than the empty string wso2 config get would show for the stored
+	// than the empty string choreo config get would show for the stored
 	// preference: this command's one job is reverting to a value, and a report
 	// that hid it would leave the user no better informed than before F3.
 	// Set is false either way; a caller must read it as "not configured", not
@@ -324,7 +324,7 @@ func (s Shell) configUnset(command *cobra.Command, rawKey string) error {
 // literals belong to the consumers — internal/output's default mode and
 // internal/catalog's published origin — and are read from them rather than
 // restated, so this report cannot drift from what the shell actually does.
-// (WSO2_CLI_CATALOG_ORIGIN can still outrank the catalog default, but only
+// (CHOREO_CLI_CATALOG_ORIGIN can still outrank the catalog default, but only
 // the test harness sets it, and naming it here would confuse everyone else.)
 func builtInDefault(key preferences.Key) string {
 	switch key {
@@ -341,8 +341,8 @@ func builtInDefault(key preferences.Key) string {
 // value and publish no schema discriminator, for the reasons context.go's
 // equivalent comment gives.
 type (
-	// configEntry is what wso2 config get, wso2 config set, and
-	// wso2 config unset report.
+	// configEntry is what choreo config get, choreo config set, and
+	// choreo config unset report.
 	configEntry struct {
 		Key   string `json:"key"`
 		Value string `json:"value"`
@@ -355,7 +355,7 @@ type (
 		Set bool `json:"set"`
 	}
 
-	// configListing is what wso2 config list reports.
+	// configListing is what choreo config list reports.
 	configListing struct {
 		Entries []configEntry `json:"entries"`
 	}

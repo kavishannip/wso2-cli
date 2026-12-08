@@ -28,7 +28,7 @@ import (
 // Tab is the browser tab, and the loopback listener behind it, that a run of
 // browser logins shares. Each accepted callback is held open rather than
 // answered, and the next login sends the tab on to its own authorization from
-// there, asking for it without a prompt, so one wso2 login authorizes several
+// there, asking for it without a prompt, so one choreo login authorizes several
 // products in one tab. The tab ends on the signed-in page when the run closes
 // it, or when no login has followed for holdLimit.
 type Tab struct {
@@ -208,7 +208,7 @@ func (t *Tab) handle(w http.ResponseWriter, r *http.Request) {
 		respond(w, pageRefused)
 		waiting.finish(callbackResult{err: notCompleted(
 			"the identity provider refused this login",
-			"Retry wso2 login and complete the sign-in the browser asks for.")})
+			"Retry choreo login and complete the sign-in the browser asks for.")})
 	case query.Get("code") == "":
 		respond(w, pageNoCode)
 	default:
@@ -274,6 +274,6 @@ func (c *callback) wait(ctx context.Context) (callbackResult, error) {
 		return result, result.err
 	case <-ctx.Done():
 		return callbackResult{}, notCompleted("the browser login did not complete",
-			"Run wso2 login again and finish the sign-in in the browser, or open the printed URL yourself.")
+			"Run choreo login again and finish the sign-in in the browser, or open the printed URL yourself.")
 	}
 }

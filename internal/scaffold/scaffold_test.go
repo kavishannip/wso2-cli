@@ -73,15 +73,15 @@ func TestAScaffoldedModuleBuildsAndAnswersTheContract(t *testing.T) {
 	runGo(t, directory, "test", "./...")
 
 	// The shell asks an installed module for its command tree once, by
-	// running it with WSO2_MODULE_COMMAND_TREE naming a file to write. A
+	// running it with CHOREO_MODULE_COMMAND_TREE naming a file to write. A
 	// module that answers with nothing still installs, but the shell then
 	// cannot answer --help or name a mistyped command for it, so the
 	// generated module has to declare what it serves.
-	executable := filepath.Join(t.TempDir(), "wso2-module-"+namespace)
-	runGo(t, directory, "build", "-o", executable, "./cmd/wso2-module-"+namespace)
+	executable := filepath.Join(t.TempDir(), "choreo-module-"+namespace)
+	runGo(t, directory, "build", "-o", executable, "./cmd/choreo-module-"+namespace)
 	declaration := filepath.Join(t.TempDir(), "tree.json")
 	describe := exec.Command(executable)
-	describe.Env = append(os.Environ(), "WSO2_MODULE_COMMAND_TREE="+declaration)
+	describe.Env = append(os.Environ(), "CHOREO_MODULE_COMMAND_TREE="+declaration)
 	if output, err := describe.CombinedOutput(); err != nil {
 		t.Fatalf("the generated module did not answer the command-tree request: %v\n%s", err, output)
 	}
@@ -498,17 +498,17 @@ func TestTheScaffoldNamesCommandsTheShellStillHas(t *testing.T) {
 		t.Fatalf("scaffold: %v", err)
 	}
 	generated, err := os.ReadFile(filepath.Join(root, "modules", "sample",
-		"cmd", "wso2-module-sample", "main.go"))
+		"cmd", "choreo-module-sample", "main.go"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, moved := range []string{"wso2 identity add-product", "wso2 identity list", "wso2 module ",
-		"wso2 account "} {
+	for _, moved := range []string{"choreo identity add-product", "choreo identity list", "choreo module ",
+		"choreo account "} {
 		if strings.Contains(string(generated), moved) {
 			t.Errorf("the scaffold names %q, which the shell no longer answers", moved)
 		}
 	}
-	if !strings.Contains(string(generated), "wso2 context product add") {
-		t.Errorf("the scaffold does not name wso2 context product add:\n%s", generated)
+	if !strings.Contains(string(generated), "choreo context product add") {
+		t.Errorf("the scaffold does not name choreo context product add:\n%s", generated)
 	}
 }

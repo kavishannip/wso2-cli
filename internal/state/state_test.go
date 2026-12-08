@@ -62,7 +62,7 @@ func TestRootFallsBackToTheUserHomeDirectory(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Root returned %v", err)
 	}
-	if want := filepath.Join(home, ".wso2"); root != want {
+	if want := filepath.Join(home, ".choreo"); root != want {
 		t.Fatalf("Root() = %q, want %q", root, want)
 	}
 }

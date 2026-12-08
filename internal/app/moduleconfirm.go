@@ -31,9 +31,9 @@ import (
 //
 // It is the shell's own rule for its own destructive commands applied to a
 // module's, down to the refusal: mayPrompt decides from --no-input,
-// WSO2_NO_INPUT and the terminal, in that order; the prompter draws the
+// CHOREO_NO_INPUT and the terminal, in that order; the prompter draws the
 // question as a form or a line prompt; and where nothing may be asked the
-// refusal is the same shell.non_interactive that ws product remove returns,
+// refusal is the same shell.non_interactive that choreo product remove returns,
 // naming the control that fired and --yes, the flag the command guideline
 // gives every destructive command. The module contributes the question and
 // nothing else; the subject of the refusal is the command the shell itself
@@ -88,13 +88,13 @@ func moduleConfirmationCancelled(err error) error {
 // flags (--context, --output, --no-input) are not repeated: the refusal is
 // about --yes, which is the module's.
 //
-// The name is written as "wso2" like every other suggestion and renamed as it
+// The name is written as "choreo" like every other suggestion and renamed as it
 // is rendered (output.Named). An argument the shell would not read literally
 // is single-quoted, so a line that is copied back runs as it was: a space
 // would split it, and a $ or a backtick would expand.
 func productCommandLine(namespace string, command, arguments []string) string {
 	words := make([]string, 0, 2+len(command)+len(arguments))
-	words = append(words, "wso2", namespace)
+	words = append(words, "choreo", namespace)
 	words = append(words, command...)
 	for _, argument := range arguments {
 		words = append(words, shellWord(argument))

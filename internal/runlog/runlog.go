@@ -56,7 +56,7 @@ const (
 
 // Path reports the current log file of a state root.
 func Path(root string) string {
-	return filepath.Join(root, "cli", "logs", "wso2.log")
+	return filepath.Join(root, "cli", "logs", "choreo.log")
 }
 
 // File is the current log file, rotating as it fills.

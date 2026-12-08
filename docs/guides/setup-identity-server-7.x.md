@@ -1,17 +1,17 @@
-# Set up the WSO2 CLI with Identity Server 7.x
+# Set up the Choreo CLI with Identity Server 7.x
 
 This guide registers the CLI in WSO2 Identity Server 7.x, creates a context for
 it, and logs in. The examples use a server at `https://localhost:9443` and the
 `example` product. Tested against 7.3.0.
 For every field a context can hold, see the
 [context file reference](../reference/context-file.md).
-The commands below use `ws`, the default name of a released CLI.
+The commands below use `choreo`, the default name of a released CLI.
 
 Install the example module from this checkout with the
 [local setup guide](setup-example-module.md). From the repository root, run
-`export PATH="$PWD/bin:$PATH"` in the same terminal so the `ws` commands below
+`export PATH="$PWD/bin:$PATH"` in the same terminal so the `choreo` commands below
 use that build. The local setup guide removes its temporary store when it finishes. For these
-steps, set `WSO2_HOME` to a directory you want to keep and run
+steps, set `CHOREO_HOME` to a directory you want to keep and run
 `make install-module NAMESPACE=example` from the repository root.
 
 ## 1. Run a server
@@ -33,10 +33,10 @@ A new server uses a self-signed certificate. Save it and point the CLI at it:
 ```sh
 openssl s_client -connect localhost:9443 -servername localhost </dev/null 2>/dev/null \
   | openssl x509 -outform pem > is-localhost.pem
-export WSO2_CA_FILE=$PWD/is-localhost.pem
+export CHOREO_CA_FILE=$PWD/is-localhost.pem
 ```
 
-Set `WSO2_CA_FILE` in the shell that runs `ws`. On macOS the CLI ignores
+Set `CHOREO_CA_FILE` in the shell that runs `choreo`. On macOS the CLI ignores
 `SSL_CERT_FILE`. The default Identity Server certificate is a CA whose private
 key ships with every download, so don't add it to your system trust store.
 
@@ -45,7 +45,7 @@ key ships with every download, so don't add it to your system trust store.
 In the Console (`https://localhost:9443/console`):
 
 1. Go to **Applications → New Application → Standard-Based Application**.
-   Name it `WSO2 CLI`, choose **OpenID Connect**, and create it.
+   Name it `Choreo CLI`, choose **OpenID Connect**, and create it.
 2. On the **Protocol** tab:
    - **Allowed grant types**: **Code** and **Refresh Token** only. Add
      **Device Code** if you will log in from machines with no browser.
@@ -88,22 +88,22 @@ assign the user to it. Console changes apply at the next login.
 
 ## 6. Create the context
 
-The `ws context create` wizard sets up self-hosted Thunder contexts only, so
+The `choreo context create` wizard sets up self-hosted Thunder contexts only, so
 an Identity Server context is created with flags. The `example` product here
 is reached by its own grant rather than by being an Identity Server product:
 
 ```sh
-ws context create is-local \
+choreo context create is-local \
   --issuer https://localhost:9443/oauth2/token \
   --client-id <client-id> --provider identity-server --use
-ws context product add example --url https://localhost:9443 \
+choreo context product add example --url https://localhost:9443 \
   --audience example-status --scopes example:status:read
 ```
 
 The issuer must match the `issuer` value in
 `https://localhost:9443/oauth2/token/.well-known/openid-configuration` exactly.
 
-`ws context show` summarizes what was written. In `contexts.yaml` the
+`choreo context show` summarizes what was written. In `contexts.yaml` the
 context looks like this:
 
 ```yaml
@@ -127,21 +127,21 @@ products:
 ## 7. Log in and check
 
 ```sh
-ws login
-ws whoami
-ws example status
+choreo login
+choreo whoami
+choreo example status
 ```
 
-`ws login` opens the browser and prints the authorization URL on standard
-error, so you can open it by hand if no browser appears. `ws whoami` shows
-`Status  logged in` once you're logged in. `ws logout` ends the session.
+`choreo login` opens the browser and prints the authorization URL on standard
+error, so you can open it by hand if no browser appears. `choreo whoami` shows
+`Status  logged in` once you're logged in. `choreo logout` ends the session.
 
 To log in from a machine with no browser, enable the **Device Code** grant
 (step 3) and create the context with `--device`.
 
 ## CI
 
-CI uses a client-credentials context and doesn't run `ws login`.
+CI uses a client-credentials context and doesn't run `choreo login`.
 
 1. Create a second standard-based application with the **Client Credentials**
    grant only, not a public client. Authorize the same resource, add it to the
@@ -150,30 +150,30 @@ CI uses a client-credentials context and doesn't run `ws login`.
 2. Create the context:
 
    ```sh
-   ws context create is-ci \
+   choreo context create is-ci \
      --issuer https://localhost:9443/oauth2/token \
-     --client-id <ci-client-id> --client-secret-variable WSO2_IS_CI_SECRET
-   ws context product add example --context is-ci \
+     --client-id <ci-client-id> --client-secret-variable CHOREO_IS_CI_SECRET
+   choreo context product add example --context is-ci \
      --url https://localhost:9443 --audience example-status \
      --scopes example:status:read
    ```
 
-3. In the job, set `WSO2_CONTEXT=is-ci`, `WSO2_NO_INPUT=1`, `WSO2_CA_FILE` if
-   needed, and `WSO2_IS_CI_SECRET` from your CI secret store. Then run product
-   commands directly. `ws context export is-ci` prints a file the job can
-   apply with `ws context apply -f <file> --use is-ci`.
+3. In the job, set `CHOREO_CONTEXT=is-ci`, `CHOREO_NO_INPUT=1`, `CHOREO_CA_FILE` if
+   needed, and `CHOREO_IS_CI_SECRET` from your CI secret store. Then run product
+   commands directly. `choreo context export is-ci` prints a file the job can
+   apply with `choreo context apply -f <file> --use is-ci`.
 
 ## If login fails
 
 | Error | Fix |
 | --- | --- |
-| `auth.certificate_untrusted` | Set `WSO2_CA_FILE` (step 2). |
+| `auth.certificate_untrusted` | Set `CHOREO_CA_FILE` (step 2). |
 | `auth.discovery_failed` | The issuer doesn't match the discovery document exactly (check the port), or PKCE isn't **Mandatory**. If all four callback ports are busy, free one. |
 | `auth.narrowing_unavailable` naming the audience | Add `example-status` to the application's **Audience** list (step 4), then log in again. |
 | `auth.narrowing_unavailable` naming permissions | The user holds no role with the scopes (step 5), or access tokens aren't JWT. |
-| `auth.product_not_configured` | The context doesn't record the product or one of its scopes. Run `ws context product add`. |
-| `auth.login_required` | The session expired or was revoked. Run `ws login`. |
-| `auth.context_not_selected` | Run `ws context use is-local`. |
+| `auth.product_not_configured` | The context doesn't record the product or one of its scopes. Run `choreo context product add`. |
+| `auth.login_required` | The session expired or was revoked. Run `choreo login`. |
+| `auth.context_not_selected` | Run `choreo context use is-local`. |
 
 ## Sources
 

@@ -42,7 +42,7 @@ import (
 // to --no-input, the spelling the architecture already used, on the grounds
 // that one flag carrying both meanings beats two adjacent spellings for one
 // idea; the variable follows so a reader who knows one knows the other.
-const NoInputEnvVar = "WSO2_NO_INPUT"
+const NoInputEnvVar = "CHOREO_NO_INPUT"
 
 // loginDeadline bounds how long a browser login waits for the user to come
 // back. It is generous because a human is signing in, and it exists at all
@@ -56,10 +56,10 @@ var loginDeadline = 5 * time.Minute
 // usually shorter.
 var deviceLoginDeadline = 15 * time.Minute
 
-// loginFlags are the flags wso2 login acts on. --context is the shell's own,
+// loginFlags are the flags choreo login acts on. --context is the shell's own,
 // read off the root's flag set; the other three are declared by loginCommand.
 type loginFlags struct {
-	// command is the running wso2 login, which the setup wizard renders the
+	// command is the running choreo login, which the setup wizard renders the
 	// context it creates through.
 	command *cobra.Command
 	// contextName selects the context to log in to, and on the creating path
@@ -76,7 +76,7 @@ type loginFlags struct {
 	// shell cannot invent one.
 	clientID string
 	noInput  bool
-	// cloudEnv is the WSO2 Cloud environment WSO2_CLOUD_ENV named, for a
+	// cloudEnv is the Choreo Cloud environment CHOREO_CLOUD_ENV named, for a
 	// context that was already there; cloudPrepared says the login that wrote
 	// the context already installed and recorded its products.
 	cloudEnv      string
@@ -90,11 +90,11 @@ type loginFlags struct {
 	// device is --device: a context this login creates signs in with a
 	// device code. On a context that exists it must agree with its kind.
 	device bool
-	// cloudCreated says this login wrote the WSO2 Cloud context it signs in
+	// cloudCreated says this login wrote the Choreo Cloud context it signs in
 	// to, whose kind --device sets once the sign-in has succeeded.
 	cloudCreated bool
 	// chooseOrganization asks the provider to sign the person in again, where
-	// WSO2 Cloud offers its organization picker, and runs every authorization
+	// Choreo Cloud offers its organization picker, and runs every authorization
 	// after the first in the organization that sign-in was issued in.
 	chooseOrganization bool
 }
@@ -141,7 +141,7 @@ func (s Shell) login(flags loginFlags) error {
 		// tells the user to author one, which is advice about the wrong problem
 		// and the instruction #112 exists to delete.
 		return problem.New(problem.CategoryUsage, "shell.missing_required_flag",
-			"wso2 login takes --client-id only with --url, which names the issuer the client is registered with").
+			"choreo login takes --client-id only with --url, which names the issuer the client is registered with").
 			WithRecovery(loginUsageRecovery)
 	}
 	// --device is checked against the context before a Cloud login installs
@@ -204,12 +204,12 @@ func (s Shell) checkDeviceFlag(flags loginFlags, context contexts.Context) error
 	return problem.New(problem.CategoryUsage, "shell.invalid_argument",
 		fmt.Sprintf("--device asks for a device-code sign-in, and the %q context signs in with kind %s",
 			context.Name, context.Login.Kind)).
-		WithRecovery(fmt.Sprintf("Run wso2 context edit and set kind: oauth-device in the login of the %q "+
-			"context to sign in with a device code from now on, or, without --device, run wso2 login%s.",
+		WithRecovery(fmt.Sprintf("Run choreo context edit and set kind: oauth-device in the login of the %q "+
+			"context to sign in with a device code from now on, or, without --device, run choreo login%s.",
 			context.Name, s.contextArgument(context.Name)))
 }
 
-// loginOutcome is what one wso2 login established: the first authorization's
+// loginOutcome is what one choreo login established: the first authorization's
 // verified identity and every access it stored a session for.
 //
 // It exists because Shell's methods take a value receiver: a login that
@@ -243,7 +243,7 @@ func (s Shell) establishAndStore(selected contexts.Selection, flags loginFlags) 
 	// nonInteractiveControl is the same check resolveClientID's mayPrompt
 	// consults, kept to one implementation (prompt.go) so a login's browser
 	// gate and a text prompt's gate cannot drift into two different answers to
-	// "did --no-input or WSO2_NO_INPUT ask for this". This gate stops short of
+	// "did --no-input or CHOREO_NO_INPUT ask for this". This gate stops short of
 	// mayPrompt's terminal check: a device login waits on a person without
 	// ever reading this process's own stdin, so whether that descriptor is a
 	// terminal is not what decides it.
@@ -255,13 +255,13 @@ func (s Shell) establishAndStore(selected contexts.Selection, flags loginFlags) 
 		if selected.Identity.Auth.Kind == contexts.KindOAuthDevice {
 			mode = "device login"
 		}
-		// wso2 login writes interactive contexts only, so the recovery names
+		// choreo login writes interactive contexts only, so the recovery names
 		// the command that creates the kind automation needs rather than
 		// leaving a reader to find the context document's schema.
 		return loginOutcome{}, problem.New(problem.CategoryAuthPolicy, "auth.non_interactive",
 			mode+" cannot run in non-interactive mode, which "+control+" asked for").
 			WithRecovery("Automation uses a client-credentials context, which acquires access " +
-				"inline without a login step. Create one with wso2 context create <name> " +
+				"inline without a login step. Create one with choreo context create <name> " +
 				"--login-product <product> --url <url> --client-id <id> " +
 				"--client-secret-variable <VARIABLE>, where the variable holds the client secret.")
 	}
@@ -304,7 +304,7 @@ func (s Shell) establishAndStore(selected contexts.Selection, flags loginFlags) 
 				if chosen == "" {
 					return loginOutcome{}, problem.New(problem.CategoryAuthPolicy, "auth.organization_not_selected",
 						"the identity provider issued the sign-in in no organization").
-						WithRecovery("Run wso2 org use <organization-id>, or wso2 org use with no argument " +
+						WithRecovery("Run choreo org use <organization-id>, or choreo org use with no argument " +
 							"and choose an organization in the browser.")
 				}
 				// Pinned, so the rest cannot land in another organization
@@ -420,7 +420,7 @@ func extendIncompleteLoginRecovery(err error, established []contexts.ProductAcce
 		return err
 	}
 	sentence := fmt.Sprintf("Already established: %s.", strings.Join(establishedLabels(established), ", "))
-	resume := fmt.Sprintf("Run wso2 login --only %s to retry just that product; "+
+	resume := fmt.Sprintf("Run choreo login --only %s to retry just that product; "+
 		"the sessions already established are kept.", failed.Namespace)
 	recovery := sentence + " " + resume
 	// Retrying the product alone presents the same secret again; only a fresh
@@ -478,7 +478,7 @@ func (s Shell) loginAccesses(selected contexts.Selection, flags loginFlags) ([]c
 				fmt.Sprintf("the %q context records no %q product to authorize",
 					selected.Identity.Name, flags.only)).
 				WithRecovery("Name a product the context records, or one record of it as " +
-					"<namespace>/gateway; wso2 context show shows them.")
+					"<namespace>/gateway; choreo context show shows them.")
 		}
 		accesses := []contexts.ProductAccess{access}
 		// A product namespace names the whole product: its own record and its
@@ -507,7 +507,7 @@ func (s Shell) loginAccesses(selected contexts.Selection, flags loginFlags) ([]c
 	}
 }
 
-// withoutPlatform drops a WSO2 Cloud context's platform access, which the
+// withoutPlatform drops a Choreo Cloud context's platform access, which the
 // first project command establishes instead, so a login authorizes nothing a
 // user who never touches projects would need.
 func withoutPlatform(identity contexts.Account, accesses []contexts.ProductAccess) []contexts.ProductAccess {
@@ -562,7 +562,7 @@ func checkLoginAccessBinds(identity contexts.Account) error {
 	return problem.New(problem.CategoryAuthPolicy, "auth.product_not_configured",
 		fmt.Sprintf("the %q context records no product its login can bind to; every product it "+
 			"records is reached by a grant", identity.Name)).
-		WithRecovery("Record a direct product with wso2 context product add <product> --url <url>, then run wso2 login.")
+		WithRecovery("Record a direct product with choreo context product add <product> --url <url>, then run choreo login.")
 }
 
 // checkDerivedResource refuses to open a browser for a derived access this
@@ -580,8 +580,8 @@ func checkDerivedResource(identity contexts.Account, access contexts.ProductAcce
 	return problem.New(problem.CategoryAuthPolicy, "auth.product_not_configured",
 		fmt.Sprintf("the %q product's jwt-bearer grant names no resource for its assertion "+
 			"session, which this deployment binds access by", access.Namespace)).
-		WithRecovery(fmt.Sprintf("Set products.%s.grant.resource in the context (wso2 context edit, or "+
-			"the context file and wso2 context apply), then run wso2 login --only %s.",
+		WithRecovery(fmt.Sprintf("Set products.%s.grant.resource in the context (choreo context edit, or "+
+			"the context file and choreo context apply), then run choreo login --only %s.",
 			access.Namespace, access.Namespace))
 }
 
@@ -634,7 +634,7 @@ func (s Shell) establishThroughBrowser(selected contexts.Selection, access conte
 		return oauthflow.Result{}, problem.New(problem.CategoryAuthPolicy, "auth.credential_unavailable",
 			"the login completed without a refresh token, so no session can be stored").
 			WithRecovery("Grant the registered OAuth application the offline_access scope, " +
-				"then run wso2 login again.")
+				"then run choreo login again.")
 	}
 
 	if err := checkIssuedIn(selected.Context, result); err != nil {
@@ -805,7 +805,7 @@ func (s Shell) establishSession(selected contexts.Selection, access contexts.Pro
 
 // reportLogin states which context the login was for, who it proved you are,
 // the organization it was issued in, which products are ready, and that you
-// are now logged in. What each product was reached by is wso2 whoami -o
+// are now logged in. What each product was reached by is choreo whoami -o
 // json's to say.
 //
 // Every value here came out of a verified identity token, the token response
@@ -838,15 +838,15 @@ func (s Shell) reportLogin(selected contexts.Selection, outcome loginOutcome) er
 func (s Shell) loginNext(selected contexts.Selection, outcome loginOutcome) string {
 	flag := s.contextFlag(selected.Context.Name)
 	if ready := readyProducts(selected.Identity, outcome); len(ready) > 0 {
-		return "Run wso2 " + ready[0].namespace + " status" + flag + " to see what to run first."
+		return "Run choreo " + ready[0].namespace + " status" + flag + " to see what to run first."
 	}
 	if len(selected.Identity.Products) > 0 {
-		return "Run wso2 login" + flag + " to authorize the products the context records."
+		return "Run choreo login" + flag + " to authorize the products the context records."
 	}
 	if selected.Context.WSO2Cloud() {
-		return "Run wso2 product install <product>, then wso2 login" + flag + " to record it on this context."
+		return "Run choreo product install <product>, then choreo login" + flag + " to record it on this context."
 	}
-	return "Run wso2 context product add <product> --url <url>" + flag + " to record where a product runs."
+	return "Run choreo context product add <product> --url <url>" + flag + " to record where a product runs."
 }
 
 // contextFlag is the --context a next step needs to act on the named
@@ -927,6 +927,6 @@ func signedInAs(email, name, subject string) string {
 	return "-"
 }
 
-// loginUsageRecovery is the way back from every wso2 login usage refusal.
-const loginUsageRecovery = "Run wso2 login [--url <issuer> --client-id <id>] " +
+// loginUsageRecovery is the way back from every choreo login usage refusal.
+const loginUsageRecovery = "Run choreo login [--url <issuer> --client-id <id>] " +
 	"[--context <name>] [--no-input]."

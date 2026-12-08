@@ -122,7 +122,7 @@ func declare(control Control) {
 
 // write puts the answer where the installer asked for it.
 func write(content []byte) {
-	path := os.Getenv("WSO2_MODULE_COMMAND_TREE")
+	path := os.Getenv("CHOREO_MODULE_COMMAND_TREE")
 	if path == "" {
 		fmt.Fprintln(os.Stderr, "declarehelper: no declaration path was requested")
 		os.Exit(1)

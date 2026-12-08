@@ -59,7 +59,7 @@ func gatewayDoc(loginIssuer, productIssuer string) contexts.Document {
 
 func TestADocumentCarryingAGatewayRecordDecodesAndOneWithoutAnAudienceIsRefused(t *testing.T) {
 	shell, _, errOut := newShell(t)
-	t.Setenv("WSO2_CONTEXT", "")
+	t.Setenv("CHOREO_CONTEXT", "")
 	installLogin(t, shell, gatewayDoc("https://login.example", "https://apim.example"))
 	if code := shell.Run([]string{"context", "show"}); code != exit.OK {
 		t.Fatalf("exit %d: %s", code, errOut)
@@ -88,7 +88,7 @@ func TestADocumentCarryingAGatewayRecordDecodesAndOneWithoutAnAudienceIsRefused(
 func TestDoctorCountsTheGatewaySessionBesideTheManagementOne(t *testing.T) {
 	keyring.MockInit()
 	shell, out, _ := newShell(t)
-	t.Setenv("WSO2_CONTEXT", "")
+	t.Setenv("CHOREO_CONTEXT", "")
 	installLogin(t, shell, gatewayDoc("https://login.example", "https://apim.example"))
 	store := session.Store{StateRoot: shell.StateRoot}
 	for _, ref := range []string{credentialRef, contexts.ProductSessionRef(credentialRef, "apim")} {
@@ -213,7 +213,7 @@ func TestLoginNamesTheGatewayKeyWhenItFailsMidLogin(t *testing.T) {
 		t.Fatalf("login succeeded despite the gateway resource being unregistered; stderr %s", errOut)
 	}
 	if !strings.Contains(errOut.String(), "Established: iam, apim. Not established: apim/gateway.") ||
-		!strings.Contains(errOut.String(), "wso2 login --only apim/gateway") {
+		!strings.Contains(errOut.String(), "choreo login --only apim/gateway") {
 		t.Fatalf("stderr does not name the gateway key:\n%s", errOut)
 	}
 }
@@ -221,7 +221,7 @@ func TestLoginNamesTheGatewayKeyWhenItFailsMidLogin(t *testing.T) {
 func TestWhoamiShowsTheGatewayRecordBesideTheManagementOne(t *testing.T) {
 	keyring.MockInit()
 	shell, out, errOut := newShell(t)
-	t.Setenv("WSO2_CONTEXT", "")
+	t.Setenv("CHOREO_CONTEXT", "")
 	installLogin(t, shell, gatewayDoc("https://login.example", "https://apim.example"))
 	store := session.Store{StateRoot: shell.StateRoot}
 	if err := store.Save(credentialRef, session.Session{Issuer: "https://login.example", RefreshToken: "rt", Subject: "user-1"}); err != nil {
@@ -251,7 +251,7 @@ func TestWhoamiShowsTheGatewayRecordBesideTheManagementOne(t *testing.T) {
 	machine := gatewayDoc("https://login.example", "https://apim.example")
 	machine.Contexts[0].Login.Kind = contexts.KindClientCredentials
 	machine.Contexts[0].CredentialRef = ""
-	machine.Contexts[0].Login.ClientSecretVariable = "WSO2_CI_CLIENT_SECRET"
+	machine.Contexts[0].Login.ClientSecretVariable = "CHOREO_CI_CLIENT_SECRET"
 	machine.Contexts[0].Login.Product = ""
 	machine.Contexts[0].Login.ProductSessions = ""
 	installLogin(t, shell, machine)
@@ -269,8 +269,8 @@ func TestLogoutEndsTheGatewaySession(t *testing.T) {
 	login := fakeissuer.New(t, fakeissuer.Options{RequireResource: true})
 	product := fakeissuer.New(t, fakeissuer.Options{Audience: "apim-cli"})
 	shell, out, errOut := newShell(t)
-	t.Setenv("WSO2_CONTEXT", "")
-	t.Setenv("WSO2_NO_INPUT", "1")
+	t.Setenv("CHOREO_CONTEXT", "")
+	t.Setenv("CHOREO_NO_INPUT", "1")
 	installLogin(t, shell, gatewayDoc(login.URL, product.URL))
 	store := session.Store{StateRoot: shell.StateRoot}
 	gatewayRef := contexts.ProductSessionRef(credentialRef, contexts.GatewayKey("apim"))

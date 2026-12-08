@@ -37,7 +37,7 @@ func TestDecodeReleasedReadsTheIndexAReleaseCarried(t *testing.T) {
 	index, err := catalog.DecodeReleased(encode(`{
   "schemaVersion": 1,
   "modules": [
-    {"namespace": "api", "title": "API Platform", "path": "modules/api.json",
+    {"namespace": "api", "title": "API Management", "path": "modules/api.json",
      "channels": [{"channel": "stable", "version": "1.0.0"}]},
     {"namespace": "reference", "path": "modules/reference.json",
      "channels": [{"channel": "stable", "version": "0.1.0"}]}
@@ -49,8 +49,8 @@ func TestDecodeReleasedReadsTheIndexAReleaseCarried(t *testing.T) {
 	if len(index.Modules) != 2 {
 		t.Fatalf("decoded %d products, want 2: %+v", len(index.Modules), index.Modules)
 	}
-	if index.Modules[0].Namespace != "api" || index.Modules[0].Title != "API Platform" {
-		t.Errorf("the first product decoded as %+v, want api titled API Platform", index.Modules[0])
+	if index.Modules[0].Namespace != "api" || index.Modules[0].Title != "API Management" {
+		t.Errorf("the first product decoded as %+v, want api titled API Management", index.Modules[0])
 	}
 	if index.Modules[1].Namespace != "reference" || index.Modules[1].Title != "" {
 		t.Errorf("the second product decoded as %+v, want reference with no title", index.Modules[1])

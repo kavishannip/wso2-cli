@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "namespace": "am",
-  "title": "Agent Management",
+  "title": "AI & Agent Management",
   "compatibility": {
     "shell": ">=0.1.0 <2.0.0",
     "protocolVersions": [3]

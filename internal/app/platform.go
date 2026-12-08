@@ -39,13 +39,13 @@ import (
 	"github.com/wso2/wso2-cli/sdk/problem"
 )
 
-// platformPath is where WSO2 Cloud's platform service answers on an
+// platformPath is where Choreo Cloud's platform service answers on an
 // environment's product gateway.
 const platformPath = "/platform-api-service-platform-api-endpoint"
 
 const platformTimeout = 30 * time.Second
 
-// platformClient calls WSO2 Cloud's platform service with one token.
+// platformClient calls Choreo Cloud's platform service with one token.
 type platformClient struct {
 	endpoint string
 	token    string
@@ -103,7 +103,7 @@ func (s Shell) platform(action string, scopes ...string) (platformClient, contex
 		return platformClient{}, selected, problem.New(problem.CategoryAuthPolicy, "auth.platform_forbidden",
 			fmt.Sprintf("your role in this organization does not allow you to %s", action)).
 			WithRecovery(fmt.Sprintf("Ask an administrator of the organization for a role that carries %s, "+
-				"then run wso2 login and retry.", strings.Join(withheld, " and ")))
+				"then run choreo login and retry.", strings.Join(withheld, " and ")))
 	}
 	return platformClient{endpoint: endpoint, token: grant.Token, client: trustedhttp.Client(nil)}, selected, nil
 }
@@ -126,24 +126,24 @@ func withheldPlatformScopes(root string, served contexts.Selection, needed []str
 	return withheld
 }
 
-// requirePlatform refuses a context that does not reach WSO2 Cloud's platform
-// service: projects exist on WSO2 Cloud alone.
+// requirePlatform refuses a context that does not reach Choreo Cloud's platform
+// service: projects exist on Choreo Cloud alone.
 func requirePlatform(selected contexts.Selection) error {
-	const recovery = "Run wso2 login to sign in to WSO2 Cloud, or wso2 context use <name> to select a " +
-		"WSO2 Cloud context; wso2 context list shows them."
+	const recovery = "Run choreo login to sign in to Choreo Cloud, or choreo context use <name> to select a " +
+		"Choreo Cloud context; choreo context list shows them."
 	switch {
 	case selected.Context.Name == "":
 		return problem.New(problem.CategoryUsage, "shell.not_wso2_cloud",
-			"projects belong to WSO2 Cloud, and no context is selected").WithRecovery(recovery)
+			"projects belong to Choreo Cloud, and no context is selected").WithRecovery(recovery)
 	case !selected.Context.WSO2Cloud():
 		return problem.New(problem.CategoryUsage, "shell.not_wso2_cloud",
-			fmt.Sprintf("projects belong to WSO2 Cloud, and the %q context is not a WSO2 Cloud context",
+			fmt.Sprintf("projects belong to Choreo Cloud, and the %q context is not a Choreo Cloud context",
 				selected.Context.Name)).WithRecovery(recovery)
 	case !selected.Identity.HasPlatform():
 		return problem.New(problem.CategoryUsage, "shell.not_wso2_cloud",
-			fmt.Sprintf("the %q context signs in without a person, and WSO2 Cloud projects are managed "+
+			fmt.Sprintf("the %q context signs in without a person, and Choreo Cloud projects are managed "+
 				"by a person's sign-in", selected.Context.Name)).
-			WithRecovery("Select a WSO2 Cloud context that signs in through the browser or a device code.")
+			WithRecovery("Select a Choreo Cloud context that signs in through the browser or a device code.")
 	}
 	return nil
 }
@@ -157,8 +157,8 @@ func (s Shell) platformEndpoint(root string, selected contexts.Selection) (strin
 	env := selected.Context.CloudEnvironment
 	if env == "" {
 		return "", problem.New(problem.CategoryUsage, "shell.cloud_environment_unknown",
-			fmt.Sprintf("the %q context records no WSO2 Cloud environment", selected.Context.Name)).
-			WithRecovery(fmt.Sprintf("Run wso2 login with %s set to the environment the context signs in "+
+			fmt.Sprintf("the %q context records no Choreo Cloud environment", selected.Context.Name)).
+			WithRecovery(fmt.Sprintf("Run choreo login with %s set to the environment the context signs in "+
 				"to, such as dev or prod-us, so the context records it.", CloudEnvVar))
 	}
 	environment, err := readCloudEnvironment(root, env)
@@ -174,7 +174,7 @@ func (c platformClient) call(method, path string, body, answer any, action strin
 	target, err := url.Parse(c.endpoint + path)
 	if err != nil || !issuertrust.Secure(target) {
 		return problem.New(problem.CategoryUsage, "shell.platform_url_insecure",
-			"the WSO2 Cloud platform service address is not served over HTTPS").
+			"the Choreo Cloud platform service address is not served over HTTPS").
 			WithRecovery("Check the environment file's baseDomain and environment.")
 	}
 	var payload io.Reader
@@ -199,14 +199,14 @@ func (c platformClient) call(method, path string, body, answer any, action strin
 	response, err := c.client.Do(request)
 	if err != nil {
 		return problem.New(problem.CategoryUnreachable, "shell.platform_unreachable",
-			fmt.Sprintf("WSO2 Cloud's platform service could not be reached to %s", action)).
+			fmt.Sprintf("Choreo Cloud's platform service could not be reached to %s", action)).
 			WithRecovery("Check the network connection and any VPN the environment needs, then retry.")
 	}
 	defer func() { _ = response.Body.Close() }()
 	data, err := io.ReadAll(io.LimitReader(response.Body, 8<<20))
 	if err != nil {
 		return problem.New(problem.CategoryUnreachable, "shell.platform_unreachable",
-			fmt.Sprintf("WSO2 Cloud's platform service stopped answering while asked to %s", action)).
+			fmt.Sprintf("Choreo Cloud's platform service stopped answering while asked to %s", action)).
 			WithRecovery("Retry the command.")
 	}
 	if response.StatusCode < 200 || response.StatusCode > 299 {
@@ -217,7 +217,7 @@ func (c platformClient) call(method, path string, body, answer any, action strin
 	}
 	if err := json.Unmarshal(data, answer); err != nil {
 		return problem.New(problem.CategoryProductService, "shell.platform_answer_malformed",
-			fmt.Sprintf("WSO2 Cloud's platform service answered the request to %s with something that is "+
+			fmt.Sprintf("Choreo Cloud's platform service answered the request to %s with something that is "+
 				"not what it documents", action)).
 			WithRecovery("Retry the command. Report it if it keeps happening.")
 	}
@@ -253,26 +253,26 @@ func platformRefusal(status int, reason, action string) error {
 	switch {
 	case status == http.StatusUnauthorized:
 		return problem.New(problem.CategoryAuthPolicy, "auth.platform_unauthorized",
-			fmt.Sprintf("WSO2 Cloud's platform service did not accept this sign-in to %s%s", action, because)).
-			WithRecovery("Run wso2 login to sign in again, then retry.")
+			fmt.Sprintf("Choreo Cloud's platform service did not accept this sign-in to %s%s", action, because)).
+			WithRecovery("Run choreo login to sign in again, then retry.")
 	case status == http.StatusForbidden:
 		return problem.New(problem.CategoryAuthPolicy, "auth.platform_forbidden",
 			fmt.Sprintf("your role in this organization does not allow you to %s%s", action, because)).
 			WithRecovery("Ask an administrator of the organization for a role that allows it.")
 	case status == http.StatusNotFound:
 		return problem.New(problem.CategoryNotFound, "shell.project_not_found",
-			fmt.Sprintf("WSO2 Cloud has no such project to %s%s", action, because)).
-			WithRecovery("Run wso2 project list to see the projects.")
+			fmt.Sprintf("Choreo Cloud has no such project to %s%s", action, because)).
+			WithRecovery("Run choreo project list to see the projects.")
 	case status == http.StatusConflict:
 		return problem.New(problem.CategoryConflict, "shell.project_conflict",
-			fmt.Sprintf("WSO2 Cloud refused to %s%s", action, because)).
+			fmt.Sprintf("Choreo Cloud refused to %s%s", action, because)).
 			WithRecovery("Resolve what the reason names, then retry.")
 	case status >= 400 && status < 500:
 		return problem.New(problem.CategoryUsage, "shell.platform_refused",
-			fmt.Sprintf("WSO2 Cloud refused to %s%s", action, because)).
+			fmt.Sprintf("Choreo Cloud refused to %s%s", action, because)).
 			WithRecovery("Correct what the reason names, then retry.")
 	}
 	return problem.New(problem.CategoryProductService, "shell.platform_failed",
-		fmt.Sprintf("WSO2 Cloud's platform service failed to %s (HTTP %d)%s", action, status, because)).
+		fmt.Sprintf("Choreo Cloud's platform service failed to %s (HTTP %d)%s", action, status, because)).
 		WithRecovery("Retry the command. Report it if it keeps happening.")
 }

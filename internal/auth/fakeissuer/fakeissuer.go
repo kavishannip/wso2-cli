@@ -136,7 +136,7 @@ type Options struct {
 	OrganizationClaim string
 	// OrganizationUnits are the ThunderID organizations this user belongs
 	// to. The first is the one the browser session is in; an authorization
-	// at /ou/{id}/authorize is issued in the one it names, as WSO2 Cloud was
+	// at /ou/{id}/authorize is issued in the one it names, as Choreo Cloud was
 	// measured doing. Each token carries its organization's ouId, ouName and
 	// ouHandle claims. Empty, no token carries them.
 	OrganizationUnits []OrganizationUnit
