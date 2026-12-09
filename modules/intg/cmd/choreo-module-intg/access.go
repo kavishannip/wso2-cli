@@ -37,7 +37,7 @@ import (
 // capabilities.product.scopes, which a Cloud login records and nothing
 // compares. Change all three together.
 var declaredScopes = []string{
-	"cloud:project:read", "cloud:project:create",
+	"cloud:project:read", "cloud:project:create", "cloud:project:delete",
 	"ipaas:environment:read", "ipaas:deployment-pipeline:read",
 	"ipaas:integration:read", "ipaas:integration:create", "ipaas:integration:delete",
 	"ipaas:integration:build", "ipaas:integration:deploy",
