@@ -218,8 +218,9 @@ func mcpProxyList(command *cobra.Command, flags *mcpProxyListFlags) module.Handl
 				"AI & Agent Management adds one when an MCP server integration is deployed, so run " + again +
 				" again after its deploy; an integration that is not an MCP server never gets one."
 		case len(proxies) == 0:
-			next = "The " + project + " project has no MCP proxies. Deploying an MCP integration with choreo intg " +
-				"adds one."
+			next = "The " + project + " project has no MCP proxies. Deploy an MCP server integration with " +
+				"choreo intg integration deploy <integration> --project " + project + ", then run " +
+				again + " again."
 		case len(proxies) == 1:
 			next = proxyNext(proxies[0], project, environment, again)
 		default:

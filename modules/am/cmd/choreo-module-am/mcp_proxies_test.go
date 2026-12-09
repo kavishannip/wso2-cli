@@ -142,6 +142,27 @@ func TestMCPProxyListBeforeTheIntegrationDeploysWaits(t *testing.T) {
 	}
 }
 
+func TestMCPProxyListOfAnEmptyProjectSuggestsDeployingAnIntegration(t *testing.T) {
+	stub := newProductStub(t, map[string]stubRoute{
+		proxiesAPI + "?limit=100&offset=0": {status: http.StatusOK, body: proxyPage(0)},
+	})
+
+	outcome := run(invocation{command: []string{"mcp-proxy", "list"}, arguments: []string{"--project", "demo"},
+		context: stub.recording(), access: granted()})
+
+	mustSucceed(t, outcome)
+	if got, _ := field(outcome, "count"); got != "0" {
+		t.Errorf("count = %q, want 0", got)
+	}
+	next, _ := field(outcome, NextField)
+	if !strings.Contains(next, "choreo intg integration deploy <integration> --project demo,") ||
+		!strings.Contains(next, "choreo am mcp-proxy list --project demo again.") {
+		t.Errorf("next = %q, want deploy command and repeat list command", next)
+	}
+	assertEndsWithNext(t, outcome)
+	assertBearer(t, stub)
+}
+
 func TestMCPProxyListReadsEveryPage(t *testing.T) {
 	var first []string
 	for i := range pageSize {
